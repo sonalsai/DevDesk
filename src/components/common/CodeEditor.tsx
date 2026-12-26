@@ -122,7 +122,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       </div>
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden' }}>
+      <div className="editor-body">
         {/* Wrapped lines would no longer sit next to their number */}
         {lineNumbers && !wordWrap && (
           <div

@@ -6,7 +6,11 @@ A developer toolbox that runs in your browser: everyday tools, an API client, an
 
 | Area | What it does |
 | :--- | :--- |
-| **Tools** | JSON Formatter, YAML ↔ JSON, JWT Decoder, Base64, URL Encoder, UUID, Regex Tester, Timestamp, Hash, Password, Text Diff, Markdown Preview, Color Converter, Cron Helper, HTTP Status Codes, Log Viewer, .gitignore Generator |
+| **Format and convert** | JSON Formatter, YAML ↔ JSON, CSV ↔ JSON, JSON to TypeScript, SQL Formatter, Text Diff, Markdown Preview, Case Converter, Text Line Tools |
+| **Images** | Image Converter, Image ↔ Base64, Favicon Generator, SVG Toolkit, Photo Info Remover, Palette from Image, Image Compare, Social Image Maker, Placeholder Image |
+| **Encode and decode** | JWT Decoder with signature check, Base64, URL Encoder, Hash Generator for text and files |
+| **Generate** | UUID, Password, QR Code, Fake Data, CSS, .gitignore |
+| **Look up and test** | Regex Tester, Timestamp, Color Converter, Cron Helper, HTTP Status Codes, Log Viewer, URL Parser, JSON Schema Validator, Chmod Calculator, Subnet Calculator |
 | **API Client** | REST requests with tabs, authentication, checks on the response, cURL import and export, and code for 8 languages and libraries |
 | **Collections** | Save requests, run a whole collection, download a JUnit report. Imports and exports Postman v2.1 and HAR 1.2 |
 | **Environments** | Variables such as `{{base_url}}` for requests, plus a `.env` editor and comparison |
@@ -43,6 +47,7 @@ The build is a static site: put `dist/` on any web host.
 ## Your data
 
 - Everything you save stays in this browser (`localStorage`, with snapshots in IndexedDB). It is not encrypted and does not sync.
+- Files and images you open in a tool are read in the browser. They are not uploaded and not saved.
 - There is no tracking. DevDesk uses the network when you send a request, open a connection or load a URL, and to load its fonts from Google Fonts.
 - Tokens, passwords and secret variables are left out of request history and of exported backups, unless you choose **Include secrets**. Notes, snippets and logs are exported as they are.
 - Clearing the browser's site data deletes your workspace, so export a backup from Settings now and then.

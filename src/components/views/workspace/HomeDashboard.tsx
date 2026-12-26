@@ -6,18 +6,26 @@ import { FavoriteButton } from '@/components/common/FavoriteButton';
 import type { ToolDefinition, ToolKind } from '@/types/tools';
 
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
-const KINDS: ToolKind[] = ['format', 'encode', 'generate', 'lookup'];
-const TOOLS = [...TOOLS_REGISTRY].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+const GROUPS: [ToolKind, string][] = [
+  ['format', 'Format and convert'],
+  ['image', 'Images'],
+  ['encode', 'Encode and decode'],
+  ['generate', 'Generate'],
+  ['lookup', 'Look up and test'],
+];
 const modKey = /mac/i.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 
-/** Search, your favorites and every tool, with your own things beside them. */
+/** Search, your favorites and every tool in groups, with your own things beside them. */
 export const HomeDashboard: React.FC = () => {
   const { data, setActiveView, toggleTaskStatus, isToolFavorite, recordHistory, setIsCommandPaletteOpen } = useWorkspace();
   const { showToast } = useToast();
   const { t, formatRelativeTime } = useTranslation();
 
-  const favorites = TOOLS.filter((tool) => isToolFavorite(tool.id));
-  const others = TOOLS.filter((tool) => !isToolFavorite(tool.id));
+  const favorites = TOOLS_REGISTRY.filter((tool) => isToolFavorite(tool.id));
+  const groups = GROUPS.map(([kind, title]) => ({
+    title,
+    tools: TOOLS_REGISTRY.filter((tool) => tool.kind === kind && !isToolFavorite(tool.id)),
+  })).filter((group) => group.tools.length > 0);
   const openTasks = data.tasks
     .filter((task) => task.status !== 'done')
     .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
@@ -73,12 +81,14 @@ export const HomeDashboard: React.FC = () => {
             </section>
           )}
 
-          <section>
-            <div className="block-header">
-              <h2 className="block-title">All tools</h2>
-            </div>
-            <ul className="tool-rows">{others.map((tool) => renderTool(tool, 20))}</ul>
-          </section>
+          {groups.map(({ title, tools }) => (
+            <section key={title}>
+              <div className="block-header">
+                <h2 className="block-title">{title}</h2>
+              </div>
+              <ul className="tool-rows">{tools.map((tool) => renderTool(tool, 20))}</ul>
+            </section>
+          ))}
         </div>
 
         <div className="home-side">

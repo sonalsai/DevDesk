@@ -52,6 +52,14 @@ export const HTTP_STATUS_LIST: HttpStatusInfo[] = [
     commonUse: 'DELETE operations or PUT updates where no payload return is needed.',
     troubleshooting: 'Do not attempt to parse JSON body on 204 responses.',
   },
+  {
+    code: 206,
+    name: 'Partial Content',
+    category: '2xx',
+    meaning: 'The server is sending only the part of the resource that the Range header asked for.',
+    commonUse: 'Video seeking, resumed downloads, and downloads split into chunks.',
+    troubleshooting: 'Check Content-Range and Content-Length. If you get 200 instead, the server ignored the Range header.',
+  },
 
   // 3xx Redirection
   {
@@ -69,6 +77,14 @@ export const HTTP_STATUS_LIST: HttpStatusInfo[] = [
     meaning: 'The target resource resides temporarily under a different URI.',
     commonUse: 'Temporary maintenance or authorization login flow redirections.',
     troubleshooting: 'Check Location header in response to verify redirect destination.',
+  },
+  {
+    code: 303,
+    name: 'See Other',
+    category: '3xx',
+    meaning: 'The result is at another URI, which the client should fetch with GET.',
+    commonUse: 'Redirecting to a result page after a form POST, so a refresh does not send the form again.',
+    troubleshooting: 'Use 307 instead if the next request must keep its method and body.',
   },
   {
     code: 304,
@@ -137,6 +153,14 @@ export const HTTP_STATUS_LIST: HttpStatusInfo[] = [
     troubleshooting: 'Check Allow header in response to view allowed HTTP verbs for this route.',
   },
   {
+    code: 406,
+    name: 'Not Acceptable',
+    category: '4xx',
+    meaning: 'The server cannot give the resource in any format that the Accept headers allow.',
+    commonUse: 'Asking for application/xml from an API that only returns JSON.',
+    troubleshooting: 'Check the Accept, Accept-Language and Accept-Encoding headers, or send Accept: */*.',
+  },
+  {
     code: 408,
     name: 'Request Timeout',
     category: '4xx',
@@ -151,6 +175,38 @@ export const HTTP_STATUS_LIST: HttpStatusInfo[] = [
     meaning: 'Indicates that the request could not be processed because of conflict in the current state of the resource.',
     commonUse: 'Duplicate unique keys (e.g. user with this email already exists), git merge conflicts.',
     troubleshooting: 'Fetch latest resource state, resolve duplicates, or verify idempotency key.',
+  },
+  {
+    code: 410,
+    name: 'Gone',
+    category: '4xx',
+    meaning: 'The resource was here before, but has been removed for good.',
+    commonUse: 'Retired API versions, deleted posts, and offers that have ended.',
+    troubleshooting: 'Remove links to it. Unlike 404, this tells search engines to drop the page sooner.',
+  },
+  {
+    code: 413,
+    name: 'Content Too Large',
+    category: '4xx',
+    meaning: 'The request body is larger than the server accepts. Also known as Payload Too Large.',
+    commonUse: 'File uploads above the limit of the server or of a proxy in front of it.',
+    troubleshooting: 'Raise the limit (client_max_body_size in Nginx, the body limit in your framework), or upload in chunks.',
+  },
+  {
+    code: 415,
+    name: 'Unsupported Media Type',
+    category: '4xx',
+    meaning: 'The server does not accept the format of the request body.',
+    commonUse: 'Sending JSON without Content-Type: application/json, or an image type the API does not take.',
+    troubleshooting: 'Check that the Content-Type header matches the body and is a type the endpoint accepts.',
+  },
+  {
+    code: 418,
+    name: 'I\'m a Teapot',
+    category: '4xx',
+    meaning: 'The server refuses to brew coffee because it is a teapot. Began as an April Fools joke in 1998.',
+    commonUse: 'Easter eggs, and some sites use it to turn away bots.',
+    troubleshooting: 'No standard server sends it, so look for the code or firewall rule that does.',
   },
   {
     code: 422,
@@ -168,6 +224,14 @@ export const HTTP_STATUS_LIST: HttpStatusInfo[] = [
     commonUse: 'API rate limits exceeded per minute/hour.',
     troubleshooting: 'Check Retry-After, X-RateLimit-Reset, and X-RateLimit-Remaining response headers. Implement exponential backoff.',
   },
+  {
+    code: 451,
+    name: 'Unavailable For Legal Reasons',
+    category: '4xx',
+    meaning: 'The server cannot show the resource because of a legal demand.',
+    commonUse: 'Court orders, copyright claims, and content blocked in some countries.',
+    troubleshooting: 'Look for a Link header with rel="blocked-by", which names who asked for the block.',
+  },
 
   // 5xx Server Errors
   {
@@ -177,6 +241,14 @@ export const HTTP_STATUS_LIST: HttpStatusInfo[] = [
     meaning: 'An unexpected condition was encountered and no more specific message is suitable.',
     commonUse: 'Unhandled exception, database query crash, or syntax error in server backend code.',
     troubleshooting: 'Inspect server application logs and crash monitoring (Sentry/Datadog) for stack trace.',
+  },
+  {
+    code: 501,
+    name: 'Not Implemented',
+    category: '5xx',
+    meaning: 'The server does not support what is needed to answer the request, such as its HTTP method.',
+    commonUse: 'A method the server does not know at all, or an endpoint that is planned but not built.',
+    troubleshooting: 'Check the method and the server version. If the method is known but not allowed on this URL, the code is 405.',
   },
   {
     code: 502,

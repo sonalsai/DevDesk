@@ -53,9 +53,31 @@ function parseField(text: string, field: FieldSpec): Set<number> {
   return values;
 }
 
-/** Parses a 5-field cron expression. Throws an Error with a readable message when it is invalid. */
+const SHORTCUTS: Record<string, string> = {
+  '@yearly': '0 0 1 1 *',
+  '@annually': '0 0 1 1 *',
+  '@monthly': '0 0 1 * *',
+  '@weekly': '0 0 * * 0',
+  '@daily': '0 0 * * *',
+  '@midnight': '0 0 * * *',
+  '@hourly': '0 * * * *',
+};
+
+/** Splits an expression into its fields, after writing out a shortcut such as @daily. */
+export function cronFields(expression: string): string[] {
+  const text = expression.trim();
+  return (SHORTCUTS[text.toLowerCase()] ?? text).split(/\s+/);
+}
+
+/** Parses a 5-field cron expression or a shortcut such as @daily. Throws an Error with a readable message when it is invalid. */
 export function parseCron(expression: string) {
-  const parts = expression.trim().split(/\s+/);
+  const parts = cronFields(expression);
+  if (parts[0].toLowerCase() === '@reboot') {
+    throw new Error('@reboot runs once each time the computer starts, so it has no run times to show.');
+  }
+  if (parts[0].startsWith('@')) {
+    throw new Error(`"${expression.trim()}" is not a shortcut cron knows. Use @hourly, @daily, @weekly, @monthly or @yearly.`);
+  }
   if (parts.length !== 5) {
     throw new Error('A cron schedule has exactly 5 parts: minute, hour, day of month, month, day of week.');
   }

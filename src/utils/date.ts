@@ -48,3 +48,41 @@ export function generateUniqueId(prefix = 'id'): string {
   }
   return `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 }
+
+export type TimestampUnit = 'auto' | 's' | 'ms';
+
+/** From 1e11 up, a number is read as milliseconds: in seconds it would be past the year 5000. */
+export const isMilliseconds = (time: number, unit: TimestampUnit = 'auto') =>
+  unit === 'auto' ? Math.abs(time) >= 1e11 : unit === 'ms';
+
+/** Turns the text of a Unix timestamp into a date. Null when it is not one. */
+export function timestampToDate(text: string, unit?: TimestampUnit): Date | null {
+  const time = text.trim() ? Number(text) : NaN;
+  const date = new Date(isMilliseconds(time, unit) ? time : time * 1000);
+  return isNaN(date.getTime()) ? null : date;
+}
+
+/** "2026-01-15 09:00:00 GMT-5" */
+export function formatInZone(date: Date, timeZone: string): string {
+  // Sweden writes dates as 2026-01-15 09:00:00
+  const text = date.toLocaleString('sv-SE', { timeZone });
+  const zone = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' }).formatToParts(date);
+  return `${text} ${zone.find((part) => part.type === 'timeZoneName')?.value}`;
+}
+
+/** How far a zone is ahead of UTC at that moment, in ms. */
+function zoneOffset(time: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }).formatToParts(time);
+  // "GMT-05:00", or only "GMT". Long ago there were seconds too.
+  const name = parts.find((part) => part.type === 'timeZoneName')?.value ?? '';
+  const [, sign, hours, minutes, seconds = 0] = /([+-])(\d+):(\d+)(?::(\d+))?/.exec(name) ?? [];
+  return hours ? (sign === '-' ? -1 : 1) * (Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds)) * 1000 : 0;
+}
+
+/** Reads "2026-01-15T09:00" as the time on a clock in that zone. Null when it is not a date. */
+export function zonedToDate(text: string, timeZone: string): Date | null {
+  const wanted = Date.parse(`${text}Z`);
+  if (isNaN(wanted)) return null;
+  // The second look corrects the hours around a change to or from summer time
+  return new Date(wanted - zoneOffset(wanted - zoneOffset(wanted, timeZone), timeZone));
+}

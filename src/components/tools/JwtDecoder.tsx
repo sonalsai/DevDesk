@@ -1,86 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { ShieldAlert, CheckCircle2, AlertTriangle, Copy, Check } from 'lucide-react';
-import { useToast } from '@/hooks';
+import { ShieldAlert, ShieldCheck, ShieldX, Clock, AlertTriangle, Copy, Check } from 'lucide-react';
+import { ErrorNote, Field, ToolPanel } from '../common/ToolParts';
+import { useToast, useWork } from '@/hooks';
 import { highlightJson } from '@/utils/highlightJson';
-import { formatJson } from '@/utils/json';
+import { decodeJwt, verifyJwt } from '@/services/jwt';
 
-// Sample valid JWT for easy developer testing
-const SAMPLE_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZXZlbG9wZXItMTI0NSIsIm5hbWUiOiJBbGV4IFJpdmVyYSIsImFkbWluIjp0cnVlLCJpc3MiOiJodHRwczovL2F1dGguZGV2ZGVzay5pbyIsImF1ZCI6ImRldmRlc2stYXBpIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE5MTYyMzkwMjJ9.4z7k_q7N8c8X-n8B7n4_5e9T-3x8w8r1Y7z8x9C0v1U';
-
-function base64UrlDecode(str: string): string {
-  let output = str.replace(/-/g, '+').replace(/_/g, '/');
-  switch (output.length % 4) {
-    case 0:
-      break;
-    case 2:
-      output += '==';
-      break;
-    case 3:
-      output += '=';
-      break;
-    default:
-      throw new Error('Illegal base64url string!');
-  }
-  try {
-    return decodeURIComponent(
-      atob(output)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-  } catch {
-    return atob(output);
-  }
-}
-
-function decodeJwt(token: string) {
-  if (!token.trim()) {
-    return null;
-  }
-  const parts = token.trim().split('.');
-  if (parts.length !== 3) {
-    return {
-      error: 'Invalid JWT structure: Token must contain exactly 3 dot-separated parts (Header.Payload.Signature)',
-    };
-  }
-
-  try {
-    const headerStr = base64UrlDecode(parts[0]);
-    const payloadStr = base64UrlDecode(parts[1]);
-    const signature = parts[2];
-
-    const payload = JSON.parse(payloadStr);
-
-    // Check expiration
-    let isExpired: boolean | null = null;
-    let expDate: Date | null = null;
-    let iatDate: Date | null = null;
-
-    if (typeof payload.exp === 'number') {
-      expDate = new Date(payload.exp * 1000);
-      isExpired = expDate.getTime() < Date.now();
-    }
-
-    if (payload.iat) {
-      iatDate = new Date(payload.iat * 1000);
-    }
-
-    return {
-      header: formatJson(headerStr),
-      payload: formatJson(payloadStr),
-      signature,
-      isExpired,
-      expDate,
-      iatDate,
-      error: null,
-    };
-  } catch (err: any) {
-    return {
-      error: `Failed to decode JWT: ${err.message}`,
-    };
-  }
-}
+// Signed with the example secret, so that checking the signature can be tried too
+const SAMPLE_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZXZlbG9wZXItMTI0NSIsIm5hbWUiOiJBbGV4IFJpdmVyYSIsImFkbWluIjp0cnVlLCJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJhdWQiOiJkZXZkZXNrLWFwaSIsImlhdCI6MTUxNjIzOTAyMiwiZXhwIjoxOTE2MjM5MDIyfQ.xH892dk7pgnAojJIGqR-AVuryhyQ-6rxlTQLa-Xwszs';
+const SAMPLE_SECRET = 'example-secret';
 
 export const JwtDecoder: React.FC = () => {
   const { showToast } = useToast();
@@ -88,6 +16,10 @@ export const JwtDecoder: React.FC = () => {
   const [copiedPart, setCopiedPart] = useState<string | null>(null);
 
   const decoded = useMemo(() => decodeJwt(token), [token]);
+  const [key, setKey] = useState('');
+  const isReadable = decoded?.error === null;
+  const verify = useCallback(async () => (key.trim() && isReadable ? { matches: await verifyJwt(token, key) } : null), [token, key, isReadable]);
+  const { value: check, error: keyError } = useWork(verify);
 
   const copyToClipboard = (text: string, part: string) => {
     navigator.clipboard.writeText(text);
@@ -100,10 +32,16 @@ export const JwtDecoder: React.FC = () => {
     <ToolLayout
       toolId="jwt-decoder"
       title="JWT Decoder"
-      description="Read a JSON Web Token: header, payload, claims and expiry."
+      description="Read a JSON Web Token and check its signature."
       actions={
         <div className="toolbar-group">
-          <button className="btn btn-secondary btn-sm" onClick={() => setToken(SAMPLE_JWT)}>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setToken(SAMPLE_JWT);
+              setKey(SAMPLE_SECRET);
+            }}
+          >
             Load Sample JWT
           </button>
           <button className="btn btn-subtle btn-sm" onClick={() => setToken('')}>
@@ -176,8 +114,8 @@ export const JwtDecoder: React.FC = () => {
                       fontSize: 13,
                     }}
                   >
-                    <CheckCircle2 size={16} />
-                    Valid (Active)
+                    <Clock size={16} />
+                    Not expired
                   </span>
                 )}
                 {decoded.isExpired === true && (
@@ -212,18 +150,10 @@ export const JwtDecoder: React.FC = () => {
                 )}
               </div>
 
-              <div
-                style={{
-                  fontSize: 13,
-                  color: 'var(--warning)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
-              >
-                <ShieldAlert size={16} />
-                <span>Signature decoded but not cryptographically verified against a public key</span>
-              </div>
+              <span className={check ? (check.matches ? 'good' : 'bad') : 'muted'} role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+                {check ? check.matches ? <ShieldCheck size={16} /> : <ShieldX size={16} /> : <ShieldAlert size={16} />}
+                {check ? (check.matches ? 'The signature matches the key' : 'The signature does not match the key') : 'Signature not checked yet'}
+              </span>
             </div>
 
             {/* Decoded Sections: Header & Payload & Signature */}
@@ -272,6 +202,15 @@ export const JwtDecoder: React.FC = () => {
                 </pre>
               </div>
             </div>
+
+            <ToolPanel title="Check the signature">
+              <div className="tool-form">
+                <Field label="Shared secret (HS256), or public key as PEM or JWK (RS256, PS256, ES256)">
+                  <textarea rows={3} value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste the secret or -----BEGIN PUBLIC KEY-----" spellCheck={false} autoCapitalize="none" autoComplete="off" />
+                </Field>
+                {key.trim() && keyError && <ErrorNote>{keyError}</ErrorNote>}
+              </div>
+            </ToolPanel>
 
             {/* Signature Block */}
             <div className="tool-panel">

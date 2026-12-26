@@ -13,7 +13,7 @@ src/
 │   ├── navigation.ts    # Sidebar, API pages and page names
 │   └── toolsRegistry.ts # List of tools
 ├── context/         # WorkspaceContext (all saved data), toasts, language
-├── services/        # Logic without UI: api/, config/, interop/, logs/, i18n/, storage, …
+├── services/        # Logic without UI: api/, config/, image/, interop/, logs/, i18n/, storage, …
 ├── hooks/  types/  utils/
 tests/               # Vitest tests for the services
 ```
@@ -36,3 +36,4 @@ The current page is in the address after `#`, for example `#/tool/json-formatter
 - `services/redact.ts` is the one place that decides what counts as a secret. History and exports both use it.
 - Checks and JSONPath are read by a small interpreter. There is no `eval`.
 - Markdown and regex previews escape their input before adding any tags. Links that could run script are left as text.
+- An uploaded SVG is only shown as an image, so a script inside it cannot run.

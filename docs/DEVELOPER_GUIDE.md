@@ -13,7 +13,15 @@ npm run build
 1. Create `src/components/tools/MyTool.tsx`. Wrap the content in `ToolLayout`, as the other tools do.
 2. Add an entry to `TOOLS_REGISTRY` in `src/registry/toolsRegistry.ts`, with a lazy import like the ones above it.
 
-It then shows up on the home page and in the search dialog. `kind` decides its icon color and its place in the list; `summary` is the short text under its name.
+It then shows up on the home page and in the search dialog. `kind` decides its icon color and its group on the home page; `summary` is the short text under its name.
+
+Use the shared parts before writing new ones:
+
+- `src/components/common/ToolParts.tsx`: panels, copy buttons, and fields such as sliders and colors.
+- `src/components/common/FileDrop.tsx`: choose, drop or paste a file.
+- `useImage` opens an image. `useWork` runs slow work again when its input changes: save and copy its `value`, which always belongs to the current input, and use `last` only for display.
+
+If a tool needs a package, import it only from that tool or its service, so that it loads when the tool is opened.
 
 ## Add a page
 

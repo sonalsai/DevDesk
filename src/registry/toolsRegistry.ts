@@ -18,6 +18,27 @@ import {
   FileX2,
   Globe,
   ScrollText,
+  AppWindow,
+  FileImage,
+  GalleryThumbnails,
+  Image,
+  Images,
+  MapPinOff,
+  PenTool,
+  Pipette,
+  QrCode,
+  SquareSplitHorizontal,
+  CaseSensitive,
+  Database,
+  FileLock,
+  FileType,
+  ListFilter,
+  Network,
+  Paintbrush,
+  ShieldCheck,
+  Table,
+  Unlink,
+  Users,
 } from 'lucide-react';
 
 // Code-split developer tools to minimize initial bundle size and isolate runtime dependencies
@@ -38,6 +59,27 @@ const CronHelper = lazy(() => import('../components/tools/CronHelper').then((m) 
 const GitignoreTool = lazy(() => import('../components/tools/GitignoreTool').then((m) => ({ default: m.GitignoreTool })));
 const HttpStatusTool = lazy(() => import('../components/tools/HttpStatusTool').then((m) => ({ default: m.HttpStatusTool })));
 const LogViewer = lazy(() => import('../components/tools/LogViewer').then((m) => ({ default: m.LogViewer })));
+const ImageConverter = lazy(() => import('../components/tools/ImageConverter').then((m) => ({ default: m.ImageConverter })));
+const ImageBase64 = lazy(() => import('../components/tools/ImageBase64').then((m) => ({ default: m.ImageBase64 })));
+const FaviconGenerator = lazy(() => import('../components/tools/FaviconGenerator').then((m) => ({ default: m.FaviconGenerator })));
+const SvgToolkit = lazy(() => import('../components/tools/SvgToolkit').then((m) => ({ default: m.SvgToolkit })));
+const PhotoInfoRemover = lazy(() => import('../components/tools/PhotoInfoRemover').then((m) => ({ default: m.PhotoInfoRemover })));
+const ImagePalette = lazy(() => import('../components/tools/ImagePalette').then((m) => ({ default: m.ImagePalette })));
+const ImageCompare = lazy(() => import('../components/tools/ImageCompare').then((m) => ({ default: m.ImageCompare })));
+const SocialImageMaker = lazy(() => import('../components/tools/SocialImageMaker').then((m) => ({ default: m.SocialImageMaker })));
+const PlaceholderImage = lazy(() => import('../components/tools/PlaceholderImage').then((m) => ({ default: m.PlaceholderImage })));
+const QrCodeGenerator = lazy(() => import('../components/tools/QrCodeGenerator').then((m) => ({ default: m.QrCodeGenerator })));
+const CsvJsonTool = lazy(() => import('../components/tools/CsvJsonTool').then((m) => ({ default: m.CsvJsonTool })));
+const JsonToTypescript = lazy(() => import('../components/tools/JsonToTypescript').then((m) => ({ default: m.JsonToTypescript })));
+const SqlFormatter = lazy(() => import('../components/tools/SqlFormatter').then((m) => ({ default: m.SqlFormatter })));
+const CaseConverter = lazy(() => import('../components/tools/CaseConverter').then((m) => ({ default: m.CaseConverter })));
+const TextLineTools = lazy(() => import('../components/tools/TextLineTools').then((m) => ({ default: m.TextLineTools })));
+const FakeDataGenerator = lazy(() => import('../components/tools/FakeDataGenerator').then((m) => ({ default: m.FakeDataGenerator })));
+const CssGenerator = lazy(() => import('../components/tools/CssGenerator').then((m) => ({ default: m.CssGenerator })));
+const UrlParser = lazy(() => import('../components/tools/UrlParser').then((m) => ({ default: m.UrlParser })));
+const JsonSchemaValidator = lazy(() => import('../components/tools/JsonSchemaValidator').then((m) => ({ default: m.JsonSchemaValidator })));
+const ChmodCalculator = lazy(() => import('../components/tools/ChmodCalculator').then((m) => ({ default: m.ChmodCalculator })));
+const SubnetCalculator = lazy(() => import('../components/tools/SubnetCalculator').then((m) => ({ default: m.SubnetCalculator })));
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
@@ -63,11 +105,11 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'jwt-decoder',
     name: 'JWT Decoder',
-    description: 'Read a JSON Web Token: header, payload, claims and expiry.',
+    description: 'Read a JSON Web Token and check its signature.',
     summary: 'Read claims and expiry',
     kind: 'encode',
     icon: KeyRound,
-    keywords: ['jwt', 'token', 'decode', 'bearer', 'auth', 'claims', 'expiration'],
+    keywords: ['jwt', 'token', 'decode', 'bearer', 'auth', 'claims', 'expiration', 'verify', 'signature'],
     component: JwtDecoder,
   },
   {
@@ -93,11 +135,11 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'uuid-generator',
     name: 'UUID Generator',
-    description: 'Make random version 4 UUIDs, one or many.',
+    description: 'Make UUIDs, one or many: random (version 4) or sorted by time (version 7).',
     summary: 'One or many',
     kind: 'generate',
     icon: Fingerprint,
-    keywords: ['uuid', 'guid', 'v4', 'random', 'id', 'crypto'],
+    keywords: ['uuid', 'guid', 'v4', 'v7', 'random', 'id', 'crypto'],
     component: UuidGenerator,
   },
   {
@@ -113,21 +155,21 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'timestamp',
     name: 'Timestamp Converter',
-    description: 'Convert Unix timestamps to dates and back.',
+    description: 'Convert Unix timestamps to dates and back, in any time zone.',
     summary: 'Unix time to dates',
     kind: 'lookup',
     icon: Clock,
-    keywords: ['timestamp', 'epoch', 'date', 'time', 'unix', 'iso'],
+    keywords: ['timestamp', 'epoch', 'date', 'time', 'unix', 'iso', 'time zone', 'utc'],
     component: TimestampTool,
   },
   {
     id: 'hash-generator',
     name: 'Hash Generator',
-    description: 'Create SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text.',
+    description: 'Create SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text or a file, with or without a key.',
     summary: 'SHA-1 to SHA-512',
     kind: 'encode',
     icon: Hash,
-    keywords: ['hash', 'sha', 'sha1', 'sha256', 'sha512', 'checksum', 'digest'],
+    keywords: ['hash', 'sha', 'sha1', 'sha256', 'sha512', 'checksum', 'digest', 'hmac', 'file'],
     component: HashGenerator,
   },
   {
@@ -163,11 +205,11 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'color-converter',
     name: 'Color Converter',
-    description: 'Convert HEX, RGB and HSL colors, and check contrast.',
+    description: 'Convert HEX, RGB, HSL and OKLCH colors, and check the contrast of two colors.',
     summary: 'HEX, RGB and HSL',
     kind: 'lookup',
     icon: Palette,
-    keywords: ['color', 'hex', 'rgb', 'hsl', 'contrast', 'converter'],
+    keywords: ['color', 'hex', 'rgb', 'hsl', 'oklch', 'contrast', 'accessibility', 'converter'],
     component: ColorConverter,
   },
   {
@@ -209,6 +251,216 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     icon: FileX2,
     keywords: ['git', 'gitignore', 'ignore', 'template'],
     component: GitignoreTool,
+  },
+  {
+    id: 'image-converter',
+    name: 'Image Converter',
+    description: 'Change an image to WebP, JPEG or PNG, and make it smaller.',
+    summary: 'Convert, shrink, resize',
+    kind: 'image',
+    icon: Images,
+    keywords: ['image', 'convert', 'webp', 'jpeg', 'jpg', 'png', 'compress', 'resize', 'shrink', 'quality', 'photo'],
+    component: ImageConverter,
+  },
+  {
+    id: 'image-base64',
+    name: 'Image ↔ Base64',
+    description: 'Turn an image into Base64 for CSS or HTML, and turn Base64 back into an image.',
+    summary: 'For CSS and HTML',
+    kind: 'image',
+    icon: FileImage,
+    keywords: ['image', 'base64', 'data uri', 'encode', 'decode', 'inline', 'css', 'html'],
+    component: ImageBase64,
+  },
+  {
+    id: 'favicon-generator',
+    name: 'Favicon Generator',
+    description: 'Make every icon a website needs from one image.',
+    summary: 'Every icon from one image',
+    kind: 'image',
+    icon: AppWindow,
+    keywords: ['favicon', 'icon', 'ico', 'apple touch icon', 'android', 'manifest', 'pwa', 'image'],
+    component: FaviconGenerator,
+  },
+  {
+    id: 'svg-toolkit',
+    name: 'SVG Toolkit',
+    description: 'Turn an SVG into a PNG, a React component or a data URI, or make it smaller.',
+    summary: 'To PNG, JSX or data URI',
+    kind: 'image',
+    icon: PenTool,
+    keywords: ['svg', 'png', 'jsx', 'react', 'icon', 'data uri', 'optimize', 'shrink', 'svgo', 'vector', 'image'],
+    component: SvgToolkit,
+  },
+  {
+    id: 'photo-info-remover',
+    name: 'Photo Info Remover',
+    description: 'See the place, time and camera stored in a photo, and remove them.',
+    summary: 'Find and remove GPS',
+    kind: 'image',
+    icon: MapPinOff,
+    keywords: ['exif', 'metadata', 'gps', 'location', 'privacy', 'photo', 'strip', 'camera', 'image'],
+    component: PhotoInfoRemover,
+  },
+  {
+    id: 'image-palette',
+    name: 'Palette from Image',
+    description: 'Get the main colors of an image, or pick one from it.',
+    summary: 'Get the main colors',
+    kind: 'image',
+    icon: Pipette,
+    keywords: ['palette', 'color', 'colour', 'pick', 'eyedropper', 'extract', 'image', 'hex'],
+    component: ImagePalette,
+  },
+  {
+    id: 'image-compare',
+    name: 'Image Compare',
+    description: 'Put two images on top of each other and see what changed.',
+    summary: 'See what changed',
+    kind: 'image',
+    icon: SquareSplitHorizontal,
+    keywords: ['compare', 'diff', 'before', 'after', 'screenshot', 'visual', 'pixel', 'image'],
+    component: ImageCompare,
+  },
+  {
+    id: 'social-image-maker',
+    name: 'Social Image Maker',
+    description: 'Make the 1200 × 630 picture that shows when someone shares your page.',
+    summary: '1200 × 630 previews',
+    kind: 'image',
+    icon: GalleryThumbnails,
+    keywords: ['og image', 'open graph', 'social', 'twitter', 'share', 'preview', 'card', 'image'],
+    component: SocialImageMaker,
+  },
+  {
+    id: 'placeholder-image',
+    name: 'Placeholder Image',
+    description: 'Make a plain image of any size to fill a layout.',
+    summary: 'Any size and color',
+    kind: 'image',
+    icon: Image,
+    keywords: ['placeholder', 'dummy', 'image', 'size', 'mockup', 'svg', 'png'],
+    component: PlaceholderImage,
+  },
+  {
+    id: 'qr-code-generator',
+    name: 'QR Code Generator',
+    description: 'Make a QR code for a link, some text or your Wi-Fi.',
+    summary: 'Links, text and Wi-Fi',
+    kind: 'generate',
+    icon: QrCode,
+    keywords: ['qr', 'code', 'link', 'url', 'wifi', 'scan', 'barcode', 'image'],
+    component: QrCodeGenerator,
+  },
+  {
+    id: 'csv-json',
+    name: 'CSV ↔ JSON',
+    description: 'Convert between CSV and JSON, and see the result as a table.',
+    summary: 'Convert either way',
+    kind: 'format',
+    icon: Table,
+    keywords: ['csv', 'json', 'tsv', 'excel', 'spreadsheet', 'table', 'convert'],
+    component: CsvJsonTool,
+  },
+  {
+    id: 'json-to-typescript',
+    name: 'JSON to TypeScript',
+    description: 'Write TypeScript types that describe a JSON sample.',
+    summary: 'Types from a sample',
+    kind: 'format',
+    icon: FileType,
+    keywords: ['json', 'typescript', 'ts', 'types', 'interface', 'generate', 'convert'],
+    component: JsonToTypescript,
+  },
+  {
+    id: 'sql-formatter',
+    name: 'SQL Formatter',
+    description: 'Put a SQL query on tidy lines.',
+    summary: 'Tidy up a query',
+    kind: 'format',
+    icon: Database,
+    keywords: ['sql', 'format', 'prettify', 'query', 'postgres', 'mysql', 'sqlite', 'database'],
+    component: SqlFormatter,
+  },
+  {
+    id: 'case-converter',
+    name: 'Case Converter',
+    description: 'Change text to camelCase, snake_case, kebab-case and more.',
+    summary: 'camelCase to kebab-case',
+    kind: 'format',
+    icon: CaseSensitive,
+    keywords: ['case', 'camel', 'snake', 'kebab', 'pascal', 'constant', 'uppercase', 'lowercase', 'title', 'text'],
+    component: CaseConverter,
+  },
+  {
+    id: 'text-line-tools',
+    name: 'Text Line Tools',
+    description: 'Sort lines, remove doubles and empty lines, and trim spaces.',
+    summary: 'Sort and remove doubles',
+    kind: 'format',
+    icon: ListFilter,
+    keywords: ['lines', 'sort', 'unique', 'duplicates', 'dedupe', 'trim', 'empty', 'reverse', 'text', 'list'],
+    component: TextLineTools,
+  },
+  {
+    id: 'fake-data-generator',
+    name: 'Fake Data Generator',
+    description: 'Make names, emails, dates and more to test with. No real people.',
+    summary: 'Names, emails, dates',
+    kind: 'generate',
+    icon: Users,
+    keywords: ['fake', 'data', 'mock', 'dummy', 'test', 'names', 'emails', 'seed', 'json', 'csv'],
+    component: FakeDataGenerator,
+  },
+  {
+    id: 'css-generator',
+    name: 'CSS Generator',
+    description: 'Make gradients, shadows and text that grows with the screen.',
+    summary: 'Gradients and shadows',
+    kind: 'generate',
+    icon: Paintbrush,
+    keywords: ['css', 'gradient', 'shadow', 'box-shadow', 'clamp', 'fluid', 'font size', 'style'],
+    component: CssGenerator,
+  },
+  {
+    id: 'url-parser',
+    name: 'URL Parser',
+    description: 'Split a URL into its parts, edit them, and copy the new URL.',
+    summary: 'Edit each part',
+    kind: 'lookup',
+    icon: Unlink,
+    keywords: ['url', 'parse', 'query', 'parameters', 'params', 'host', 'port', 'link', 'utm'],
+    component: UrlParser,
+  },
+  {
+    id: 'json-schema-validator',
+    name: 'JSON Schema Validator',
+    description: 'Check JSON against a JSON Schema and see each problem.',
+    summary: 'Check against a schema',
+    kind: 'lookup',
+    icon: ShieldCheck,
+    keywords: ['json', 'schema', 'validate', 'check', 'openapi', 'ajv'],
+    component: JsonSchemaValidator,
+  },
+  {
+    id: 'chmod-calculator',
+    name: 'Chmod Calculator',
+    description: 'Work out file permissions as a number, letters and a command.',
+    summary: 'File permissions',
+    kind: 'lookup',
+    icon: FileLock,
+    keywords: ['chmod', 'permissions', 'unix', 'linux', 'file', 'octal', '755', '644'],
+    component: ChmodCalculator,
+  },
+  {
+    id: 'subnet-calculator',
+    name: 'Subnet Calculator',
+    description: 'Work out the range, mask and number of addresses of an IPv4 network.',
+    summary: 'IP ranges',
+    kind: 'lookup',
+    icon: Network,
+    keywords: ['subnet', 'cidr', 'ip', 'ipv4', 'network', 'mask', 'range', 'broadcast'],
+    component: SubnetCalculator,
   },
 ];
 

@@ -53,8 +53,9 @@
   --info: #2350c4;
   --info-subtle: #e9effd;
 
-  /* Kinds of tool, and the same four colors in code */
+  /* Kinds of tool, and some of the same colors in code */
   --kind-format: #a85600;
+  --kind-image: #7440c9;
   --kind-encode: #2f5fe0;
   --kind-generate: #b02a6b;
   --kind-lookup: #0b7a6b;
@@ -63,6 +64,7 @@
   --code-value: #a3155f;
 
   --mark-bg: #ffe08a;
+  --checker: #e4e4ea;
   --shadow-lg: 0 20px 48px -12px rgba(23, 23, 28, 0.28);
 }
 
@@ -102,6 +104,7 @@
   --info-subtle: #27324f;
 
   --kind-format: #ffb066;
+  --kind-image: #c6a8ff;
   --kind-encode: #8fb0ff;
   --kind-generate: #ff93c2;
   --kind-lookup: #5fd3c0;
@@ -110,6 +113,7 @@
   --code-value: #ff9ccb;
 
   --mark-bg: #6b5312;
+  --checker: #34343d;
   --shadow-lg: 0 20px 48px -12px rgba(0, 0, 0, 0.7);
 }
 

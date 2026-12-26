@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { Clock, Copy, Check, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks';
-import { describeCron, nextRuns } from '../../services/cron';
+import { cronFields, describeCron, nextRuns } from '../../services/cron';
 
 const PRESETS = [
   { name: 'Every 5 minutes', expression: '*/5 * * * *' },
@@ -34,7 +34,7 @@ export const CronHelper: React.FC = () => {
     }
   }, [expression]);
 
-  const parts = expression.trim().split(/\s+/);
+  const parts = cronFields(expression);
 
   const copyExpression = () => {
     navigator.clipboard.writeText(expression);
@@ -116,7 +116,7 @@ export const CronHelper: React.FC = () => {
           </ol>
           {result.runs.length === 0 && (
             <p style={{ padding: '0 16px 16px', margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-              {result.error ? 'Fix the expression to see the run times.' : 'This date never occurs, so the job never runs.'}
+              {result.error ? 'There are no run times to show.' : 'This date never occurs, so the job never runs.'}
             </p>
           )}
         </div>
@@ -138,7 +138,8 @@ export const CronHelper: React.FC = () => {
           </table>
           <p style={{ padding: '10px 14px', margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
             <code>*</code> any, <code>1,5</code> list, <code>1-5</code> range, <code>*/10</code> every 10. If both day fields are
-            set, the job runs when either one matches.
+            set, the job runs when either one matches. Shortcuts work too: <code>@hourly</code>, <code>@daily</code>,{' '}
+            <code>@weekly</code>, <code>@monthly</code>, <code>@yearly</code>.
           </p>
         </div>
       </div>

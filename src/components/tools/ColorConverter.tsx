@@ -2,136 +2,50 @@ import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
+import { contrastRatio, parseColor, rgbToHex, rgbToHsl, rgbToHsv, rgbToOklch } from '@/services/color';
+import { ColorField } from '../common/ToolParts';
 
-// Color conversions
-function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-  const cleanHex = hex.replace(/^#/, '');
-  if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleanHex)) return null;
+// How much contrast the accessibility rules (WCAG 2) ask for
+const CONTRAST_RULES: [string, number][] = [
+  ['Large text', 3],
+  ['Normal text', 4.5],
+  ['Strict (AAA)', 7],
+];
 
-  let r = 0, g = 0, b = 0;
-  if (cleanHex.length === 3) {
-    r = parseInt(cleanHex[0] + cleanHex[0], 16);
-    g = parseInt(cleanHex[1] + cleanHex[1], 16);
-    b = parseInt(cleanHex[2] + cleanHex[2], 16);
-  } else {
-    r = parseInt(cleanHex.substring(0, 2), 16);
-    g = parseInt(cleanHex.substring(2, 4), 16);
-    b = parseInt(cleanHex.substring(4, 6), 16);
-  }
-
-  return { r, g, b };
-}
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-  return '#' + [r, g, b].map((x) => clamp(x).toString(16).padStart(2, '0')).join('');
-}
-
-function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0, s = 0;
-  const l = (max + min) / 2;
-
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r:
-        h = (g - b) / d + (g < b ? 6 : 0);
-        break;
-      case g:
-        h = (b - r) / d + 2;
-        break;
-      case b:
-        h = (r - g) / d + 4;
-        break;
-    }
-    h /= 6;
-  }
-
-  return {
-    h: Math.round(h * 360),
-    s: Math.round(s * 100),
-    l: Math.round(l * 100),
-  };
-}
-
-function rgbToHsv(r: number, g: number, b: number): { h: number; s: number; v: number } {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const d = max - min;
-  let h = 0;
-  const s = max === 0 ? 0 : d / max;
-  const v = max;
-
-  if (max !== min) {
-    switch (max) {
-      case r:
-        h = (g - b) / d + (g < b ? 6 : 0);
-        break;
-      case g:
-        h = (b - r) / d + 2;
-        break;
-      case b:
-        h = (r - g) / d + 4;
-        break;
-    }
-    h /= 6;
-  }
-
-  return {
-    h: Math.round(h * 360),
-    s: Math.round(s * 100),
-    v: Math.round(v * 100),
-  };
-}
-
-// Relative luminance for contrast
-function getLuminance(r: number, g: number, b: number): number {
-  const a = [r, g, b].map((v) => {
-    v /= 255;
-    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-  });
-  return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
-}
+// Rounded down, so that 4.499 does not look like it passes
+const showRatio = (ratio: number) => (Math.floor(ratio * 100) / 100).toFixed(2);
 
 export const ColorConverter: React.FC = () => {
   const { showToast } = useToast();
-  const [hexColor, setHexColor] = useState<string>('#3B82F6');
+  const [colorText, setColorText] = useState<string>('#3B82F6');
   const [alpha, setAlpha] = useState<number>(1);
+  const [other, setOther] = useState('#FFFFFF');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const parsed = useMemo(() => {
-    const rgb = hexToRgb(hexColor);
+    const rgb = parseColor(colorText);
     if (!rgb) return null;
 
-    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-    const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
-
-    const lum = getLuminance(rgb.r, rgb.g, rgb.b);
-    // Contrast with white (lum 1) and black (lum 0)
-    const contrastWhite = (1 + 0.05) / (lum + 0.05);
-    const contrastBlack = (lum + 0.05) / (0 + 0.05);
+    const hsl = rgbToHsl(rgb);
+    const hsv = rgbToHsv(rgb);
+    const oklch = rgbToOklch(rgb);
+    const contrastWhite = contrastRatio(rgb, { r: 255, g: 255, b: 255 });
+    const contrastBlack = contrastRatio(rgb, { r: 0, g: 0, b: 0 });
 
     return {
-      hex: rgbToHex(rgb.r, rgb.g, rgb.b).toUpperCase(),
+      hex: rgbToHex(rgb),
       rgb: `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`,
       rgba: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`,
       hsl: `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`,
       hsla: `hsla(${hsl.h}, ${hsl.s}%, ${hsl.l}%, ${alpha})`,
       hsv: `hsv(${hsv.h}, ${hsv.s}%, ${hsv.v}%)`,
-      contrastWhite: contrastWhite.toFixed(2),
-      contrastBlack: contrastBlack.toFixed(2),
+      oklch: `oklch(${oklch.l}% ${oklch.c} ${oklch.h}${alpha < 1 ? ` / ${alpha}` : ''})`,
+      contrastOther: contrastRatio(rgb, parseColor(other)!),
+      contrastWhite: showRatio(contrastWhite),
+      contrastBlack: showRatio(contrastBlack),
       isDark: contrastWhite > contrastBlack,
     };
-  }, [hexColor, alpha]);
+  }, [colorText, alpha, other]);
 
   const copyVal = (val: string, label: string) => {
     navigator.clipboard.writeText(val);
@@ -140,15 +54,17 @@ export const ColorConverter: React.FC = () => {
     setTimeout(() => setCopiedKey(null), 1500);
   };
 
-  const handleHexChange = (val: string) => {
-    setHexColor(val);
+  const handleColorChange = (val: string) => {
+    setColorText(val);
+    const typedAlpha = parseColor(val)?.a;
+    if (typedAlpha !== undefined) setAlpha(typedAlpha);
   };
 
   return (
     <ToolLayout
       toolId="color-converter"
       title="Color Converter"
-      description="Convert HEX, RGB and HSL colors, and check contrast."
+      description="Convert HEX, RGB, HSL and OKLCH colors, and check the contrast of two colors."
     >
       <div className="split-panels" style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) 1fr', gap: 16 }}>
         {/* Color Picker & Preview Panel */}
@@ -178,7 +94,7 @@ export const ColorConverter: React.FC = () => {
                 aria-label="Pick a color"
                 type="color"
                 value={parsed ? parsed.hex : '#3B82F6'}
-                onChange={(e) => handleHexChange(e.target.value)}
+                onChange={(e) => handleColorChange(e.target.value.toUpperCase())}
                 style={{
                   width: '50px',
                   height: '36px',
@@ -190,15 +106,16 @@ export const ColorConverter: React.FC = () => {
               />
               <input
                 type="text"
-                value={hexColor}
-                onChange={(e) => handleHexChange(e.target.value)}
-                aria-label="#3B82F6"
-                placeholder="#3B82F6"
+                value={colorText}
+                onChange={(e) => handleColorChange(e.target.value)}
+                aria-label="Color, as HEX, rgb(), hsl(), hsv() or oklch()"
+                aria-invalid={!parsed}
+                placeholder="#3B82F6 or rgb(59, 130, 246)"
+                spellCheck={false}
                 style={{
                   flex: 1,
                   fontFamily: 'var(--font-mono)',
                   fontSize: 13,
-                  textTransform: 'uppercase',
                 }}
               />
             </div>
@@ -244,6 +161,29 @@ export const ColorConverter: React.FC = () => {
               </span>
             </div>
           )}
+
+          <ColorField label="Compare with another color" value={other} onChange={setOther} />
+          {parsed && (
+            <div>
+              <div className="contrast-sample" style={{ color: parsed.hex, backgroundColor: other }}>
+                Text in the first color
+              </div>
+              <ul className="contrast-rules">
+                <li>
+                  <span>Contrast</span>
+                  <strong>{showRatio(parsed.contrastOther)}:1</strong>
+                </li>
+                {CONTRAST_RULES.map(([name, needed]) => (
+                  <li key={name}>
+                    <span>
+                      {name} needs {needed}
+                    </span>
+                    <span className={parsed.contrastOther >= needed ? 'good' : 'bad'}>{parsed.contrastOther >= needed ? 'Passes' : 'Too low'}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Color Formats Table */}
@@ -260,6 +200,7 @@ export const ColorConverter: React.FC = () => {
               { label: 'HSL', val: parsed?.hsl },
               { label: 'HSLA', val: parsed?.hsla },
               { label: 'HSV', val: parsed?.hsv },
+              { label: 'OKLCH', val: parsed?.oklch },
             ].map((item) => (
               <div
                 key={item.label}

@@ -2,15 +2,20 @@ import React, { useState } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { RefreshCw, Copy, Check, Download } from 'lucide-react';
 import { useToast } from '@/hooks';
+import { uuidV7 } from '@/services/uuid';
+import { Segmented } from '../common/ToolParts';
 
-const createIds = (count: number) => Array.from({ length: count }, () => crypto.randomUUID() as string);
+type Version = 'v4' | 'v7';
+const createIds = (count: number, version: Version) =>
+  Array.from({ length: count }, () => (version === 'v7' ? uuidV7() : (crypto.randomUUID() as string)));
 
 export const UuidGenerator: React.FC = () => {
   const { showToast } = useToast();
   const [count, setCount] = useState<number>(5);
+  const [version, setVersion] = useState<Version>('v4');
   const [uppercase, setUppercase] = useState<boolean>(false);
   const [hyphenated, setHyphenated] = useState<boolean>(true);
-  const [ids, setIds] = useState<string[]>(() => createIds(5));
+  const [ids, setIds] = useState<string[]>(() => createIds(5, 'v4'));
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copiedAll, setCopiedAll] = useState<boolean>(false);
 
@@ -50,14 +55,24 @@ export const UuidGenerator: React.FC = () => {
     <ToolLayout
       toolId="uuid-generator"
       title="UUID Generator"
-      description="Make random version 4 UUIDs, one or many."
+      description="Make UUIDs, one or many: random (version 4) or sorted by time (version 7)."
       actions={
         <>
           <div className="toolbar-group">
-            <button className="btn btn-primary btn-sm" onClick={() => setIds(createIds(count))}>
+            <button className="btn btn-primary btn-sm" onClick={() => setIds(createIds(count, version))}>
               <RefreshCw size={16} />
               <span>Regenerate</span>
             </button>
+
+            <Segmented
+              label="Version"
+              options={{ v4: 'Version 4', v7: 'Version 7' }}
+              value={version}
+              onChange={(next) => {
+                setVersion(next);
+                setIds(createIds(count, next));
+              }}
+            />
 
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
               <span>Count:</span>
@@ -65,7 +80,7 @@ export const UuidGenerator: React.FC = () => {
                 value={count}
                 onChange={(e) => {
                   setCount(Number(e.target.value));
-                  setIds(createIds(Number(e.target.value)));
+                  setIds(createIds(Number(e.target.value), version));
                 }}
                 style={{ padding: '3px 8px', fontSize: 13 }}
               >
@@ -114,7 +129,7 @@ export const UuidGenerator: React.FC = () => {
     >
       <div className="tool-panel" style={{ minHeight: '420px', flex: 1 }}>
         <div className="tool-panel-header">
-          <span>Generated UUIDs (v4 Cryptographically Secure)</span>
+          <span>{version === 'v4' ? 'Random UUIDs' : 'UUIDs that sort by the time they were made'}</span>
           <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{uuids.length} items</span>
         </div>
 

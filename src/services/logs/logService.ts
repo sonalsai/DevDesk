@@ -1,4 +1,5 @@
 import type { LogEntry, LogLevel, LogFilterOptions } from '../../types/logs';
+import { isMilliseconds } from '../../utils/date';
 
 const LEVEL_REGEX = /\b(DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|CRITICAL|TRACE)\b/i;
 const ISO_DATE_REGEX = /\b(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\b/;
@@ -35,8 +36,7 @@ export function parseLogLine(raw: string, defaultSource = 'system'): LogEntry {
       const level = normalizeLogLevel(levelStr);
 
       const time = parsed.timestamp || parsed.time || parsed['@timestamp'] || Date.now();
-      // Below 1e11 it is in seconds
-      const timestamp = typeof time === 'number' ? new Date(time < 1e11 ? time * 1000 : time).toISOString() : String(time);
+      const timestamp = typeof time === 'number' ? new Date(isMilliseconds(time) ? time : time * 1000).toISOString() : String(time);
 
       const source = String(parsed.service || parsed.source || parsed.app || parsed.name || defaultSource);
       const message = String(parsed.message || parsed.msg || parsed.log || trimmed);

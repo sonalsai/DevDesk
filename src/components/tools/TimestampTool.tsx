@@ -2,6 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { Play, Pause, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
+import { formatInZone, isMilliseconds, timestampToDate, zonedToDate, type TimestampUnit } from '@/utils/date';
+
+const LOCAL_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const ZONES = [...new Set([LOCAL_ZONE, 'UTC', ...Intl.supportedValuesOf('timeZone')])];
+const zoneName = (zone: string) => zone.replaceAll('_', ' ');
 
 export const TimestampTool: React.FC = () => {
   const { showToast } = useToast();
@@ -12,7 +17,8 @@ export const TimestampTool: React.FC = () => {
   const [timestampInput, setTimestampInput] = useState<string>(() =>
     Math.floor(Date.now() / 1000).toString()
   );
-  const [isMs, setIsMs] = useState<boolean>(false);
+  const [unit, setUnit] = useState<TimestampUnit>('auto');
+  const [zone, setZone] = useState(LOCAL_ZONE);
   const [dateInput, setDateInput] = useState<string>(() =>
     // datetime-local works in local time, while toISOString() gives UTC
     new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
@@ -36,26 +42,8 @@ export const TimestampTool: React.FC = () => {
     setTimeout(() => setCopiedKey(null), 1500);
   };
 
-  // Conversions for timestamp input
-  const parsedFromTimestamp = () => {
-    const num = Number(timestampInput);
-    if (isNaN(num) || !timestampInput.trim()) return null;
-    const ms = isMs ? num : num * 1000;
-    const d = new Date(ms);
-    if (isNaN(d.getTime())) return null;
-    return d;
-  };
-
-  // Conversions for date input
-  const parsedFromDate = () => {
-    if (!dateInput) return null;
-    const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return null;
-    return d;
-  };
-
-  const tsDate = parsedFromTimestamp();
-  const dtDate = parsedFromDate();
+  const tsDate = timestampToDate(timestampInput, unit);
+  const dtDate = zonedToDate(dateInput, zone);
 
   const getRelativeTime = (d: Date) => {
     const diff = currentNow - d.getTime();
@@ -77,9 +65,20 @@ export const TimestampTool: React.FC = () => {
     <ToolLayout
       toolId="timestamp"
       title="Timestamp Converter"
-      description="Convert Unix timestamps to dates and back."
+      description="Convert Unix timestamps to dates and back, in any time zone."
       actions={
         <div className="toolbar-group">
+          <label className="toolbar-field">
+            <span>Time zone</span>
+            <select value={zone} onChange={(e) => setZone(e.target.value)}>
+              {ZONES.map((name) => (
+                <option key={name} value={name}>
+                  {zoneName(name)}
+                  {name === LOCAL_ZONE && ' (yours)'}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             className={`btn btn-sm ${isLive ? 'btn-secondary' : 'btn-primary'}`}
             onClick={() => setIsLive(!isLive)}
@@ -91,7 +90,7 @@ export const TimestampTool: React.FC = () => {
             className="btn btn-secondary btn-sm"
             onClick={() => {
               setTimestampInput(Math.floor(Date.now() / 1000).toString());
-              setIsMs(false);
+              setUnit('auto');
             }}
           >
             Use Current Time
@@ -172,16 +171,22 @@ export const TimestampTool: React.FC = () => {
         <div className="tool-panel">
           <div className="tool-panel-header">
             <span>Timestamp to date</span>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-              <input type="checkbox" checked={isMs} onChange={(e) => setIsMs(e.target.checked)} />
-              <span>Milliseconds</span>
-            </label>
+            <select
+              aria-label="Unit"
+              value={unit}
+              onChange={(e) => setUnit(e.target.value as TimestampUnit)}
+              style={{ padding: '3px 8px', fontSize: 13 }}
+            >
+              <option value="auto">Detect the unit</option>
+              <option value="s">Seconds</option>
+              <option value="ms">Milliseconds</option>
+            </select>
           </div>
 
           <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                Enter Unix Timestamp ({isMs ? 'ms' : 'seconds'}):
+                Unix timestamp, read as {isMilliseconds(Number(timestampInput), unit) ? 'milliseconds' : 'seconds'}:
               </label>
               <input
                 aria-label="Unix timestamp"
@@ -205,9 +210,9 @@ export const TimestampTool: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Local Time:</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{zoneName(zone)}:</span>
                   <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>
-                    {tsDate.toLocaleString()}
+                    {formatInZone(tsDate, zone)}
                   </strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -244,7 +249,7 @@ export const TimestampTool: React.FC = () => {
           <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                Select Date & Time:
+                Date and time in {zoneName(zone)}:
               </label>
               <input
                 aria-label="Date and time"
