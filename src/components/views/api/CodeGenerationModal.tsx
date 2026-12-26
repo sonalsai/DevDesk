@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../../common/Modal';
 import type { ApiRequest, Environment } from '../../../types/api';
-import { generateCodeSnippet, type SupportedLanguage } from '../../../services/codeGenerator';
+import { generateCodeSnippet, type SupportedLanguage } from '../../../services/api/codeGenerator';
 import { useToast } from '@/hooks';
 import { Copy, Check } from 'lucide-react';
 

@@ -2,7 +2,6 @@ import type {
   HttpMethod,
   MockEndpoint,
   MockScenario,
-  MockRequestLog,
 } from '../../types/api';
 
 export interface RouteMatchResult {
@@ -124,33 +123,6 @@ export async function executeMockRequest(
   };
 }
 
-/**
- * Creates a lightweight request log for simulated mock runs.
- */
-export function createMockRequestLog(
-  method: HttpMethod,
-  path: string,
-  status: number,
-  timeMs: number,
-  headers: Record<string, string>,
-  query: Record<string, string>,
-  body: string,
-  endpointId?: string
-): MockRequestLog {
-  return {
-    id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-    endpointId,
-    method,
-    path,
-    timestamp: new Date().toISOString(),
-    status,
-    timeMs,
-    headers,
-    query,
-    body: body ? (body.length > 500 ? body.slice(0, 500) + '...' : body) : '',
-  };
-}
-
 function getStatusText(code: number): string {
   switch (code) {
     case 200: return 'OK';
@@ -186,8 +158,6 @@ export interface MockSimulationResult {
 export async function executeMockSimulation(
   method: HttpMethod,
   path: string,
-  _query: Record<string, string>,
-  _body: string,
   endpoints: MockEndpoint[]
 ): Promise<MockSimulationResult> {
   const match = matchMockRoute(endpoints, method, path);

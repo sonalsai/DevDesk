@@ -48,6 +48,16 @@ const REGEX_PRESETS: RegexPreset[] = [
   },
 ];
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+    .replace(/\n/g, '<br/>');
+}
+
 export const RegexTester: React.FC = () => {
   const [pattern, setPattern] = useState<string>('([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})');
   const [flagG, setFlagG] = useState<boolean>(true);
@@ -62,7 +72,7 @@ export const RegexTester: React.FC = () => {
 
   const { matches, error, highlightedHtml } = useMemo(() => {
     if (!pattern) {
-      return { matches: [], error: null, highlightedHtml: testString };
+      return { matches: [], error: null, highlightedHtml: escapeHtml(testString) };
     }
 
     try {
@@ -129,16 +139,6 @@ export const RegexTester: React.FC = () => {
     }
   }, [pattern, flags, testString, flagG]);
 
-  function escapeHtml(text: string): string {
-    return text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;')
-      .replace(/\n/g, '<br/>');
-  }
-
   const loadPreset = (preset: RegexPreset) => {
     setPattern(preset.pattern);
     setFlagG(preset.flags.includes('g'));
@@ -156,7 +156,7 @@ export const RegexTester: React.FC = () => {
       icon={Search}
       actions={
         <div className="toolbar-group">
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Common Presets:</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Examples:</span>
           {REGEX_PRESETS.map((p) => (
             <button
               key={p.name}

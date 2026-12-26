@@ -55,7 +55,10 @@ export const HomeDashboard: React.FC = () => {
   const priorityRank = { high: 0, medium: 1, low: 2 };
   const nextTask = [...incompleteTasks].sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority])[0];
 
-  const quickTools = TOOLS_REGISTRY.slice(0, 8);
+  // Your favorites first, then popular tools
+  const quickTools = [...TOOLS_REGISTRY]
+    .sort((a, b) => Number(isToolFavorite(b.id)) - Number(isToolFavorite(a.id)) || Number(b.isPopular) - Number(a.isPopular))
+    .slice(0, 8);
 
   const stats = [
     { label: t('dashboard.pendingTasks'), value: incompleteTasks.length, icon: CheckCircle2, tone: 'accent' as const, view: 'tasks' as const },
@@ -135,10 +138,9 @@ export const HomeDashboard: React.FC = () => {
             <button
               className="hero-btn hero-btn-ghost"
               onClick={() => setActiveView('docs')}
-              title="Explore full app documentation and tutorial"
             >
               <Compass size={15} />
-              <span>App Guide & Tour</span>
+              <span>Getting started</span>
             </button>
           </div>
         </section>
@@ -164,7 +166,7 @@ export const HomeDashboard: React.FC = () => {
           <div className="section-header-compact">
             <h2 className="section-title-compact">
               <Zap size={16} />
-              Launchpad
+              Tools
             </h2>
             <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('all-tools')}>
               <span>All {TOOLS_REGISTRY.length} tools</span>

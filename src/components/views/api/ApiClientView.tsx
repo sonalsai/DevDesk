@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks';
-import { useToast } from '@/hooks';
+import { useToast, useConfirm } from '@/hooks';
 import type {
   HttpMethod,
   KeyValueParam,
@@ -30,8 +30,17 @@ import type {
   AssertionType,
   RequestExtractionRule,
 } from '../../../types/api';
-import { executeApiRequest, createSanitizedHistoryItem } from '../../../services/apiExecutor';
-import { evaluateAssertions, executeRequestExtractions } from '../../../services/assertionRunner';
+import {
+  executeApiRequest,
+  createSanitizedHistoryItem,
+  buildResolvedUrl,
+  getMockPath,
+} from '../../../services/api/apiExecutor';
+import {
+  evaluateAllAssertions,
+  executeExtractions,
+  mergeExtracted,
+} from '../../../services/api/assertionRunner';
 import { CurlToolkitModal } from './CurlToolkitModal';
 import { CodeGenerationModal } from './CodeGenerationModal';
 import { JsonPathExplorer } from './JsonPathExplorer';
@@ -52,6 +61,10 @@ const COMMON_HEADERS = [
   'X-CSRF-Token',
 ];
 
+/** Encodes for a query string but leaves {{variables}} readable, so they still get replaced. */
+const encodeKeepingVars = (text: string) =>
+  encodeURIComponent(text).replace(/%7B%7B(.*?)%7D%7D/g, (_, name) => `{{${decodeURIComponent(name)}}}`);
+
 export const ApiClientView: React.FC = () => {
   const {
     apiTabs,
@@ -70,9 +83,13 @@ export const ApiClientView: React.FC = () => {
     updateApiRequest,
     addApiHistoryItem,
     updateEnvironment,
+    addCollection,
+    mockEndpoints,
+    addMockLog,
   } = useWorkspace();
 
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const activeRequest = activeTab?.request;
   const response = activeTab?.response;
@@ -133,7 +150,14 @@ export const ApiClientView: React.FC = () => {
         searchParams.forEach((val, key) => {
           newParams.push({ id: `p-${Date.now()}-${Math.random()}`, key, value: val, enabled: true });
         });
-        updateCurrentRequest({ url: newUrl, params: newParams });
+        // Switched-off rows are not part of the URL, so carry them over
+        updateCurrentRequest({
+          url: newUrl,
+          params: [...newParams, ...activeRequest.params.filter((p) => !p.enabled)],
+        });
+      } else if (activeRequest.url.includes('?')) {
+        // The query was removed from the URL: stop sending those params
+        updateCurrentRequest({ url: newUrl, params: activeRequest.params.filter((p) => !p.enabled) });
       } else {
         updateCurrentRequest({ url: newUrl });
       }
@@ -156,7 +180,7 @@ export const ApiClientView: React.FC = () => {
 
       if (enabledParams.length > 0) {
         const queryParts = enabledParams.map(
-          (p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`
+          (p) => `${encodeKeepingVars(p.key)}=${encodeKeepingVars(p.value)}`
         );
         const newUrl = `${baseUrl}?${queryParts.join('&')}`;
         updateCurrentRequest({ params: newParams, url: newUrl });
@@ -204,42 +228,42 @@ export const ApiClientView: React.FC = () => {
         request: activeRequest,
         environment: activeEnvironment,
         signal: controller.signal,
+        mockEndpoints,
       });
 
-      // Phase 3: Evaluate Assertions
       if (activeRequest.assertions && activeRequest.assertions.length > 0) {
-        res.assertionResults = evaluateAssertions(activeRequest.assertions, res);
+        res.assertionResults = evaluateAllAssertions(activeRequest.assertions, res);
       }
 
-      // Phase 3: Execute Request Extractions for chaining
-      if (activeRequest.extractions && activeRequest.extractions.length > 0 && activeEnvironment) {
-        const extracted = executeRequestExtractions(activeRequest.extractions, res);
-        const extractedKeys = Object.keys(extracted);
-        if (extractedKeys.length > 0) {
-          const updatedVars = [...activeEnvironment.variables];
-          for (const [k, v] of Object.entries(extracted)) {
-            const idx = updatedVars.findIndex((item) => item.key === k);
-            if (idx >= 0) {
-              updatedVars[idx] = { ...updatedVars[idx], value: String(v) };
-            } else {
-              updatedVars.push({
-                id: `var-ext-${Date.now()}-${k}`,
-                key: k,
-                value: String(v),
-                isSecret: false,
-                enabled: true,
-              });
-            }
-          }
-          updateEnvironment(activeEnvironment.id, { variables: updatedVars });
-        }
+      // Save extracted values as variables for the requests that follow
+      const extracted = executeExtractions(activeRequest.extractions, res);
+      const extractedNames = Object.keys(extracted).join(', ');
+      if (extractedNames && activeEnvironment) {
+        updateEnvironment(activeEnvironment.id, {
+          variables: mergeExtracted(activeEnvironment.variables, extracted),
+        });
+      } else if (extractedNames) {
+        showToast(`Choose an environment to save: ${extractedNames}`, 'warning', 4000);
       }
 
       updateTabResponse(activeTabId, res);
 
-      // Add to sanitized history
-      const historyItem = createSanitizedHistoryItem(activeRequest, res);
-      addApiHistoryItem(historyItem);
+      if (data.settings.trackHistory) addApiHistoryItem(createSanitizedHistoryItem(activeRequest, res));
+
+      const mockPath = getMockPath(buildResolvedUrl(activeRequest, activeEnvironment));
+      if (mockPath !== null && res.status > 0) {
+        addMockLog({
+          id: `mlog-${Date.now()}`,
+          method: activeRequest.method,
+          path: mockPath,
+          timestamp: new Date().toISOString(),
+          status: res.status,
+          timeMs: res.timeMs,
+          headers: res.headers,
+          query: {},
+          body: res.data,
+        });
+      }
 
       if (res.assertionResults && res.assertionResults.length > 0) {
         const passedCount = res.assertionResults.filter((r) => r.passed).length;
@@ -281,28 +305,19 @@ export const ApiClientView: React.FC = () => {
   // Save request to collection
   const handleSave = () => {
     if (!activeRequest) return;
-    if (data.apiCollections.length === 0) {
-      showToast('Please create an API collection first from the Collections view', 'info');
+
+    if (data.apiRequests.some((r) => r.id === activeTab?.requestId)) {
+      updateApiRequest(activeTab!.requestId!, { ...activeRequest, id: activeTab!.requestId! });
+      showToast(`Request "${activeRequest.name}" updated`, 'success', 1500);
       return;
     }
 
-    const collectionId = activeRequest.collectionId || data.apiCollections[0].id;
-    const existingReq = data.apiRequests.find((r) => r.id === activeRequest.id);
-
-    if (existingReq) {
-      updateApiRequest(activeRequest.id, {
-        ...activeRequest,
-        collectionId,
-        updatedAt: new Date().toISOString(),
-      });
-      showToast(`Request "${activeRequest.name}" updated`, 'success', 1500);
-    } else {
-      addApiRequest({
-        ...activeRequest,
-        collectionId,
-      });
-      showToast(`Request "${activeRequest.name}" saved to collection`, 'success', 1500);
-    }
+    const collection =
+      data.apiCollections.find((c) => c.id === activeRequest.collectionId) ??
+      data.apiCollections[0] ??
+      addCollection({ name: 'My Requests', isFavorite: false });
+    addApiRequest({ ...activeRequest, collectionId: collection.id }, activeTabId);
+    showToast(`Saved to "${collection.name}"`, 'success', 1500);
   };
 
   // Copy response
@@ -392,7 +407,7 @@ export const ApiClientView: React.FC = () => {
     return (
       <div className="view-container">
         <div className="empty-state" style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <Layers size={40} style={{ color: 'var(--text-tertiary)', marginBottom: 12 }} />
+          <Layers size={40} style={{ color: 'var(--text-muted)', marginBottom: 12 }} />
           <h3>No request selected</h3>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>
             Create a new request or open one from your collections to begin testing APIs.
@@ -438,7 +453,7 @@ export const ApiClientView: React.FC = () => {
               borderRadius: 'var(--radius-sm)',
               fontSize: 12,
               cursor: 'pointer',
-              background: tab.id === activeTabId ? 'var(--bg-elevated)' : 'transparent',
+              background: tab.id === activeTabId ? 'var(--bg-sunken)' : 'transparent',
               border: tab.id === activeTabId ? '1px solid var(--border-subtle)' : '1px solid transparent',
               color: tab.id === activeTabId ? 'var(--text-primary)' : 'var(--text-secondary)',
               userSelect: 'none',
@@ -469,7 +484,7 @@ export const ApiClientView: React.FC = () => {
               <span
                 onClick={(e) => {
                   e.stopPropagation();
-                  closeTab(tab.id);
+                  if (!tab.isDirty || confirm(`Close "${tab.title}" and lose its unsaved changes?`)) closeTab(tab.id);
                 }}
                 style={{
                   display: 'inline-flex',
@@ -498,7 +513,7 @@ export const ApiClientView: React.FC = () => {
 
         {/* Environment Selector */}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>Env:</span>
+          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Env:</span>
           <select
             className="input-select"
             value={activeEnvironment?.id || ''}
@@ -548,7 +563,8 @@ export const ApiClientView: React.FC = () => {
             ref={urlInputRef}
             type="text"
             className="input-field"
-            placeholder="https://api.example.com/v1/resource or {{base_url}}/users"
+            placeholder="https://api.example.com/users, {{base_url}}/users or mock://api/v1/users"
+            aria-label="Request URL"
             value={activeRequest.url}
             onChange={(e) => handleUrlChange(e.target.value)}
             style={{ fontFamily: 'var(--font-mono)', fontSize: 13, paddingRight: 30 }}
@@ -564,7 +580,7 @@ export const ApiClientView: React.FC = () => {
                 right: 0,
                 marginTop: 4,
                 zIndex: 100,
-                backgroundColor: 'var(--bg-elevated)',
+                backgroundColor: 'var(--bg-sunken)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-md)',
                 boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
@@ -572,7 +588,7 @@ export const ApiClientView: React.FC = () => {
                 overflowY: 'auto',
               }}
             >
-              <div style={{ padding: '4px 8px', fontSize: 10, color: 'var(--text-tertiary)', borderBottom: '1px solid var(--border-subtle)' }}>
+              <div style={{ padding: '4px 8px', fontSize: 10, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)' }}>
                 Environment Variables ({activeEnvironment?.name || 'Active'})
               </div>
               {filteredVars.map((v) => (
@@ -591,7 +607,7 @@ export const ApiClientView: React.FC = () => {
                   className="autocomplete-item"
                 >
                   <span style={{ color: 'var(--accent-hover)', fontWeight: 600 }}>{'{{' + v.key + '}}'}</span>
-                  <span style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
                     {v.isSecret ? '••••••••' : v.value || 'empty'}
                   </span>
                 </div>
@@ -660,7 +676,7 @@ export const ApiClientView: React.FC = () => {
               borderBottom: '1px solid var(--border-subtle)',
               padding: '6px 12px 0 12px',
               gap: 8,
-              background: 'var(--bg-elevated)',
+              background: 'var(--bg-sunken)',
             }}
           >
             {(['params', 'headers', 'auth', 'body', 'tests', 'extract'] as const).map((tab) => {
@@ -744,7 +760,7 @@ export const ApiClientView: React.FC = () => {
                         gap: 6,
                         padding: '4px 8px',
                         borderBottom: index < activeRequest.params.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                        background: index % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-elevated)',
+                        background: index % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-sunken)',
                       }}
                     >
                       <input
@@ -782,7 +798,7 @@ export const ApiClientView: React.FC = () => {
                       />
                       <button
                         className="btn-icon"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)' }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                         onClick={() => {
                           const updated = activeRequest.params.filter((_, i) => i !== index);
                           handleParamsChange(updated);
@@ -794,7 +810,7 @@ export const ApiClientView: React.FC = () => {
                     </div>
                   ))}
                   {activeRequest.params.length === 0 && (
-                    <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)' }}>
+                    <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
                       No query parameters. Click "+ Add Param" to add one.
                     </div>
                   )}
@@ -829,7 +845,7 @@ export const ApiClientView: React.FC = () => {
                         gap: 6,
                         padding: '4px 8px',
                         borderBottom: index < activeRequest.headers.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                        background: index % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-elevated)',
+                        background: index % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-sunken)',
                       }}
                     >
                       <input
@@ -868,7 +884,7 @@ export const ApiClientView: React.FC = () => {
                       />
                       <button
                         className="btn-icon"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)' }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                         onClick={() => {
                           const updated = activeRequest.headers.filter((_, i) => i !== index);
                           updateCurrentRequest({ headers: updated });
@@ -880,7 +896,7 @@ export const ApiClientView: React.FC = () => {
                     </div>
                   ))}
                   {activeRequest.headers.length === 0 && (
-                    <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)' }}>
+                    <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
                       No custom headers. Click "+ Add Header" to define headers.
                     </div>
                   )}
@@ -934,7 +950,7 @@ export const ApiClientView: React.FC = () => {
                       }
                       style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
                     />
-                    <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                       Supports variable references like <code>{'{{token}}'}</code>. Not saved in request history.
                     </span>
                   </div>
@@ -1079,7 +1095,7 @@ export const ApiClientView: React.FC = () => {
 
                 {/* Body Editors */}
                 {activeRequest.body.type === 'none' && (
-                  <div style={{ padding: 24, textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)' }}>
+                  <div style={{ padding: 24, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
                     This request does not include a body payload.
                   </div>
                 )}
@@ -1225,7 +1241,7 @@ export const ApiClientView: React.FC = () => {
                           />
                           <button
                             className="btn-icon"
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)' }}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                             onClick={() => {
                               if (activeRequest.body.type === 'multipart') {
                                 const updated = (activeRequest.body.multipartParams || []).filter((_, i) => i !== idx);
@@ -1246,7 +1262,7 @@ export const ApiClientView: React.FC = () => {
               </div>
             )}
 
-            {/* Phase 3: Tests / Assertions Tab */}
+            {/* Tests / Assertions Tab */}
             {requestTab === 'tests' && (
               <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1325,7 +1341,7 @@ export const ApiClientView: React.FC = () => {
                     No assertions configured. Add an assertion or click a preset above to test response status, latency, headers, or JSON data.
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="row-table" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {activeRequest.assertions.map((ast, idx) => (
                       <div
                         key={ast.id}
@@ -1334,7 +1350,7 @@ export const ApiClientView: React.FC = () => {
                           gridTemplateColumns: '28px 160px 1fr 1fr 32px',
                           gap: 8,
                           alignItems: 'center',
-                          backgroundColor: 'var(--bg-card)',
+                          backgroundColor: 'var(--bg-input)',
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--border-subtle)',
@@ -1426,7 +1442,7 @@ export const ApiClientView: React.FC = () => {
               </div>
             )}
 
-            {/* Phase 3: Request Chaining Extractions Tab */}
+            {/* Request Chaining Extractions Tab */}
             {requestTab === 'extract' && (
               <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1468,7 +1484,7 @@ export const ApiClientView: React.FC = () => {
                           gridTemplateColumns: '28px 1fr 1fr 32px',
                           gap: 8,
                           alignItems: 'center',
-                          backgroundColor: 'var(--bg-card)',
+                          backgroundColor: 'var(--bg-input)',
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--border-subtle)',
@@ -1551,7 +1567,7 @@ export const ApiClientView: React.FC = () => {
               justifyContent: 'space-between',
               padding: '6px 12px',
               borderBottom: '1px solid var(--border-subtle)',
-              background: 'var(--bg-elevated)',
+              background: 'var(--bg-sunken)',
             }}
           >
             {response ? (
@@ -1615,7 +1631,7 @@ export const ApiClientView: React.FC = () => {
                 })()}
               </div>
             ) : (
-              <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 {isLoading ? 'Executing request...' : 'No response yet'}
               </span>
             )}
@@ -1694,7 +1710,7 @@ export const ApiClientView: React.FC = () => {
                     className="input-field"
                     style={{ height: 24, fontSize: 11, paddingLeft: 22, width: 140 }}
                   />
-                  <Search size={11} style={{ position: 'absolute', left: 7, top: 7, color: 'var(--text-tertiary)' }} />
+                  <Search size={11} style={{ position: 'absolute', left: 7, top: 7, color: 'var(--text-muted)' }} />
                 </div>
                 {searchQuery && (
                   <span style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
@@ -1715,7 +1731,7 @@ export const ApiClientView: React.FC = () => {
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--text-muted)',
                   gap: 8,
                 }}
               >
@@ -1805,7 +1821,7 @@ export const ApiClientView: React.FC = () => {
                       fontSize: 12,
                       fontFamily: 'var(--font-mono)',
                       borderBottom: '1px solid var(--border-subtle)',
-                      background: idx % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-elevated)',
+                      background: idx % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-sunken)',
                     }}
                   >
                     <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{key}:</span>
@@ -1813,7 +1829,7 @@ export const ApiClientView: React.FC = () => {
                   </div>
                 ))}
                 {Object.keys(response.headers).length === 0 && (
-                  <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-tertiary)' }}>
+                  <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
                     No response headers exposed by server or browser CORS restrictions.
                   </div>
                 )}
@@ -1824,7 +1840,7 @@ export const ApiClientView: React.FC = () => {
               <JsonPathExplorer data={parsedJsonData || response.data} />
             )}
 
-            {/* Phase 3: Test Results View */}
+            {/* Test Results View */}
             {response && responseTab === 'testResults' && (
               <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto' }}>
                 {(!response.assertionResults || response.assertionResults.length === 0) ? (

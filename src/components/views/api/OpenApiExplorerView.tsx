@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
+import { useConfirm } from '@/hooks/useConfirm';
+import { generateCollectionFromOpenApi } from '@/services/api/openApiParser';
 import { OpenApiImportModal } from './OpenApiImportModal';
 import type { OpenApiOperation, OpenApiDocumentRecord } from '@/types/api';
 
@@ -19,9 +21,9 @@ export const OpenApiExplorerView: React.FC = () => {
     openApiDocuments,
     deleteOpenApiDocument,
     openRequestInTab,
-    setActiveView,
   } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [selectedDocId, setSelectedDocId] = useState<string>(() => {
@@ -80,67 +82,14 @@ export const OpenApiExplorerView: React.FC = () => {
 
   // Open operation in DevDesk API Client
   const handleOpenInApiClient = (op: OpenApiOperation) => {
-    const serverUrl = activeDoc?.spec.servers[0]?.url || 'https://api.example.com';
-    const cleanServer = serverUrl.replace(/\/+$/, '');
-    const cleanPath = op.path.startsWith('/') ? op.path : `/${op.path}`;
-    const fullUrl = `${cleanServer}${cleanPath}`;
-
-    // Extract query params
-    const queryParams = op.parameters
-      .filter((p) => p.in === 'query')
-      .map((p, idx) => ({
-        id: `p-${idx}`,
-        key: p.name,
-        value: p.example !== undefined ? String(p.example) : '',
-        enabled: p.required || false,
-      }));
-
-    // Extract headers
-    const headers = op.parameters
-      .filter((p) => p.in === 'header')
-      .map((p, idx) => ({
-        id: `h-${idx}`,
-        key: p.name,
-        value: p.example !== undefined ? String(p.example) : '',
-        enabled: p.required || false,
-      }));
-
-    // Request body content
-    let jsonBody = '';
-    const jsonContent = op.requestBody?.content?.['application/json'];
-    if (jsonContent?.example) {
-      jsonBody = JSON.stringify(jsonContent.example, null, 2);
-    } else if (jsonContent?.schema) {
-      jsonBody = JSON.stringify(jsonContent.schema, null, 2);
-    }
-
+    if (!activeDoc) return;
+    const { spec } = activeDoc;
+    const [request] = generateCollectionFromOpenApi({ ...spec, operations: [op] }).requests;
     openRequestInTab({
-      id: `req-openapi-${Date.now()}`,
-      name: op.summary || `${op.method} ${op.path}`,
-      description: op.description,
-      method: op.method,
-      url: fullUrl,
-      params: queryParams,
-      headers: [
-        ...headers,
-        ...(jsonBody
-          ? [{ id: `h-content-type`, key: 'Content-Type', value: 'application/json', enabled: true }]
-          : []),
-      ],
-      body: {
-        type: jsonBody ? 'json' : 'none',
-        rawText: '',
-        jsonContent: jsonBody,
-        formParams: [],
-        multipartParams: [],
-      },
-      auth: { type: 'none' },
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      ...request,
+      collectionId: undefined,
+      url: request.url.replace('{{base_url}}', (spec.servers[0]?.url || 'https://api.example.com').replace(/\/+$/, '')),
     });
-
-    setActiveView('api-client');
-    showToast(`Opened ${op.method} ${op.path} in API Client`, 'success', 2000);
   };
 
   const getMethodColor = (m: string) => {
@@ -230,7 +179,7 @@ export const OpenApiExplorerView: React.FC = () => {
               style={{
                 padding: '6px 10px',
                 borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--bg-card)',
+                backgroundColor: 'var(--bg-input)',
                 border: '1px solid var(--border-subtle)',
                 color: 'var(--text-primary)',
                 fontSize: 12,
@@ -248,6 +197,7 @@ export const OpenApiExplorerView: React.FC = () => {
           {activeDoc && (
             <button
               onClick={() => {
+                if (!confirm(`Delete "${activeDoc.spec.title}"?`)) return;
                 deleteOpenApiDocument(activeDoc.id);
                 const remaining = openApiDocuments.filter((d) => d.id !== activeDoc.id);
                 if (remaining.length > 0) setSelectedDocId(remaining[0].id);
@@ -277,7 +227,7 @@ export const OpenApiExplorerView: React.FC = () => {
               alignItems: 'center',
               gap: 6,
               padding: '6px 12px',
-              backgroundColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-solid)',
               color: '#ffffff',
               border: 'none',
               borderRadius: 'var(--radius-sm)',
@@ -317,7 +267,7 @@ export const OpenApiExplorerView: React.FC = () => {
             style={{
               marginTop: 8,
               padding: '8px 16px',
-              backgroundColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-solid)',
               color: '#fff',
               border: 'none',
               borderRadius: 'var(--radius-sm)',
@@ -326,11 +276,12 @@ export const OpenApiExplorerView: React.FC = () => {
               cursor: 'pointer',
             }}
           >
-            Import Specification
+            Import OpenAPI
           </button>
         </div>
       ) : (
         <div
+          className="split-panels"
           style={{
             display: 'grid',
             gridTemplateColumns: '320px 1fr',
@@ -363,7 +314,7 @@ export const OpenApiExplorerView: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   padding: '4px 8px',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-subtle)',
@@ -398,7 +349,7 @@ export const OpenApiExplorerView: React.FC = () => {
                       fontWeight: 600,
                       border: 'none',
                       cursor: 'pointer',
-                      backgroundColor: selectedTag === 'all' ? 'var(--accent)' : 'var(--bg-card)',
+                      backgroundColor: selectedTag === 'all' ? 'var(--accent-solid)' : 'var(--bg-input)',
                       color: selectedTag === 'all' ? '#fff' : 'var(--text-secondary)',
                     }}
                   >
@@ -415,7 +366,7 @@ export const OpenApiExplorerView: React.FC = () => {
                         fontWeight: 600,
                         border: 'none',
                         cursor: 'pointer',
-                        backgroundColor: selectedTag === t ? 'var(--accent)' : 'var(--bg-card)',
+                        backgroundColor: selectedTag === t ? 'var(--accent-solid)' : 'var(--bg-input)',
                         color: selectedTag === t ? '#fff' : 'var(--text-secondary)',
                       }}
                     >
@@ -438,7 +389,7 @@ export const OpenApiExplorerView: React.FC = () => {
                       fontWeight: 600,
                       border: 'none',
                       cursor: 'pointer',
-                      backgroundColor: selectedMethod === m ? 'var(--accent)' : 'var(--bg-card)',
+                      backgroundColor: selectedMethod === m ? 'var(--accent-solid)' : 'var(--bg-input)',
                       color: selectedMethod === m ? '#fff' : 'var(--text-secondary)',
                     }}
                   >
@@ -459,7 +410,7 @@ export const OpenApiExplorerView: React.FC = () => {
                     style={{
                       padding: '8px 10px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: isSelected ? 'rgba(52, 152, 219, 0.15)' : 'var(--bg-card)',
+                      backgroundColor: isSelected ? 'rgba(52, 152, 219, 0.15)' : 'var(--bg-input)',
                       border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
                       cursor: 'pointer',
                       display: 'flex',
@@ -507,7 +458,7 @@ export const OpenApiExplorerView: React.FC = () => {
             style={{
               display: 'flex',
               flexDirection: 'column',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               overflowY: 'auto',
               padding: 24,
               gap: 20,
@@ -579,7 +530,7 @@ export const OpenApiExplorerView: React.FC = () => {
                       alignItems: 'center',
                       gap: 6,
                       padding: '8px 16px',
-                      backgroundColor: 'var(--accent)',
+                      backgroundColor: 'var(--accent-solid)',
                       color: '#ffffff',
                       border: 'none',
                       borderRadius: 'var(--radius-sm)',
@@ -740,7 +691,7 @@ export const OpenApiExplorerView: React.FC = () => {
                                 margin: 0,
                                 padding: 8,
                                 borderRadius: 'var(--radius-sm)',
-                                backgroundColor: 'var(--bg-card)',
+                                backgroundColor: 'var(--bg-input)',
                                 fontFamily: 'var(--font-mono)',
                                 fontSize: 11,
                                 color: 'var(--text-secondary)',

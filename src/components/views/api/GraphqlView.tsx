@@ -21,13 +21,23 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
+import { useConfirm } from '@/hooks/useConfirm';
 import {
-  executeGraphQLQuery,
-  runIntrospectionQuery,
-  generateFieldQuery,
-} from '@/services/graphqlExecutor';
-import { interpolateVariables } from '@/services/environmentService';
-import type { GraphQLIntrospectionResult } from '@/types/api';
+  executeGraphQL,
+  fetchSchemaIntrospection,
+  buildQueryForField,
+} from '@/services/api/graphqlExecutor';
+import type { GraphQLIntrospectionResult, GraphQLRequest, KeyValueParam } from '@/types/api';
+
+const headersToText = (headers: KeyValueParam[] = []) =>
+  headers.map((h) => `${h.enabled ? '' : '# '}${h.key}: ${h.value}`).join('\n');
+
+/** One "Name: value" per line; a line starting with # is kept but not sent. */
+const parseHeaders = (text: string): KeyValueParam[] =>
+  text.split('\n').flatMap((line, i) => {
+    const match = line.match(/^\s*(#?)\s*([^:\s]+)\s*:\s*(.*?)\s*$/);
+    return match ? [{ id: `h-${i}`, key: match[2], value: match[3], enabled: !match[1] }] : [];
+  });
 
 export const GraphqlView: React.FC = () => {
   const {
@@ -38,6 +48,7 @@ export const GraphqlView: React.FC = () => {
     activeEnvironment,
   } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   // Selected request
   const [selectedId, setSelectedId] = useState<string>(() => {
@@ -53,6 +64,7 @@ export const GraphqlView: React.FC = () => {
   const [endpoint, setEndpoint] = useState(activeReq?.endpoint || 'https://countries.trevorblades.com/graphql');
   const [query, setQuery] = useState(activeReq?.query || 'query {\n  countries {\n    code\n    name\n  }\n}');
   const [variables, setVariables] = useState(activeReq?.variables || '{\n  \n}');
+  const [headersText, setHeadersText] = useState(() => headersToText(activeReq?.headers));
   const [bottomTab, setBottomTab] = useState<'variables' | 'headers' | 'schema' | 'builder'>('variables');
 
   // Execution & Response State
@@ -77,15 +89,18 @@ export const GraphqlView: React.FC = () => {
   const [viewMode, setViewMode] = useState<'pretty' | 'raw'>('pretty');
   const [hasCopied, setHasCopied] = useState(false);
 
+  const loadQuery = (target: GraphQLRequest) => {
+    setSelectedId(target.id);
+    setName(target.name);
+    setEndpoint(target.endpoint);
+    setQuery(target.query);
+    setVariables(target.variables || '{\n  \n}');
+    setHeadersText(headersToText(target.headers));
+  };
+
   const handleSelectQuery = (id: string) => {
-    setSelectedId(id);
     const target = graphqlQueries.find((q) => q.id === id);
-    if (target) {
-      setName(target.name);
-      setEndpoint(target.endpoint);
-      setQuery(target.query);
-      setVariables(target.variables || '{\n  \n}');
-    }
+    if (target) loadQuery(target);
   };
 
   // Execute query handler
@@ -96,17 +111,8 @@ export const GraphqlView: React.FC = () => {
     }
 
     setIsLoading(true);
-    const envVars = activeEnvironment?.variables;
-    const finalEndpoint = interpolateVariables(endpoint, envVars);
-    const finalVariables = interpolateVariables(variables, envVars);
-
     try {
-      const res = await executeGraphQLQuery(
-        finalEndpoint,
-        query,
-        finalVariables,
-        activeReq?.headers || []
-      );
+      const res = await executeGraphQL(endpoint, query, variables, parseHeaders(headersText), activeEnvironment);
       setResponseResult(res);
 
       if (res.errors && res.errors.length > 0) {
@@ -128,7 +134,7 @@ export const GraphqlView: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [endpoint, query, variables, activeReq, activeEnvironment, showToast]);
+  }, [endpoint, query, variables, headersText, activeEnvironment, showToast]);
 
   // Keyboard shortcut Ctrl/Cmd + Enter
   const handleKeyDown = useCallback(
@@ -144,11 +150,8 @@ export const GraphqlView: React.FC = () => {
   // Introspection fetch
   const handleFetchIntrospection = async () => {
     setIsIntrospecting(true);
-    const envVars = activeEnvironment?.variables;
-    const finalEndpoint = interpolateVariables(endpoint, envVars);
-
     try {
-      const schema = await runIntrospectionQuery(finalEndpoint, activeReq?.headers || []);
+      const schema = await fetchSchemaIntrospection(endpoint, parseHeaders(headersText), activeEnvironment);
       setIntrospectionData(schema);
       showToast(`Introspection schema loaded (${schema.types.length} types)`, 'success', 2500);
       setBottomTab('schema');
@@ -166,6 +169,7 @@ export const GraphqlView: React.FC = () => {
         endpoint,
         query,
         variables,
+        headers: parseHeaders(headersText),
       });
       showToast('GraphQL query saved', 'success', 2000);
     }
@@ -177,9 +181,9 @@ export const GraphqlView: React.FC = () => {
       endpoint: 'https://countries.trevorblades.com/graphql',
       query: 'query {\n  countries {\n    code\n    name\n  }\n}',
       variables: '{\n  \n}',
-      headers: [{ id: 'h-1', key: 'Content-Type', value: 'application/json', enabled: true }],
+      headers: [],
     });
-    handleSelectQuery(created.id);
+    loadQuery(created);
     showToast('New GraphQL query created', 'info', 2000);
   };
 
@@ -189,6 +193,7 @@ export const GraphqlView: React.FC = () => {
       showToast('Cannot delete the only query', 'warning', 2000);
       return;
     }
+    if (!confirm('Delete this GraphQL query?')) return;
     deleteGraphQLRequest(id);
     const rem = graphqlQueries.filter((q) => q.id !== id);
     if (rem.length > 0) handleSelectQuery(rem[0].id);
@@ -246,7 +251,7 @@ export const GraphqlView: React.FC = () => {
     const field = typeObj?.fields?.find((f) => f.name === fieldName);
     if (!field) return;
 
-    const fragment = generateFieldQuery(field, introspectionData?.types);
+    const fragment = buildQueryForField(field, introspectionData?.types);
     const isMutation = typeName.toLowerCase().includes('mutation');
     const rootOp = isMutation ? 'mutation' : 'query';
 
@@ -313,18 +318,6 @@ export const GraphqlView: React.FC = () => {
                 onFocus={(e) => (e.target.style.borderBottom = '1px dashed var(--accent)')}
                 onBlur={(e) => (e.target.style.borderBottom = '1px dashed transparent')}
               />
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  backgroundColor: 'rgba(230, 0, 158, 0.2)',
-                  color: '#e6009e',
-                  padding: '2px 6px',
-                  borderRadius: 4,
-                }}
-              >
-                GRAPHQL
-              </span>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
               Interactive GraphQL document runner, schema introspection & field query builder
@@ -340,7 +333,7 @@ export const GraphqlView: React.FC = () => {
             style={{
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -361,7 +354,7 @@ export const GraphqlView: React.FC = () => {
               gap: 4,
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -378,7 +371,7 @@ export const GraphqlView: React.FC = () => {
               gap: 4,
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -424,7 +417,7 @@ export const GraphqlView: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             flex: 1,
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-sm)',
             padding: '2px 10px',
@@ -470,7 +463,7 @@ export const GraphqlView: React.FC = () => {
             alignItems: 'center',
             gap: 6,
             padding: '8px 12px',
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             color: 'var(--text-primary)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-sm)',
@@ -517,10 +510,11 @@ export const GraphqlView: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(380px, 1fr) minmax(380px, 1fr)',
+          gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
           flex: 1,
           overflow: 'hidden',
         }}
+        className="split-panels"
       >
         {/* Left Side: Query Editor & Sub-panels */}
         <div
@@ -556,7 +550,7 @@ export const GraphqlView: React.FC = () => {
               style={{
                 flex: 1,
                 width: '100%',
-                backgroundColor: 'var(--bg-card)',
+                backgroundColor: 'var(--bg-input)',
                 color: 'var(--text-primary)',
                 border: 'none',
                 padding: 12,
@@ -607,6 +601,24 @@ export const GraphqlView: React.FC = () => {
                 <Sliders size={13} /> Variables
               </button>
               <button
+                onClick={() => setBottomTab('headers')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '8px 12px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  backgroundColor: 'transparent',
+                  color: bottomTab === 'headers' ? 'var(--accent)' : 'var(--text-secondary)',
+                  borderBottom: bottomTab === 'headers' ? '2px solid var(--accent)' : '2px solid transparent',
+                }}
+              >
+                <FileText size={13} /> Headers
+              </button>
+              <button
                 onClick={() => setBottomTab('schema')}
                 style={{
                   display: 'flex',
@@ -645,15 +657,18 @@ export const GraphqlView: React.FC = () => {
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', padding: 8 }}>
-              {bottomTab === 'variables' && (
+              {(bottomTab === 'variables' || bottomTab === 'headers') && (
                 <textarea
-                  value={variables}
-                  onChange={(e) => setVariables(e.target.value)}
-                  placeholder={`{\n  "key": "value"\n}`}
+                  aria-label={bottomTab === 'headers' ? 'Request headers' : 'Query variables'}
+                  value={bottomTab === 'headers' ? headersText : variables}
+                  onChange={(e) => (bottomTab === 'headers' ? setHeadersText : setVariables)(e.target.value)}
+                  placeholder={
+                    bottomTab === 'headers' ? 'Authorization: Bearer {{token}}' : `{\n  "key": "value"\n}`
+                  }
                   style={{
                     width: '100%',
                     height: '100%',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     color: 'var(--text-primary)',
                     border: '1px solid var(--border-subtle)',
                     borderRadius: 'var(--radius-sm)',
@@ -687,7 +702,7 @@ export const GraphqlView: React.FC = () => {
                         style={{
                           padding: '4px 10px',
                           borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'var(--accent)',
+                          backgroundColor: 'var(--accent-solid)',
                           color: '#fff',
                           border: 'none',
                           fontSize: 11,
@@ -704,7 +719,7 @@ export const GraphqlView: React.FC = () => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: 6,
-                          backgroundColor: 'var(--bg-card)',
+                          backgroundColor: 'var(--bg-input)',
                           padding: '2px 8px',
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--border-subtle)',
@@ -736,7 +751,7 @@ export const GraphqlView: React.FC = () => {
                               style={{
                                 border: '1px solid var(--border-subtle)',
                                 borderRadius: 'var(--radius-sm)',
-                                backgroundColor: 'var(--bg-card)',
+                                backgroundColor: 'var(--bg-input)',
                                 overflow: 'hidden',
                                 fontSize: 11,
                               }}
@@ -826,7 +841,7 @@ export const GraphqlView: React.FC = () => {
                                 style={{
                                   padding: '4px 8px',
                                   borderRadius: 'var(--radius-sm)',
-                                  backgroundColor: 'var(--bg-card)',
+                                  backgroundColor: 'var(--bg-input)',
                                   border: '1px solid var(--accent)',
                                   color: 'var(--text-primary)',
                                   fontSize: 11,
@@ -856,7 +871,7 @@ export const GraphqlView: React.FC = () => {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             overflow: 'hidden',
           }}
         >
@@ -913,7 +928,7 @@ export const GraphqlView: React.FC = () => {
                     gap: 4,
                     padding: '3px 8px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-secondary)',
                     fontSize: 11,
@@ -931,7 +946,7 @@ export const GraphqlView: React.FC = () => {
                     gap: 4,
                     padding: '3px 8px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-secondary)',
                     fontSize: 11,
@@ -948,7 +963,7 @@ export const GraphqlView: React.FC = () => {
                     alignItems: 'center',
                     padding: '3px 6px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-secondary)',
                     fontSize: 11,

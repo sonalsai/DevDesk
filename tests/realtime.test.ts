@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { WebSocketManager } from '../src/services/webSocketManager';
-import { SseManager } from '../src/services/sseManager';
+import { WebSocketManager } from '../src/services/api/webSocketManager';
+import { SseManager } from '../src/services/api/sseManager';
 
 describe('Unit Test: Real-Time Stream Managers (WebSocket & SSE)', () => {
   describe('WebSocketManager', () => {

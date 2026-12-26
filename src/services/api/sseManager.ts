@@ -1,7 +1,5 @@
 import type { SseEventItem, SseConnectionStatus } from '../../types/api';
 
-export const MAX_SSE_EVENTS = 250;
-
 export interface SseManagerCallbacks {
   onStatusChange?: (status: SseConnectionStatus, details?: string) => void;
   onEvent?: (event: SseEventItem) => void;
@@ -158,10 +156,6 @@ export class SseManager {
     if (wasConnected) {
       this.dispatchStatus('disconnected');
     }
-  }
-
-  public clearHistory(): void {
-    // History is managed in client state, method provided for interface completeness
   }
 
   public reconnect(): void {

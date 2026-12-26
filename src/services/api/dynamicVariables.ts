@@ -61,15 +61,3 @@ function generateUuidV4(): string {
     return v.toString(16);
   });
 }
-
-export const DYNAMIC_SYSTEM_VARIABLES = [
-  { key: '$guid', desc: 'RFC4122 UUID v4' },
-  { key: '$uuid', desc: 'RFC4122 UUID v4 (alias)' },
-  { key: '$timestamp', desc: 'Current Unix timestamp in seconds' },
-  { key: '$isoTimestamp', desc: 'Current ISO 8601 UTC timestamp' },
-  { key: '$randomInt', desc: 'Random integer between 1 and 1000' },
-  { key: '$randomEmail', desc: 'Random synthetic developer email' },
-  { key: '$randomString', desc: '10-character random alphanumeric string' },
-  { key: '$randomIp', desc: 'Synthetic IPv4 address' },
-  { key: '$randomBoolean', desc: 'Random true/false boolean' },
-];

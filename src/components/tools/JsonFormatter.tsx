@@ -7,22 +7,13 @@ import { useToast } from '@/hooks';
 export const JsonFormatter: React.FC = () => {
   const { showToast } = useToast();
   const [input, setInput] = useState<string>(`{
-  "name": "DevDesk",
+  "name": "example",
   "version": "1.0.0",
   "private": true,
-  "features": [
-    "15 Local Developer Tools",
-    "Scratchpad with Markdown",
-    "Developer Task Tracker",
-    "Code Snippet Library",
-    "Project Workspaces"
-  ],
-  "author": {
-    "organization": "Developer First",
-    "localProcessing": true
-  }
+  "tags": ["one", "two"],
+  "author": { "name": "Ada", "active": true }
 }`);
-  const [indent, setIndent] = useState<number>(2);
+  const [indent, setIndent] = useState<string>('2');
   const [sortKeys, setSortKeys] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'code' | 'tree'>('code');
 
@@ -51,7 +42,7 @@ export const JsonFormatter: React.FC = () => {
       }
 
       return {
-        output: JSON.stringify(parsed, null, indent),
+        output: JSON.stringify(parsed, null, indent === 'tab' ? '\t' : Number(indent)),
         error: null,
       };
     } catch (err: any) {
@@ -73,21 +64,10 @@ export const JsonFormatter: React.FC = () => {
     }
   }, [input, indent, sortKeys]);
 
-  const handleMinify = () => {
-    if (!input.trim()) return;
-    try {
-      const parsed = JSON.parse(input);
-      setInput(JSON.stringify(parsed));
-      showToast('Minified JSON', 'info', 1500);
-    } catch {
-      showToast('Cannot minify: Invalid JSON', 'error', 2500);
-    }
-  };
-
   const handleFormat = () => {
     if (output) {
       setInput(output);
-      showToast('Formatted JSON', 'success', 1500);
+      showToast('Copied the output into the input box', 'success', 1500);
     }
   };
 
@@ -178,27 +158,25 @@ export const JsonFormatter: React.FC = () => {
     <ToolLayout
       toolId="json-formatter"
       title="JSON Formatter"
-      description="Format, validate, sort keys, and inspect JSON in code or tree view."
+      description="Check, format, minify and sort JSON, or browse it as a tree."
       icon={Braces}
       actions={
         <>
           <div className="toolbar-group">
             <button className="btn btn-secondary btn-sm" onClick={handleFormat}>
-              Format
-            </button>
-            <button className="btn btn-secondary btn-sm" onClick={handleMinify}>
-              Minify
+              Use output as input
             </button>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
               <span>Indent:</span>
               <select
                 value={indent}
-                onChange={(e) => setIndent(Number(e.target.value))}
+                onChange={(e) => setIndent(e.target.value)}
                 style={{ padding: '3px 6px', fontSize: 11.5 }}
               >
-                <option value={2}>2 spaces</option>
-                <option value={4}>4 spaces</option>
-                <option value={1}>1 tab</option>
+                <option value="2">2 spaces</option>
+                <option value="4">4 spaces</option>
+                <option value="tab">Tabs</option>
+                <option value="0">None (minify)</option>
               </select>
             </label>
             <button
@@ -272,7 +250,7 @@ export const JsonFormatter: React.FC = () => {
 
       <div className="tool-split-container">
         <CodeEditor
-          label="Input (Raw JSON)"
+          label="Your JSON"
           value={input}
           onChange={setInput}
           placeholder="Paste raw JSON here..."
@@ -281,7 +259,7 @@ export const JsonFormatter: React.FC = () => {
 
         {viewMode === 'code' ? (
           <CodeEditor
-            label="Output (Formatted JSON)"
+            label="Result"
             value={output}
             readOnly
             downloadFilename="formatted.json"
@@ -290,7 +268,7 @@ export const JsonFormatter: React.FC = () => {
         ) : (
           <div className="tool-panel">
             <div className="tool-panel-header">
-              <span>Interactive JSON Tree</span>
+              <span>Tree</span>
             </div>
             <div className="tool-editor-area" style={{ overflow: 'auto' }}>
               {parsedForTree ? (

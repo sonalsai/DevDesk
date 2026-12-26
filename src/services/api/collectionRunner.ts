@@ -3,9 +3,10 @@ import type {
   Environment,
   ApiResponse,
   AssertionResult,
+  MockEndpoint,
 } from '../../types/api';
 import { executeApiRequest } from './apiExecutor';
-import { evaluateAssertions, executeRequestExtractions } from './assertionRunner';
+import { evaluateAllAssertions, executeExtractions, mergeExtracted } from './assertionRunner';
 
 export interface BatchItemResult {
   requestId: string;
@@ -45,6 +46,7 @@ export interface BatchRunnerOptions {
   collectionName: string;
   requests: ApiRequest[];
   environment?: Environment;
+  mockEndpoints?: MockEndpoint[];
   delayBetweenRequestsMs?: number;
   onProgress?: (completed: number, total: number, currentResult: BatchItemResult) => void;
   signal?: AbortSignal;
@@ -56,6 +58,7 @@ export async function runBatchCollection(options: BatchRunnerOptions): Promise<B
     collectionName,
     requests,
     environment,
+    mockEndpoints,
     delayBetweenRequestsMs = 50,
     onProgress,
     signal,
@@ -65,8 +68,14 @@ export async function runBatchCollection(options: BatchRunnerOptions): Promise<B
   const startPerf = performance.now();
   const results: BatchItemResult[] = [];
 
-  // Active working environment for variable chaining
-  let workingEnv = environment ? JSON.parse(JSON.stringify(environment)) : undefined;
+  // Values extracted from one response are available to the requests after it
+  let workingEnv: Environment = environment ?? {
+    id: '',
+    name: '',
+    variables: [],
+    createdAt: startTime,
+    updatedAt: startTime,
+  };
 
   for (let i = 0; i < requests.length; i++) {
     if (signal?.aborted) {
@@ -79,21 +88,20 @@ export async function runBatchCollection(options: BatchRunnerOptions): Promise<B
       const response: ApiResponse = await executeApiRequest({
         request: req,
         environment: workingEnv,
+        mockEndpoints,
         signal,
       });
 
-      // Evaluate assertions
-      const assertionResults = req.assertions && req.assertions.length > 0
-        ? evaluateAssertions(req.assertions, response)
-        : [];
+      const assertionResults = evaluateAllAssertions(req.assertions, response);
+      workingEnv = {
+        ...workingEnv,
+        variables: mergeExtracted(workingEnv.variables, executeExtractions(req.extractions, response)),
+      };
 
-      // Check request extraction rules for variable chaining
-      if (req.extractions && req.extractions.length > 0 && workingEnv) {
-        workingEnv = executeRequestExtractions(req.extractions, response, workingEnv);
-      }
-
-      const allAssertionsPassed = assertionResults.every((a) => a.passed);
-      const isOverallPassed = !response.isError && (assertionResults.length === 0 || allAssertionsPassed);
+      // Without assertions of its own, a request passes when the server reports no error
+      const passed =
+        !response.isError &&
+        (assertionResults.length > 0 ? assertionResults.every((a) => a.passed) : response.status < 400);
 
       const itemResult: BatchItemResult = {
         requestId: req.id,
@@ -104,9 +112,13 @@ export async function runBatchCollection(options: BatchRunnerOptions): Promise<B
         statusText: response.statusText,
         timeMs: response.timeMs,
         sizeBytes: response.sizeBytes,
-        passed: isOverallPassed,
+        passed,
         assertionResults,
-        error: response.isError ? response.errorMessage : undefined,
+        error: response.isError
+          ? response.errorMessage
+          : passed || assertionResults.length > 0
+          ? undefined
+          : `Server answered ${response.status} ${response.statusText}`.trim(),
       };
 
       results.push(itemResult);

@@ -1,6 +1,16 @@
 import YAML from 'yaml';
 import type { YamlParseResult } from '../../types/config';
 
+/** Parses YAML, throwing on errors. A file with several `---` documents gives an array. */
+function parseYaml(yamlStr: string): unknown {
+  const documents = YAML.parseAllDocuments(yamlStr);
+  const values = Array.from(documents, (doc) => {
+    if (doc.errors.length > 0) throw doc.errors[0];
+    return doc.toJS();
+  });
+  return values.length > 1 ? values : (values[0] ?? null);
+}
+
 /**
  * Validates a YAML string and extracts precise line and column errors.
  */
@@ -14,7 +24,7 @@ export function validateYaml(yamlStr: string): YamlParseResult {
   }
 
   try {
-    const data = YAML.parse(yamlStr);
+    const data = parseYaml(yamlStr);
     return {
       isValid: true,
       data,
@@ -51,13 +61,11 @@ export function validateYaml(yamlStr: string): YamlParseResult {
   }
 }
 
-/**
- * Formats a YAML string with the specified indentation.
- */
+/** Tidies a YAML string. Comments are kept. */
 export function formatYaml(yamlStr: string, indent = 2): string {
   if (!yamlStr || !yamlStr.trim()) return '';
-  const parsed = YAML.parse(yamlStr);
-  return YAML.stringify(parsed, { indent });
+  parseYaml(yamlStr); // Throws on errors
+  return Array.from(YAML.parseAllDocuments(yamlStr), (doc) => doc.toString({ indent })).join('');
 }
 
 /**
@@ -65,8 +73,7 @@ export function formatYaml(yamlStr: string, indent = 2): string {
  */
 export function yamlToJson(yamlStr: string, indent = 2): string {
   if (!yamlStr || !yamlStr.trim()) return '{}';
-  const parsed = YAML.parse(yamlStr);
-  return JSON.stringify(parsed, null, indent);
+  return JSON.stringify(parseYaml(yamlStr), null, indent);
 }
 
 /**

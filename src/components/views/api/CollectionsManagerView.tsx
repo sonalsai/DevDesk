@@ -17,7 +17,7 @@ import {
   Download,
   FileCode,
 } from 'lucide-react';
-import { useWorkspace, useToast } from '@/hooks';
+import { useWorkspace, useToast, useConfirm } from '@/hooks';
 import type { ApiHistoryItem } from '../../../types/api';
 import { importPostmanCollection, exportToPostmanCollection } from '../../../services/interop/postmanConverter';
 import { importHarArchive, exportToHarArchive } from '../../../services/interop/harConverter';
@@ -42,6 +42,7 @@ export const CollectionsManagerView: React.FC = () => {
   } = useWorkspace();
 
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const collections = data.apiCollections || [];
   const allRequests = data.apiRequests || [];
@@ -82,9 +83,9 @@ export const CollectionsManagerView: React.FC = () => {
       try {
         const text = ev.target?.result as string;
         const { collection, requests } = importPostmanCollection(text);
-        addCollection(collection);
-        requests.forEach((r) => addApiRequest(r));
-        setSelectedCollectionId(collection.id);
+        const created = addCollection(collection);
+        requests.forEach((r) => addApiRequest({ ...r, collectionId: created.id }));
+        setSelectedCollectionId(created.id);
         showToast(`Imported Postman collection "${collection.name}" (${requests.length} requests)`, 'success', 2500);
       } catch (err: any) {
         showToast(`Postman import failed: ${err.message}`, 'error', 3000);
@@ -188,6 +189,8 @@ export const CollectionsManagerView: React.FC = () => {
   };
 
   const handleDeleteRequest = (reqId: string) => {
+    const name = allRequests.find((r) => r.id === reqId)?.name;
+    if (!confirm(`Delete request "${name}"?`)) return;
     deleteApiRequest(reqId);
     showToast('Request deleted', 'info', 1500);
   };
@@ -262,7 +265,7 @@ export const CollectionsManagerView: React.FC = () => {
         )}
 
         {mainTab === 'history' && apiHistory.length > 0 && (
-          <button className="btn btn-danger" onClick={clearApiHistory}>
+          <button className="btn btn-danger" onClick={() => confirm('Clear the whole request history?') && clearApiHistory()}>
             <Trash2 size={14} />
             <span>Clear History</span>
           </button>
@@ -279,7 +282,7 @@ export const CollectionsManagerView: React.FC = () => {
             display: 'flex',
             flexDirection: 'column',
             gap: 12,
-            backgroundColor: 'var(--bg-elevated)',
+            backgroundColor: 'var(--bg-sunken)',
             border: '1px solid var(--accent)',
           }}
         >
@@ -335,7 +338,7 @@ export const CollectionsManagerView: React.FC = () => {
 
       {/* MAIN VIEW: COLLECTIONS */}
       {mainTab === 'collections' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16, minHeight: '520px' }}>
+        <div className="split-panels" style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16, minHeight: '520px' }}>
           {/* Left Column: Collection List */}
           <div
             className="card"
@@ -356,7 +359,7 @@ export const CollectionsManagerView: React.FC = () => {
                 onChange={(e) => setSearchFilter(e.target.value)}
                 style={{ height: 28, fontSize: 12, paddingLeft: 26 }}
               />
-              <Search size={12} style={{ position: 'absolute', left: 8, top: 8, color: 'var(--text-tertiary)' }} />
+              <Search size={12} style={{ position: 'absolute', left: 8, top: 8, color: 'var(--text-muted)' }} />
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -374,18 +377,18 @@ export const CollectionsManagerView: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      backgroundColor: coll.id === selectedCollection?.id ? 'var(--bg-elevated)' : 'transparent',
+                      backgroundColor: coll.id === selectedCollection?.id ? 'var(--bg-sunken)' : 'transparent',
                       border: coll.id === selectedCollection?.id ? '1px solid var(--border-subtle)' : '1px solid transparent',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
-                      <Folder size={14} style={{ color: coll.id === selectedCollection?.id ? 'var(--accent-hover)' : 'var(--text-tertiary)' }} />
+                      <Folder size={14} style={{ color: coll.id === selectedCollection?.id ? 'var(--accent-hover)' : 'var(--text-muted)' }} />
                       <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {coll.name}
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                         {reqCount}
                       </span>
                       {coll.isFavorite && <Star size={11} style={{ color: '#f1c40f', fill: '#f1c40f' }} />}
@@ -395,7 +398,7 @@ export const CollectionsManagerView: React.FC = () => {
               })}
 
               {collections.length === 0 && (
-                <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 12 }}>
+                <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                   No collections yet. Create your first API collection.
                 </div>
               )}
@@ -421,7 +424,7 @@ export const CollectionsManagerView: React.FC = () => {
                       <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{selectedCollection.name}</h2>
                       <button
                         className="btn-icon"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: selectedCollection.isFavorite ? '#f1c40f' : 'var(--text-tertiary)' }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: selectedCollection.isFavorite ? '#f1c40f' : 'var(--text-muted)' }}
                         onClick={() => updateCollection(selectedCollection.id, { isFavorite: !selectedCollection.isFavorite })}
                         title="Toggle Favorite"
                       >
@@ -447,7 +450,7 @@ export const CollectionsManagerView: React.FC = () => {
                       title="Run automated batch tests on collection"
                       disabled={collectionRequests.length === 0}
                     >
-                      <Play size={12} /> Run Tests
+                      <Play size={12} /> Run
                     </button>
                     <button
                       className="btn btn-sm btn-secondary"
@@ -472,7 +475,7 @@ export const CollectionsManagerView: React.FC = () => {
                     <button
                       className="btn btn-sm btn-danger"
                       onClick={() => {
-                        if (confirm(`Delete collection "${selectedCollection.name}"?`)) {
+                        if (confirm(`Delete "${selectedCollection.name}" and its ${collectionRequests.length} request(s)?`)) {
                           deleteCollection(selectedCollection.id);
                           showToast('Collection deleted', 'info', 1500);
                         }
@@ -495,7 +498,7 @@ export const CollectionsManagerView: React.FC = () => {
                         justifyContent: 'space-between',
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-sm)',
-                        backgroundColor: 'var(--bg-elevated)',
+                        backgroundColor: 'var(--bg-sunken)',
                         border: '1px solid var(--border-subtle)',
                       }}
                     >
@@ -558,7 +561,7 @@ export const CollectionsManagerView: React.FC = () => {
                           style={{
                             fontSize: 11,
                             fontFamily: 'var(--font-mono)',
-                            color: 'var(--text-tertiary)',
+                            color: 'var(--text-muted)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
@@ -611,14 +614,14 @@ export const CollectionsManagerView: React.FC = () => {
                   ))}
 
                   {collectionRequests.length === 0 && (
-                    <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
+                    <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
                       No requests in this collection yet. Click "+ Add Request" to start testing APIs.
                     </div>
                   )}
                 </div>
               </>
             ) : (
-              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
+              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
                 Select a collection from the list or create one.
               </div>
             )}
@@ -633,7 +636,7 @@ export const CollectionsManagerView: React.FC = () => {
             <div>
               <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>API Request History</h2>
               <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                Metadata-only history. Sensitive authentication headers and secrets are never stored.
+                The last 100 requests. Auth settings, tokens, cookies and API keys are removed before saving.
               </span>
             </div>
           </div>
@@ -648,7 +651,7 @@ export const CollectionsManagerView: React.FC = () => {
                   justifyContent: 'space-between',
                   padding: '8px 12px',
                   borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--bg-elevated)',
+                  backgroundColor: 'var(--bg-sunken)',
                   border: '1px solid var(--border-subtle)',
                 }}
               >
@@ -706,11 +709,11 @@ export const CollectionsManagerView: React.FC = () => {
                     {item.status} {item.statusText}
                   </span>
 
-                  <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                     {item.timeMs} ms
                   </span>
 
-                  <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                     {new Date(item.timestamp).toLocaleTimeString()}
                   </span>
                 </div>
@@ -747,7 +750,7 @@ export const CollectionsManagerView: React.FC = () => {
             ))}
 
             {apiHistory.length === 0 && (
-              <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
+              <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
                 No request history yet. Executed requests will appear here.
               </div>
             )}

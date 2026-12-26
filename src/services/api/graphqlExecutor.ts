@@ -82,11 +82,12 @@ export async function executeGraphQL(
   rawText: string;
 }> {
   const resolvedUrl = interpolateVariables(endpointUrl, environment);
+  const resolvedVars = interpolateVariables(variablesStr ?? '', environment);
 
   let parsedVars: any = undefined;
-  if (variablesStr && variablesStr.trim()) {
+  if (resolvedVars.trim()) {
     try {
-      parsedVars = JSON.parse(variablesStr);
+      parsedVars = JSON.parse(resolvedVars);
     } catch (err: any) {
       throw new Error(`Invalid GraphQL variables JSON: ${err.message}`);
     }
@@ -99,7 +100,7 @@ export async function executeGraphQL(
 
   (headers || []).forEach((h) => {
     if (h.enabled && h.key) {
-      reqHeaders[h.key] = interpolateVariables(h.value, environment);
+      reqHeaders[interpolateVariables(h.key, environment)] = interpolateVariables(h.value, environment);
     }
   });
 
@@ -200,28 +201,32 @@ export async function fetchSchemaIntrospection(
   };
 }
 
+const baseTypeName = (type: string) => type.replace(/[[\]!]/g, '');
+
 /**
- * Interactive Query Builder: Generates a sample query fragment for a given field and schema type.
+ * Generates a sample query for a field: required arguments get placeholder values, and only
+ * sub-fields that are valid without a selection of their own are included.
  */
 export function buildQueryForField(
   field: GraphQLSchemaField,
-  allTypes?: GraphQLSchemaType[]
+  allTypes: GraphQLSchemaType[] = []
 ): string {
-  // If the return type is an object type with fields
-  const baseType = field.type.replace(/[[\]!]/g, '');
-  const targetSchemaType = allTypes?.find((t) => t.name === baseType);
+  const fieldsOf = (type: string) => allTypes.find((t) => t.name === baseTypeName(type))?.fields ?? [];
+  const isRequired = (arg: { type: string; defaultValue?: string }) => arg.type.endsWith('!') && !arg.defaultValue;
+  const placeholder = (type: string) => {
+    if (type.startsWith('[')) return '[]';
+    const name = baseTypeName(type);
+    const known: Record<string, string> = { Int: '0', Float: '0', Boolean: 'false', ID: '""', String: '""' };
+    return known[name] ?? (allTypes.find((t) => t.name === name)?.kind === 'INPUT_OBJECT' ? '{}' : '""');
+  };
 
-  if (targetSchemaType && targetSchemaType.fields && targetSchemaType.fields.length > 0) {
-    const subFields = targetSchemaType.fields
-      .slice(0, 4)
-      .map((f) => `    ${f.name}`)
-      .join('\n');
-    return `${field.name} {\n${subFields}\n  }`;
-  }
+  const args = (field.args ?? []).filter(isRequired).map((a) => `${a.name}: ${placeholder(a.type)}`);
+  const call = args.length > 0 ? `${field.name}(${args.join(', ')})` : field.name;
 
-  return field.name;
+  const objectFields = fieldsOf(field.type);
+  if (objectFields.length === 0) return call;
+
+  const simple = objectFields.filter((f) => fieldsOf(f.type).length === 0 && !(f.args ?? []).some(isRequired));
+  const names = simple.length > 0 ? simple.slice(0, 6).map((f) => f.name) : ['__typename'];
+  return `${call} {\n${names.map((name) => `    ${name}`).join('\n')}\n  }`;
 }
-
-export const executeGraphQLQuery = executeGraphQL;
-export const runIntrospectionQuery = fetchSchemaIntrospection;
-export const generateFieldQuery = buildQueryForField;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type {
   WorkspaceData,
   UserSettings,
@@ -14,65 +14,28 @@ import type {
   ApiResponse,
   ApiHistoryItem,
   Environment,
-  WebhookSession,
-  WebhookEvent,
   MockEndpoint,
   MockRequestLog,
   GraphQLRequest,
   WebSocketConnection,
   SseConnection,
   OpenApiDocumentRecord,
-  GitRepository,
-  GitSettings,
 } from '../types';
 import {
   loadWorkspaceData,
   saveWorkspaceData,
+  migrateWorkspaceData,
   clearWorkspaceStorage,
+  getDamagedCopy,
   INITIAL_WORKSPACE,
-  DEFAULT_API_REQUESTS,
+  STORAGE_KEY,
+  TABS_KEY,
 } from '../services/storage';
-import {
-  createInitialNavigationState,
-  pushNavigation,
-  goBackNavigation,
-  goForwardNavigation,
-  canGoBack,
-  canGoForward,
-  type NavigationState,
-} from '../services/navigation';
-import {
-  stageFile,
-  unstageFile,
-  stageAll,
-  unstageAll,
-  toggleHunkStage,
-  discardFileChanges,
-  discardAllUnstaged,
-  commitChanges,
-  validateCommit,
-  createBranch,
-  switchBranch,
-  renameBranch,
-  deleteBranch,
-  mergeBranch,
-  resolveFileConflict,
-  createStash,
-  applyStash,
-  popStash,
-  dropStash,
-  createTag,
-  deleteTag,
-  addRemote,
-  editRemote,
-  removeRemote,
-  fetchRemote,
-  pullRemote,
-  pushRemote,
-} from '../services/git';
-import { trimLogsToRetention } from '../services/logs';
-import { parseEnvFile } from '../services/config';
-import type { SSHProfile, LogEntry, EnvFileRecord } from '../types';
+import { parseRoute, buildRoute } from '../services/route';
+import { useToast } from '../hooks/useToast';
+import { trimLogsToRetention } from '../services/logs/logService';
+import { parseEnvFile } from '../services/config/envFileService';
+import type { LogEntry, EnvFileRecord } from '../types';
 import { WorkspaceContext } from './workspaceContextDef';
 
 function createDefaultTab(request?: ApiRequest): ApiTab {
@@ -110,94 +73,128 @@ function createDefaultTab(request?: ApiRequest): ApiTab {
   };
 }
 
+/** After its saved request is deleted, a tab becomes a new unsaved request, so Save still works. */
+const unlinkTab = (tab: ApiTab): ApiTab => ({
+  ...tab,
+  requestId: undefined,
+  isDirty: true,
+  request: { ...tab.request, collectionId: undefined },
+});
+
+/** Open request tabs survive a reload; responses are not kept. */
+function loadTabs(): { tabs: ApiTab[]; activeId: string } | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(TABS_KEY) || 'null');
+    const isTab = (t: any) => t?.id && t.request?.headers && t.request.params && t.request.body && t.request.auth;
+    return saved?.tabs?.length && saved.tabs.every(isTab) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { showToast } = useToast();
   const [data, setData] = useState<WorkspaceData>(() => loadWorkspaceData());
-  const [activeView, setActiveViewState] = useState<ViewType>('dashboard');
-  const [selectedToolId, setSelectedToolId] = useState<string | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [hash, setHash] = useState<string>(() => window.location.hash);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => window.innerWidth < 900);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
-  const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
-  const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(false);
   const [scratchpadSaveStatus, setScratchpadSaveStatus] = useState<'saved' | 'saving' | 'idle'>('saved');
 
-  // Phase 2: API Client Tabs
-  const [apiTabs, setApiTabs] = useState<ApiTab[]>(() => {
-    const firstReq = (data.apiRequests && data.apiRequests.length > 0)
-      ? data.apiRequests[0]
-      : DEFAULT_API_REQUESTS[0];
-    const initialTab = createDefaultTab(firstReq);
-    return [initialTab];
-  });
-  const [activeTabId, setActiveTabId] = useState<string>(() => apiTabs[0]?.id || '');
+  // API client tabs
+  const [apiTabs, setApiTabs] = useState<ApiTab[]>(() => loadTabs()?.tabs ?? [createDefaultTab(data.apiRequests[0])]);
+  const [activeTabId, setActiveTabId] = useState<string>(() => loadTabs()?.activeId ?? apiTabs[0].id);
 
-  // Sync to localStorage
   useEffect(() => {
-    saveWorkspaceData(data);
-  }, [data]);
-
-  // Sync theme
-  useEffect(() => {
-    const root = document.documentElement;
-    const theme = data.settings.theme;
-    if (theme === 'system') {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-    } else {
-      root.setAttribute('data-theme', theme);
+    try {
+      const tabs = apiTabs.map((t) => ({ ...t, response: null, isLoading: false }));
+      sessionStorage.setItem(TABS_KEY, JSON.stringify({ tabs, activeId: activeTabId }));
+    } catch {
+      // Storage full or blocked: tabs just won't survive a reload
     }
+  }, [apiTabs, activeTabId]);
+
+  // Save every change. `fromOtherWindow` skips writing back what another window just saved.
+  const fromOtherWindow = useRef(false);
+  const saveFailed = useRef(false);
+  useEffect(() => {
+    if (fromOtherWindow.current) {
+      fromOtherWindow.current = false;
+      return;
+    }
+    const saved = saveWorkspaceData(data);
+    if (!saved && !saveFailed.current) {
+      showToast('Browser storage is full. Export a backup in Settings, then delete old data.', 'error', 8000);
+    }
+    saveFailed.current = !saved;
+  }, [data, showToast]);
+
+  // Two open windows share one workspace: pick up what the other one saved
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const next = migrateWorkspaceData(JSON.parse(e.newValue));
+        fromOtherWindow.current = true;
+        setData(next);
+      } catch {
+        // Ignore an unreadable write; this window still holds good data
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  useEffect(() => {
+    if (getDamagedCopy()) {
+      showToast('Your saved data could not be read. A copy is waiting in Settings.', 'error', 8000);
+    }
+  }, [showToast]);
+
+  // Theme, following the system setting while "system" is selected
+  useEffect(() => {
+    const theme = data.settings.theme;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const resolved = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme;
+      document.documentElement.setAttribute('data-theme', resolved);
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
   }, [data.settings.theme]);
 
-  // Navigation history stack for Back/Forward navigation
-  const [navState, setNavState] = useState<NavigationState>(createInitialNavigationState);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--editor-font-size', `${data.settings.fontSize}px`);
+  }, [data.settings.fontSize]);
 
-  const canGoBackVal = canGoBack(navState);
-  const canGoForwardVal = canGoForward(navState);
+  // Navigation lives in the URL hash, so reload, bookmarks and browser Back all work
+  const route = useMemo(() => parseRoute(hash), [hash]);
+  const activeView = route.view;
+  const selectedToolId = route.view === 'tool' ? route.id : null;
+  const selectedProjectId = route.view === 'project-detail' ? route.id : null;
 
-  const setActiveView = useCallback(
-    (view: ViewType, options?: { toolId?: string; projectId?: string }) => {
-      setActiveViewState(view);
-      setSelectedToolId(options?.toolId ?? null);
-      setSelectedProjectId(options?.projectId ?? null);
+  useEffect(() => {
+    const handlePop = () => setHash(window.location.hash);
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
 
-      setNavState((prev) =>
-        pushNavigation(prev, {
-          view,
-          toolId: options?.toolId,
-          projectId: options?.projectId,
-        })
-      );
+  useEffect(() => {
+    document.getElementById('main-content')?.scrollTo(0, 0);
+  }, [hash]);
 
-      window.scrollTo(0, 0);
-    },
-    []
-  );
+  const setActiveView = useCallback((view: ViewType, options?: { toolId?: string; projectId?: string }) => {
+    const next = buildRoute(view, options?.toolId ?? options?.projectId);
+    if (next === (window.location.hash || '#/')) return;
+    window.history.pushState({ inApp: true }, '', next);
+    setHash(next);
+  }, []);
 
+  /** Goes back inside the app; a page opened directly from a link goes to the dashboard instead. */
   const goBack = useCallback(() => {
-    setNavState((prev) => {
-      const { nextState, targetItem } = goBackNavigation(prev);
-      if (targetItem) {
-        setActiveViewState(targetItem.view);
-        setSelectedToolId(targetItem.toolId ?? null);
-        setSelectedProjectId(targetItem.projectId ?? null);
-        window.scrollTo(0, 0);
-      }
-      return nextState;
-    });
-  }, []);
-
-  const goForward = useCallback(() => {
-    setNavState((prev) => {
-      const { nextState, targetItem } = goForwardNavigation(prev);
-      if (targetItem) {
-        setActiveViewState(targetItem.view);
-        setSelectedToolId(targetItem.toolId ?? null);
-        setSelectedProjectId(targetItem.projectId ?? null);
-        window.scrollTo(0, 0);
-      }
-      return nextState;
-    });
-  }, []);
+    if (window.history.state?.inApp) window.history.back();
+    else setActiveView('dashboard');
+  }, [setActiveView]);
 
   // History tracking
   const recordHistory = useCallback(
@@ -535,17 +532,15 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const resetToDefaults = useCallback(() => {
     clearWorkspaceStorage();
     setData(INITIAL_WORKSPACE);
+    const tab = createDefaultTab(INITIAL_WORKSPACE.apiRequests[0]);
+    setApiTabs([tab]);
+    setActiveTabId(tab.id);
   }, []);
 
-  // =========================================================================
-  // PHASE 2: API Client & Environment State
-  // =========================================================================
+  // API client & environments
 
   const activeEnvironment = useMemo(() => {
-    return (
-      data.environments.find((e) => e.id === data.activeEnvironmentId) ||
-      data.environments[0]
-    );
+    return data.environments.find((e) => e.id === data.activeEnvironmentId);
   }, [data.environments, data.activeEnvironmentId]);
 
   const setActiveEnvironmentId = useCallback((id: string) => {
@@ -573,7 +568,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const createNewTab = useCallback((initial?: Partial<ApiRequest>) => {
     const base = createDefaultTab();
     if (initial) {
-      base.request = { ...base.request, ...initial };
+      // Keep the new id: a history snapshot carries the id of the saved request it came from
+      base.request = { ...base.request, ...initial, id: base.request.id };
       if (initial.name) base.title = initial.name;
     }
     setApiTabs((prev) => [...prev, base]);
@@ -658,10 +654,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       apiCollections: prev.apiCollections.filter((c) => c.id !== id),
       apiRequests: prev.apiRequests.filter((r) => r.collectionId !== id),
     }));
+    setApiTabs((prev) => prev.map((t) => (t.request.collectionId === id ? unlinkTab(t) : t)));
   }, []);
 
   const addApiRequest = useCallback(
-    (reqData: Omit<ApiRequest, 'id' | 'createdAt' | 'updatedAt'>): ApiRequest => {
+    (reqData: Omit<ApiRequest, 'id' | 'createdAt' | 'updatedAt'>, tabId?: string): ApiRequest => {
       const now = new Date().toISOString();
       const newReq: ApiRequest = {
         ...reqData,
@@ -673,6 +670,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ...prev,
         apiRequests: [...prev.apiRequests, newReq],
       }));
+      if (tabId) {
+        setApiTabs((prev) =>
+          prev.map((t) =>
+            t.id === tabId ? { ...t, requestId: newReq.id, request: newReq, title: newReq.name, isDirty: false } : t
+          )
+        );
+      }
       return newReq;
     },
     []
@@ -701,6 +705,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...prev,
       apiRequests: prev.apiRequests.filter((r) => r.id !== id),
     }));
+    setApiTabs((prev) => prev.map((t) => (t.requestId === id ? unlinkTab(t) : t)));
   }, []);
 
   const duplicateApiRequest = useCallback(
@@ -807,51 +812,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, []);
 
-  // Webhooks
-  const addWebhookEvent = useCallback(
-    (sessionId: string, eventData: Omit<WebhookEvent, 'id' | 'timestamp'>) => {
-      const now = new Date().toISOString();
-      const event: WebhookEvent = {
-        ...eventData,
-        id: `wh-evt-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        timestamp: now,
-      };
-      setData((prev) => ({
-        ...prev,
-        webhookSessions: prev.webhookSessions.map((s) =>
-          s.id === sessionId ? { ...s, events: [event, ...s.events] } : s
-        ),
-      }));
-    },
-    []
-  );
-
-  const clearWebhookEvents = useCallback((sessionId: string) => {
-    setData((prev) => ({
-      ...prev,
-      webhookSessions: prev.webhookSessions.map((s) =>
-        s.id === sessionId ? { ...s, events: [] } : s
-      ),
-    }));
-  }, []);
-
-  const createWebhookSession = useCallback((name: string): WebhookSession => {
-    const session: WebhookSession = {
-      id: `wh-session-${Date.now()}`,
-      name,
-      token: `wh_${Math.random().toString(36).substring(2, 10)}`,
-      events: [],
-      createdAt: new Date().toISOString(),
-    };
-    setData((prev) => ({
-      ...prev,
-      webhookSessions: [...prev.webhookSessions, session],
-      activeWebhookSessionId: session.id,
-    }));
-    return session;
-  }, []);
-
-  // Phase 3: Mock Endpoints & Logs
+  // Mock Endpoints & Logs
   const mockEndpoints = useMemo(() => data.mockEndpoints || [], [data.mockEndpoints]);
   const mockLogs = useMemo(() => data.mockLogs || [], [data.mockLogs]);
 
@@ -886,24 +847,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const duplicateMockEndpoint = useCallback((id: string): MockEndpoint | null => {
-    let duplicated: MockEndpoint | null = null;
-    setData((prev) => {
-      const ep = (prev.mockEndpoints || []).find((e) => e.id === id);
-      if (!ep) return prev;
-      duplicated = {
-        ...ep,
-        id: `mock-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        name: `${ep.name} (Copy)`,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      return {
-        ...prev,
-        mockEndpoints: [duplicated, ...(prev.mockEndpoints || [])],
-      };
-    });
-    return duplicated;
-  }, []);
+    const ep = mockEndpoints.find((e) => e.id === id);
+    return ep ? addMockEndpoint({ ...ep, name: `${ep.name} (Copy)` }) : null;
+  }, [mockEndpoints, addMockEndpoint]);
 
   const addMockLog = useCallback((log: MockRequestLog) => {
     setData((prev) => ({
@@ -919,7 +865,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, []);
 
-  // Phase 3: GraphQL Explorer
+  // GraphQL Explorer
   const graphqlQueries = useMemo(() => data.graphqlQueries || [], [data.graphqlQueries]);
 
   const addGraphQLRequest = useCallback((req: Omit<GraphQLRequest, 'id' | 'createdAt' | 'updatedAt'>): GraphQLRequest => {
@@ -952,7 +898,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, []);
 
-  // Phase 3: WebSocket Client
+  // WebSocket Client
   const webSocketConnections = useMemo(() => data.webSocketConnections || [], [data.webSocketConnections]);
 
   const addWebSocketConnection = useCallback((conn: Omit<WebSocketConnection, 'id' | 'createdAt' | 'updatedAt'>): WebSocketConnection => {
@@ -985,7 +931,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, []);
 
-  // Phase 3: Server-Sent Events (SSE) Client
+  // Server-Sent Events (SSE) Client
   const sseConnections = useMemo(() => data.sseConnections || [], [data.sseConnections]);
 
   const addSseConnection = useCallback((conn: Omit<SseConnection, 'id' | 'createdAt' | 'updatedAt'>): SseConnection => {
@@ -1018,7 +964,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, []);
 
-  // Phase 3: OpenAPI / Swagger Explorer
+  // OpenAPI / Swagger Explorer
   const openApiDocuments = useMemo(() => data.openApiDocuments || [], [data.openApiDocuments]);
 
   const addOpenApiDocument = useCallback((doc: Omit<OpenApiDocumentRecord, 'id' | 'importedAt'>): OpenApiDocumentRecord => {
@@ -1041,508 +987,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
   }, []);
 
-  // Phase 4: Git & Version Control
-  const gitRepositories = useMemo(() => data.gitRepositories || [], [data.gitRepositories]);
-  const activeGitRepoId = data.activeGitRepoId || (gitRepositories[0]?.id ?? null);
-  const activeGitRepo = useMemo(
-    () => gitRepositories.find((r) => r.id === activeGitRepoId) || gitRepositories[0],
-    [gitRepositories, activeGitRepoId]
-  );
-
-  const gitSettings: GitSettings = useMemo(
-    () => data.gitSettings || {
-      defaultBranch: 'main',
-      defaultDiffMode: 'unified' as const,
-      confirmDestructive: true,
-      authorName: 'Developer',
-      authorEmail: 'developer@devdesk.local',
-      autoFetchIntervalMinutes: 0,
-    },
-    [data.gitSettings]
-  );
-
-  const updateGitSettings = useCallback((updates: Partial<GitSettings>) => {
-    setData((prev) => ({
-      ...prev,
-      gitSettings: {
-        ...(prev.gitSettings || {
-          defaultBranch: 'main',
-          defaultDiffMode: 'unified',
-          confirmDestructive: true,
-          authorName: 'Developer',
-          authorEmail: 'developer@devdesk.local',
-          autoFetchIntervalMinutes: 0,
-        }),
-        ...updates,
-      },
-    }));
-  }, []);
-
-  const setActiveGitRepoId = useCallback((repoId: string | null) => {
-    setData((prev) => ({ ...prev, activeGitRepoId: repoId }));
-  }, []);
-
-  const addGitRepository = useCallback((repo: GitRepository) => {
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: [...(prev.gitRepositories || []), repo],
-      activeGitRepoId: repo.id,
-    }));
-  }, []);
-
-  const updateGitRepository = useCallback((id: string, updates: Partial<GitRepository>) => {
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) =>
-        r.id === id ? { ...r, ...updates, updatedAt: new Date().toISOString() } : r
-      ),
-    }));
-  }, []);
-
-  const deleteGitRepository = useCallback((id: string) => {
-    setData((prev) => {
-      const remaining = (prev.gitRepositories || []).filter((r) => r.id !== id);
-      const nextActiveId = prev.activeGitRepoId === id ? (remaining[0]?.id ?? null) : prev.activeGitRepoId;
-      return {
-        ...prev,
-        gitRepositories: remaining,
-        activeGitRepoId: nextActiveId,
-      };
-    });
-  }, []);
-
-  const stageGitFile = useCallback((repoId: string, changeId: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = stageFile(repo, changeId);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const unstageGitFile = useCallback((repoId: string, changeId: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = unstageFile(repo, changeId);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const stageAllGitFiles = useCallback((repoId: string): { sensitiveWarnings: string[] } => {
-    let warnings: string[] = [];
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const res = stageAll(repo);
-      warnings = res.sensitiveWarnings;
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-      };
-    });
-    return { sensitiveWarnings: warnings };
-  }, []);
-
-  const unstageAllGitFiles = useCallback((repoId: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = unstageAll(repo);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const toggleGitHunkStage = useCallback((repoId: string, changeId: string, hunkId: string, shouldStage: boolean) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = toggleHunkStage(repo, changeId, hunkId, shouldStage);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const discardGitFileChanges = useCallback((repoId: string, changeId: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = discardFileChanges(repo, changeId);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const discardAllGitChanges = useCallback((repoId: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = discardAllUnstaged(repo);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const commitGitChanges = useCallback((repoId: string, message: string, isAmend = false): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const validation = validateCommit(repo, message, isAmend);
-    if (!validation.isValid) {
-      return { success: false, error: validation.error };
-    }
-
-    const { repo: updatedRepo } = commitChanges(
-      repo,
-      message,
-      {
-        name: gitSettings.authorName || 'Developer',
-        email: gitSettings.authorEmail || 'developer@devdesk.local',
-        date: new Date().toISOString(),
-      },
-      isAmend
-    );
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updatedRepo : r)),
-    }));
-
-    return { success: true };
-  }, [data.gitRepositories, gitSettings]);
-
-  const createGitBranch = useCallback((repoId: string, name: string, basedOnCommit?: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = createBranch(repo, name, basedOnCommit);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const switchGitBranch = useCallback((repoId: string, targetBranchName: string, force = false): { success: boolean; error?: string; requiresStashOrForce?: boolean } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = switchBranch(repo, targetBranchName, force);
-    if (res.error) {
-      return { success: false, error: res.error, requiresStashOrForce: res.requiresStashOrForce };
-    }
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const renameGitBranch = useCallback((repoId: string, oldName: string, newName: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = renameBranch(repo, oldName, newName);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const deleteGitBranch = useCallback((repoId: string, branchName: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = deleteBranch(repo, branchName);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const mergeGitBranch = useCallback((repoId: string, sourceBranchName: string): { success: boolean; merged: boolean; hasConflicts: boolean; summary: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, merged: false, hasConflicts: false, summary: 'Repository not found.' };
-
-    const res = mergeBranch(repo, sourceBranchName);
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: res.merged, merged: res.merged, hasConflicts: res.hasConflicts, summary: res.summary };
-  }, [data.gitRepositories]);
-
-  const resolveGitConflict = useCallback((repoId: string, filePath: string, resolvedContent?: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = resolveFileConflict(repo, filePath, resolvedContent);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const createGitStash = useCallback((repoId: string, message?: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const res = createStash(repo, message);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-      };
-    });
-  }, []);
-
-  const applyGitStash = useCallback((repoId: string, stashId: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = applyStash(repo, stashId);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const popGitStash = useCallback((repoId: string, stashId: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = popStash(repo, stashId);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const dropGitStash = useCallback((repoId: string, stashId: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = dropStash(repo, stashId);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const createGitTag = useCallback((repoId: string, name: string, commitHash: string, message?: string, tagger?: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = createTag(repo, name, commitHash, message, tagger);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const deleteGitTag = useCallback((repoId: string, tagName: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = deleteTag(repo, tagName);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const addGitRemote = useCallback((repoId: string, name: string, fetchUrl: string, pushUrl?: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = addRemote(repo, name, fetchUrl, pushUrl);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const editGitRemote = useCallback((repoId: string, oldName: string, newName: string, fetchUrl: string, pushUrl?: string): { success: boolean; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, error: 'Repository not found.' };
-
-    const res = editRemote(repo, oldName, newName, fetchUrl, pushUrl);
-    if (res.error) return { success: false, error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true };
-  }, [data.gitRepositories]);
-
-  const removeGitRemote = useCallback((repoId: string, name: string) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      if (!repo) return prev;
-      const updated = removeRemote(repo, name);
-      return {
-        ...prev,
-        gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? updated : r)),
-      };
-    });
-  }, []);
-
-  const fetchGitRemote = useCallback((repoId: string, remoteName = 'origin'): string => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return 'Repository not found';
-
-    const res = fetchRemote(repo, remoteName);
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return res.summary;
-  }, [data.gitRepositories]);
-
-  const pullGitRemote = useCallback((repoId: string, remoteName = 'origin'): { success: boolean; summary: string; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, summary: '', error: 'Repository not found.' };
-
-    const res = pullRemote(repo, remoteName);
-    if (res.error) return { success: false, summary: '', error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true, summary: res.summary };
-  }, [data.gitRepositories]);
-
-  const pushGitRemote = useCallback((repoId: string, remoteName = 'origin', authProvided = true): { success: boolean; summary: string; error?: string } => {
-    const repo = (data.gitRepositories || []).find((r) => r.id === repoId);
-    if (!repo) return { success: false, summary: '', error: 'Repository not found.' };
-
-    const res = pushRemote(repo, remoteName, authProvided);
-    if (res.error) return { success: false, summary: '', error: res.error };
-
-    setData((prev) => ({
-      ...prev,
-      gitRepositories: (prev.gitRepositories || []).map((r) => (r.id === repoId ? res.repo : r)),
-    }));
-    return { success: true, summary: res.summary };
-  }, [data.gitRepositories]);
-
-  const linkProjectToGitRepo = useCallback((projectId: string, repoId: string | null) => {
-    setData((prev) => {
-      const repo = (prev.gitRepositories || []).find((r) => r.id === repoId);
-      return {
-        ...prev,
-        projects: prev.projects.map((p) => {
-          if (p.id === projectId) {
-            return {
-              ...p,
-              gitRepositoryId: repoId || undefined,
-              gitBranch: repo ? repo.currentBranch : undefined,
-              gitRepoUrl: repo?.remotes[0]?.fetchUrl || undefined,
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return p;
-        }),
-      };
-    });
-  }, []);
-
-  // Phase 5: Essential Developer Integrations (SSH, Logs, EnvFiles)
-  const sshProfiles = useMemo(() => data.sshProfiles || [], [data.sshProfiles]);
+  // Logs & .env files
   const logEntries = useMemo(() => data.logEntries || [], [data.logEntries]);
   const envFiles = useMemo(() => data.envFiles || [], [data.envFiles]);
 
-  const addSSHProfile = useCallback((profile: Omit<SSHProfile, 'id' | 'createdAt'>): SSHProfile => {
-    const newProfile: SSHProfile = {
-      ...profile,
-      id: `ssh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      createdAt: new Date().toISOString(),
-    };
+  const addLogEntries = useCallback((entries: LogEntry[]) => {
     setData((prev) => ({
       ...prev,
-      sshProfiles: [...(prev.sshProfiles || []), newProfile],
-    }));
-    return newProfile;
-  }, []);
-
-  const updateSSHProfile = useCallback((id: string, updates: Partial<SSHProfile>) => {
-    setData((prev) => ({
-      ...prev,
-      sshProfiles: (prev.sshProfiles || []).map((p) => (p.id === id ? { ...p, ...updates } : p)),
-    }));
-  }, []);
-
-  const deleteSSHProfile = useCallback((id: string) => {
-    setData((prev) => ({
-      ...prev,
-      sshProfiles: (prev.sshProfiles || []).filter((p) => p.id !== id),
-    }));
-  }, []);
-
-  const duplicateSSHProfile = useCallback((id: string): SSHProfile | null => {
-    const existing = (data.sshProfiles || []).find((p) => p.id === id);
-    if (!existing) return null;
-    const duplicated: SSHProfile = {
-      ...existing,
-      id: `ssh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: `${existing.name} (Copy)`,
-      createdAt: new Date().toISOString(),
-    };
-    setData((prev) => ({
-      ...prev,
-      sshProfiles: [...(prev.sshProfiles || []), duplicated],
-    }));
-    return duplicated;
-  }, [data.sshProfiles]);
-
-  const addLogEntry = useCallback((entry: Omit<LogEntry, 'id'>) => {
-    const newEntry: LogEntry = {
-      ...entry,
-      id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    };
-    setData((prev) => ({
-      ...prev,
-      logEntries: trimLogsToRetention([...(prev.logEntries || []), newEntry], 1000),
+      logEntries: trimLogsToRetention([...(prev.logEntries || []), ...entries], 1000),
     }));
   }, []);
 
@@ -1595,18 +1047,11 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         selectedProjectId,
         isSidebarCollapsed,
         isCommandPaletteOpen,
-        isShortcutsOpen,
-        isPrivacyModalOpen,
         scratchpadSaveStatus,
         setActiveView,
-        canGoBack: canGoBackVal,
-        canGoForward: canGoForwardVal,
         goBack,
-        goForward,
         setIsSidebarCollapsed,
         setIsCommandPaletteOpen,
-        setIsShortcutsOpen,
-        setIsPrivacyModalOpen,
         addTask,
         updateTask,
         deleteTask,
@@ -1631,7 +1076,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setWorkspaceData,
         resetToDefaults,
 
-        // Phase 2
         apiTabs,
         activeTabId,
         activeTab,
@@ -1662,11 +1106,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         clearApiHistory,
         deleteApiHistoryItem,
 
-        addWebhookEvent,
-        clearWebhookEvents,
-        createWebhookSession,
-
-        // Phase 3
         mockEndpoints,
         mockLogs,
         addMockEndpoint,
@@ -1695,54 +1134,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         addOpenApiDocument,
         deleteOpenApiDocument,
 
-        // Phase 4: Git & Version Control
-        gitRepositories,
-        activeGitRepoId,
-        activeGitRepo,
-        gitSettings,
-        updateGitSettings,
-        setActiveGitRepoId,
-        addGitRepository,
-        updateGitRepository,
-        deleteGitRepository,
-        stageGitFile,
-        unstageGitFile,
-        stageAllGitFiles,
-        unstageAllGitFiles,
-        toggleGitHunkStage,
-        discardGitFileChanges,
-        discardAllGitChanges,
-        commitGitChanges,
-        createGitBranch,
-        switchGitBranch,
-        renameGitBranch,
-        deleteGitBranch,
-        mergeGitBranch,
-        resolveGitConflict,
-        createGitStash,
-        applyGitStash,
-        popGitStash,
-        dropGitStash,
-        createGitTag,
-        deleteGitTag,
-        addGitRemote,
-        editGitRemote,
-        removeGitRemote,
-        fetchGitRemote,
-        pullGitRemote,
-        pushGitRemote,
-        linkProjectToGitRepo,
-
-        // Phase 5: Essential Developer Integrations (SSH, Logs, EnvFiles)
-        sshProfiles,
-        addSSHProfile,
-        updateSSHProfile,
-        deleteSSHProfile,
-        duplicateSSHProfile,
-
-        logs: logEntries,
         logEntries,
-        addLogEntry,
+        addLogEntries,
         clearLogs,
 
         envFiles,

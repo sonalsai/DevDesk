@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useWorkspace } from '@/hooks';
+import { useWorkspace, useConfirm } from '@/hooks';
 import type { Snippet } from '@/types';
 import {
   Code2,
@@ -39,6 +39,7 @@ export const SnippetsView: React.FC = () => {
     toggleFavoriteSnippet,
   } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedLang, setSelectedLang] = useState<string>('All');
@@ -276,7 +277,7 @@ export const SnippetsView: React.FC = () => {
                     </button>
                     <button
                       className="btn btn-subtle btn-sm btn-icon"
-                      onClick={() => deleteSnippet(snippet.id)}
+                      onClick={() => confirm(`Delete snippet "${snippet.title}"?`) && deleteSnippet(snippet.id)}
                       title="Delete snippet"
                     >
                       <Trash2 size={13} />

@@ -3,13 +3,24 @@ import type {
   ApiResponse,
   Environment,
   ApiHistoryItem,
+  MockEndpoint,
 } from '../../types/api';
+import { redactRequest, redactUrl } from '../redact';
 import { interpolateVariables } from './environmentService';
+import { executeMockSimulation } from './mockServer';
 
 export interface ExecuteOptions {
   request: ApiRequest;
   environment?: Environment;
   signal?: AbortSignal;
+  /** Answers mock:// URLs, e.g. mock://api/v1/users, without touching the network. */
+  mockEndpoints?: MockEndpoint[];
+}
+
+/** The path a mock:// URL asks for, or null for a real URL. */
+export function getMockPath(url: string): string | null {
+  const match = url.match(/^mock:\/\/\/?(.*)$/i);
+  return match && `/${match[1]}`;
 }
 
 /**
@@ -20,21 +31,19 @@ export function buildResolvedUrl(request: ApiRequest, environment?: Environment)
   if (!rawUrl) return '';
 
   try {
-    // If user provided a protocol-relative or path URL, normalize with http:// if needed
-    const normalizedUrl = rawUrl.startsWith('http://') || rawUrl.startsWith('https://')
-      ? rawUrl
-      : `https://${rawUrl}`;
+    const isLocal = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(rawUrl);
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(rawUrl);
+    const urlObj = new URL(hasScheme ? rawUrl : `${isLocal ? 'http' : 'https'}://${rawUrl}`);
 
-    const urlObj = new URL(normalizedUrl);
-
-    // Merge enabled query parameters
-    request.params.forEach((param) => {
-      if (param.enabled && param.key.trim()) {
-        const resolvedKey = interpolateVariables(param.key.trim(), environment);
-        const resolvedVal = interpolateVariables(param.value, environment);
-        urlObj.searchParams.set(resolvedKey, resolvedVal);
-      }
-    });
+    // The params table wins over the same keys in the URL; repeated keys are all sent
+    const params = request.params
+      .filter((p) => p.enabled && p.key.trim())
+      .map((p) => [
+        interpolateVariables(p.key.trim(), environment),
+        interpolateVariables(p.value, environment),
+      ]);
+    params.forEach(([key]) => urlObj.searchParams.delete(key));
+    params.forEach(([key, value]) => urlObj.searchParams.append(key, value));
 
     // Check if API Key auth is configured as query param
     if (
@@ -83,7 +92,8 @@ export function buildResolvedHeaders(
   ) {
     const u = interpolateVariables(request.auth.basicUsername || '', environment);
     const p = interpolateVariables(request.auth.basicPassword || '', environment);
-    const b64 = btoa(`${u}:${p}`);
+    // btoa only accepts Latin-1, so encode as UTF-8 bytes first
+    const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(`${u}:${p}`)));
     headers['Authorization'] = `Basic ${b64}`;
   } else if (
     request.auth.type === 'apikey' &&
@@ -94,6 +104,11 @@ export function buildResolvedHeaders(
     const keyName = interpolateVariables(request.auth.apiKeyName, environment);
     const keyVal = interpolateVariables(request.auth.apiKeyValue, environment);
     headers[keyName] = keyVal;
+  }
+
+  // The browser must set this one itself, because it adds the multipart boundary
+  if (request.body.type === 'multipart') {
+    for (const k of Object.keys(headers)) if (k.toLowerCase() === 'content-type') delete headers[k];
   }
 
   // Set default Content-Type if body present and not explicitly defined
@@ -164,7 +179,7 @@ export function buildResolvedBody(
  * Execute an API request via browser fetch with timing and diagnostic error reporting.
  */
 export async function executeApiRequest(options: ExecuteOptions): Promise<ApiResponse> {
-  const { request, environment, signal } = options;
+  const { request, environment, signal, mockEndpoints = [] } = options;
 
   const url = buildResolvedUrl(request, environment);
   const headers = buildResolvedHeaders(request, environment);
@@ -173,12 +188,12 @@ export async function executeApiRequest(options: ExecuteOptions): Promise<ApiRes
   const startTime = performance.now();
 
   try {
-    const response = await fetch(url, {
-      method: request.method,
-      headers,
-      body,
-      signal,
-    });
+    const mockPath = getMockPath(url);
+    const response =
+      mockPath !== null
+        ? await fetchMock(request, mockPath, mockEndpoints)
+        : await fetch(url, { method: request.method, headers, body, signal });
+    signal?.throwIfAborted();
 
     const elapsedMs = Math.round(performance.now() - startTime);
 
@@ -228,9 +243,8 @@ export async function executeApiRequest(options: ExecuteOptions): Promise<ApiRes
       };
     }
 
-    // Distinguish CORS from general network errors
-    const isCorsPotential =
-      err.name === 'TypeError' && err.message.toLowerCase().includes('failed to fetch');
+    // Browsers report CORS and connection failures alike, as a TypeError with their own wording
+    const isCorsPotential = err.name === 'TypeError';
 
     const errorMessage = isCorsPotential
       ? `Request blocked by browser. This typically occurs because:\n1. The target server does not send Access-Control-Allow-Origin headers for this origin (CORS restriction).\n2. The URL is invalid or the server is not reachable.\n3. The SSL/TLS certificate is invalid or self-signed.`
@@ -251,36 +265,34 @@ export async function executeApiRequest(options: ExecuteOptions): Promise<ApiRes
   }
 }
 
+async function fetchMock(request: ApiRequest, path: string, endpoints: MockEndpoint[]): Promise<Response> {
+  const res = await executeMockSimulation(request.method, path, endpoints);
+  const allowsBody = ![204, 205, 304].includes(res.status);
+  return new Response(allowsBody ? res.body : null, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: res.headers,
+  });
+}
+
 /**
- * Creates a sanitized history item without passwords, secret tokens, or sensitive auth data.
+ * Creates a history item without auth settings, tokens, cookies, API keys or passwords.
  */
 export function createSanitizedHistoryItem(
   request: ApiRequest,
   response: ApiResponse
 ): ApiHistoryItem {
-  // Strip auth credentials completely from snapshot
-  const { auth: _auth, ...snapshotWithoutAuth } = request;
-
-  // Mask any raw tokens or basic credentials in headers
-  const sanitizedHeaders = snapshotWithoutAuth.headers.map((h) => {
-    if (h.key.toLowerCase().includes('authorization') || h.key.toLowerCase().includes('token')) {
-      return { ...h, value: '••••••••••••' };
-    }
-    return h;
-  });
+  const { auth: _auth, ...withoutAuth } = request;
 
   return {
     id: `hist-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     method: request.method,
-    url: request.url,
+    url: redactUrl(request.url),
     status: response.status,
     statusText: response.statusText,
     timeMs: response.timeMs,
     sizeBytes: response.sizeBytes,
     timestamp: new Date().toISOString(),
-    requestSnapshot: {
-      ...snapshotWithoutAuth,
-      headers: sanitizedHeaders,
-    },
+    requestSnapshot: redactRequest(withoutAuth),
   };
 }
