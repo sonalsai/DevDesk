@@ -19,7 +19,7 @@ Press `⌘K` (`Ctrl+K`) to find anything. The other shortcuts are listed on the 
 
 ## Run it
 
-You need Node.js 20.19 or newer (22.12 or newer on Node 22).
+You need Node.js 22.12 or newer.
 
 ```bash
 git clone https://github.com/sonalsai/DevDesk.git
@@ -67,4 +67,4 @@ DevDesk is a web page, so browser rules apply:
 
 ## License
 
-MIT
+[MIT](LICENSE)
