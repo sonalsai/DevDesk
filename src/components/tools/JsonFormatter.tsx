@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { CodeEditor } from '../common/CodeEditor';
-import { Braces, CheckCircle, AlertTriangle, ArrowUpDown, ListTree, Code2 } from 'lucide-react';
+import { CheckCircle, AlertTriangle, ArrowUpDown, ListTree, Code2 } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 export const JsonFormatter: React.FC = () => {
@@ -67,7 +67,7 @@ export const JsonFormatter: React.FC = () => {
   const handleFormat = () => {
     if (output) {
       setInput(output);
-      showToast('Copied the output into the input box', 'success', 1500);
+      showToast('Your JSON is formatted', 'success', 1500);
     }
   };
 
@@ -159,52 +159,54 @@ export const JsonFormatter: React.FC = () => {
       toolId="json-formatter"
       title="JSON Formatter"
       description="Check, format, minify and sort JSON, or browse it as a tree."
-      icon={Braces}
       actions={
         <>
           <div className="toolbar-group">
-            <button className="btn btn-secondary btn-sm" onClick={handleFormat}>
-              Use output as input
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={handleFormat}
+              disabled={!output || output === input}
+              title="Replace your JSON with the result"
+            >
+              Format
             </button>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
               <span>Indent:</span>
               <select
                 value={indent}
                 onChange={(e) => setIndent(e.target.value)}
-                style={{ padding: '3px 6px', fontSize: 11.5 }}
+                style={{ padding: '3px 6px', fontSize: 13 }}
               >
                 <option value="2">2 spaces</option>
                 <option value="4">4 spaces</option>
                 <option value="tab">Tabs</option>
-                <option value="0">None (minify)</option>
+                <option value="0">Minified</option>
               </select>
             </label>
             <button
-              className={`btn btn-sm ${sortKeys ? 'btn-primary' : 'btn-secondary'}`}
+              className={`btn btn-sm ${sortKeys ? 'btn-on' : 'btn-secondary'}`}
               onClick={() => setSortKeys(!sortKeys)}
               title="Sort object keys alphabetically"
             >
-              <ArrowUpDown size={12} />
+              <ArrowUpDown size={16} />
               <span>Sort Keys</span>
             </button>
           </div>
 
           <div className="toolbar-group">
-            <div style={{ display: 'flex', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+            <div className="segmented">
               <button
-                className={`btn btn-sm ${viewMode === 'code' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${viewMode === 'code' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setViewMode('code')}
               >
-                <Code2 size={12} />
+                <Code2 size={16} />
                 <span>Code</span>
               </button>
               <button
-                className={`btn btn-sm ${viewMode === 'tree' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${viewMode === 'tree' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setViewMode('tree')}
               >
-                <ListTree size={12} />
+                <ListTree size={16} />
                 <span>Tree</span>
               </button>
             </div>
@@ -216,11 +218,10 @@ export const JsonFormatter: React.FC = () => {
         <div
           style={{
             backgroundColor: 'var(--danger-subtle)',
-            border: '1px solid var(--danger)',
             borderRadius: 'var(--radius-md)',
             padding: '8px 12px',
             color: 'var(--danger)',
-            fontSize: 12.5,
+            fontSize: 13,
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -233,17 +234,16 @@ export const JsonFormatter: React.FC = () => {
         <div
           style={{
             backgroundColor: 'var(--success-subtle)',
-            border: '1px solid var(--success)',
             borderRadius: 'var(--radius-md)',
             padding: '6px 12px',
             color: 'var(--success)',
-            fontSize: 12,
+            fontSize: 13,
             display: 'flex',
             alignItems: 'center',
             gap: 6,
           }}
         >
-          <CheckCircle size={14} />
+          <CheckCircle size={16} />
           <span>Valid JSON</span>
         </div>
       ) : null}

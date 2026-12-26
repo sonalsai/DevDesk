@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { Calendar, Clock, Copy, Check, AlertTriangle } from 'lucide-react';
+import { Clock, Copy, Check, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks';
 import { describeCron, nextRuns } from '../../services/cron';
 
@@ -48,10 +48,9 @@ export const CronHelper: React.FC = () => {
       toolId="cron-helper"
       title="Cron Helper"
       description="See what a cron schedule means and when it runs next."
-      icon={Calendar}
       actions={
         <div className="toolbar-group" style={{ flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Examples:</span>
+          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Examples:</span>
           {PRESETS.map((p) => (
             <button key={p.name} className="btn btn-subtle btn-sm" onClick={() => setExpression(p.expression)}>
               {p.name}
@@ -61,7 +60,7 @@ export const CronHelper: React.FC = () => {
       }
     >
       <div className="tool-panel" style={{ padding: 18, gap: 12 }}>
-        <label htmlFor="cron-expression" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+        <label htmlFor="cron-expression" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
           Cron expression
         </label>
         <div style={{ display: 'flex', gap: 12 }}>
@@ -77,7 +76,7 @@ export const CronHelper: React.FC = () => {
             style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 600 }}
           />
           <button className="btn btn-secondary" onClick={copyExpression}>
-            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? <Check size={16} /> : <Copy size={16} />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
@@ -91,10 +90,10 @@ export const CronHelper: React.FC = () => {
             gap: 10,
             padding: '12px 14px',
             backgroundColor: result.error ? 'var(--danger-subtle)' : 'var(--accent-subtle)',
-            border: `1px solid ${result.error ? 'var(--danger)' : 'var(--accent-border)'}`,
+            border: `1px solid ${result.error ? 'var(--danger)' : 'var(--accent)'}`,
             borderRadius: 'var(--radius-md)',
             color: result.error ? 'var(--danger)' : 'var(--text-primary)',
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: 500,
           }}
         >
@@ -108,7 +107,7 @@ export const CronHelper: React.FC = () => {
           <div className="tool-panel-header">
             <span>Next runs (your local time)</span>
           </div>
-          <ol style={{ margin: 0, padding: '14px 14px 14px 36px', fontFamily: 'var(--font-mono)', fontSize: 12.5, lineHeight: 2.1 }}>
+          <ol style={{ margin: 0, padding: '14px 14px 14px 36px', fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: 2.1 }}>
             {result.runs.map((run) => (
               <li key={run.getTime()}>
                 {run.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}
@@ -116,7 +115,7 @@ export const CronHelper: React.FC = () => {
             ))}
           </ol>
           {result.runs.length === 0 && (
-            <p style={{ padding: '0 16px 16px', margin: 0, fontSize: 12.5, color: 'var(--text-muted)' }}>
+            <p style={{ padding: '0 16px 16px', margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
               {result.error ? 'Fix the expression to see the run times.' : 'This date never occurs, so the job never runs.'}
             </p>
           )}
@@ -126,7 +125,7 @@ export const CronHelper: React.FC = () => {
           <div className="tool-panel-header">
             <span>The five fields</span>
           </div>
-          <table style={{ width: '100%', fontSize: 12.5, borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
             <tbody>
               {FIELD_HELP.map(([name, range], i) => (
                 <tr key={name} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
@@ -137,7 +136,7 @@ export const CronHelper: React.FC = () => {
               ))}
             </tbody>
           </table>
-          <p style={{ padding: '10px 14px', margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+          <p style={{ padding: '10px 14px', margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
             <code>*</code> any, <code>1,5</code> list, <code>1-5</code> range, <code>*/10</code> every 10. If both day fields are
             set, the job runs when either one matches.
           </p>

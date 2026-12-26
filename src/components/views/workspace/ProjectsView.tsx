@@ -3,6 +3,7 @@ import { useWorkspace, useConfirm } from '@/hooks';
 import type { Project, ProjectLink } from '@/types';
 import { generateUniqueId } from '@/utils/date';
 import {
+  ArrowLeft,
   FolderKanban,
   Plus,
   Star,
@@ -12,11 +13,11 @@ import {
   FileText,
   Trash2,
   Edit2,
-  ArrowLeft,
   Link as LinkIcon,
   Send,
   Layers,
   Folder,
+  Check,
 } from 'lucide-react';
 import { useToast } from '@/hooks';
 import { Modal } from '@/components/common/Modal';
@@ -43,7 +44,7 @@ export const ProjectsView: React.FC = () => {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [name, setName] = useState<string>('');
   const [desc, setDesc] = useState<string>('');
-  const [color, setColor] = useState<string>('#4750DD');
+  const [color, setColor] = useState<string>('#2f5fe0');
   const [status, setStatus] = useState<Project['status']>('active');
 
   // Detail view notes editing
@@ -62,7 +63,7 @@ export const ProjectsView: React.FC = () => {
     setEditingProject(null);
     setName('');
     setDesc('');
-    setColor('#4750DD');
+    setColor('#2f5fe0');
     setStatus('active');
     setIsModalOpen(true);
   };
@@ -146,37 +147,22 @@ export const ProjectsView: React.FC = () => {
 
     return (
       <div className="workspace-page">
-        {/* Back and Title */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => setActiveView('projects')}
-          >
-            <ArrowLeft size={13} />
-            <span>All Projects</span>
-          </button>
-        </div>
-
         <div className="page-header-row">
-          <div className="page-heading">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
-                style={{
-                  width: 14,
-                  height: 14,
-                  borderRadius: '50%',
-                  backgroundColor: currentProject.color,
-                }}
-              />
-              <h1 className="page-title">{currentProject.name}</h1>
-              <button
-                className={`btn-icon pin-tool-btn ${currentProject.isFavorite ? 'pinned' : ''}`}
-                onClick={() => toggleFavoriteProject(currentProject.id)}
-              >
-                <Star size={16} fill={currentProject.isFavorite ? 'currentColor' : 'none'} />
-              </button>
-            </div>
-            <p className="page-subtitle">{currentProject.description}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button className="btn-icon" onClick={() => setActiveView('projects')} title="All projects" aria-label="All projects">
+              <ArrowLeft size={18} />
+            </button>
+            <span className="project-color-badge" style={{ backgroundColor: currentProject.color }} />
+            <h1 className="page-title">{currentProject.name}</h1>
+            <button
+              className={`btn-icon pin-tool-btn ${currentProject.isFavorite ? 'pinned' : ''}`}
+              onClick={() => toggleFavoriteProject(currentProject.id)}
+              title={currentProject.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+              aria-label={currentProject.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+              aria-pressed={currentProject.isFavorite}
+            >
+              <Star size={16} fill={currentProject.isFavorite ? 'currentColor' : 'none'} />
+            </button>
           </div>
 
           <div className="page-actions">
@@ -184,10 +170,11 @@ export const ProjectsView: React.FC = () => {
               className="btn btn-secondary btn-sm"
               onClick={() => openEditModal(currentProject)}
             >
-              <Edit2 size={13} />
+              <Edit2 size={16} />
               <span>Edit</span>
             </button>
             <button
+              aria-label="Delete project"
               className="btn btn-subtle btn-sm"
               onClick={() => {
                 if (!confirm(`Delete project "${currentProject.name}"? Its tasks and snippets stay.`)) return;
@@ -196,10 +183,12 @@ export const ProjectsView: React.FC = () => {
                 showToast('Project deleted', 'info', 1500);
               }}
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
             </button>
           </div>
         </div>
+
+        {currentProject.description && <p className="page-subtitle">{currentProject.description}</p>}
 
         {/* 2-Column Content: Tasks & Snippets, Notes & Links */}
         <div className="split-panels" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 16 }}>
@@ -209,37 +198,37 @@ export const ProjectsView: React.FC = () => {
             <div className="tool-panel">
               <div className="tool-panel-header">
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <CheckCircle2 size={14} style={{ color: 'var(--success)' }} />
+                  <CheckCircle2 size={16} className="muted-icon" />
                   Tasks ({projectTasks.length})
                 </span>
                 <button
                   className="btn btn-subtle btn-sm"
                   onClick={() => setActiveView('tasks')}
                 >
-                  <Plus size={12} />
+                  <Plus size={16} />
                   <span>Add Task</span>
                 </button>
               </div>
 
-              <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div className="side-rows in-panel">
                 {projectTasks.length > 0 ? (
                   projectTasks.map((t) => (
-                    <div
-                      key={t.id}
-                      className="dash-task-item"
-                      onClick={() => toggleTaskStatus(t.id)}
-                    >
-                      <div
+                    <div key={t.id}>
+                      <button
                         className={`task-checkbox-circle ${t.status === 'done' ? 'checked' : ''}`}
+                        role="checkbox"
+                        aria-checked={t.status === 'done'}
+                        aria-label={`${t.status === 'done' ? 'Mark as todo' : 'Mark as done'}: ${t.title}`}
+                        onClick={() => toggleTaskStatus(t.id)}
                       >
-                        {t.status === 'done' && <CheckCircle2 size={11} />}
-                      </div>
+                        {t.status === 'done' && <Check size={16} strokeWidth={3} />}
+                      </button>
                       <span className="dash-task-title">{t.title}</span>
                       <span className={`priority-tag priority-${t.priority}`}>{t.priority}</span>
                     </div>
                   ))
                 ) : (
-                  <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '12px 0' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '12px 0' }}>
                     No tasks assigned to this project yet.
                   </div>
                 )}
@@ -250,14 +239,14 @@ export const ProjectsView: React.FC = () => {
             <div className="tool-panel">
               <div className="tool-panel-header">
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Code2 size={14} style={{ color: 'var(--accent)' }} />
+                  <Code2 size={16} className="muted-icon" />
                   Code Snippets ({projectSnippets.length})
                 </span>
                 <button
                   className="btn btn-subtle btn-sm"
                   onClick={() => setActiveView('snippets')}
                 >
-                  <Plus size={12} />
+                  <Plus size={16} />
                   <span>Add Snippet</span>
                 </button>
               </div>
@@ -278,8 +267,8 @@ export const ProjectsView: React.FC = () => {
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: 12.5 }}>{s.title}</div>
-                        <div style={{ fontSize: 11, color: 'var(--accent)' }}>{s.language}</div>
+                        <div style={{ fontWeight: 600, fontSize: 13 }}>{s.title}</div>
+                        <div style={{ fontSize: 13, color: 'var(--accent)' }}>{s.language}</div>
                       </div>
                       <button
                         className="btn btn-subtle btn-sm"
@@ -293,7 +282,7 @@ export const ProjectsView: React.FC = () => {
                     </div>
                   ))
                 ) : (
-                  <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '12px 0' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '12px 0' }}>
                     No snippets linked to this project yet.
                   </div>
                 )}
@@ -307,7 +296,7 @@ export const ProjectsView: React.FC = () => {
             <div className="tool-panel">
               <div className="tool-panel-header">
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <FileText size={14} style={{ color: 'var(--warning)' }} />
+                  <FileText size={16} className="muted-icon" />
                   Project Notes & Documentation
                 </span>
                 {isEditingNotes ? (
@@ -332,19 +321,20 @@ export const ProjectsView: React.FC = () => {
                   <textarea
                     value={notesDraft}
                     onChange={(e) => setNotesDraft(e.target.value)}
+                    aria-label="Write project notes, architecture details, deployment links"
                     placeholder="Write project notes, architecture details, deployment links..."
                     style={{
                       width: '100%',
                       minHeight: '140px',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 12.5,
+                      fontSize: 13,
                     }}
                   />
                 ) : (
                   <div
                     style={{
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 12,
+                      fontSize: 13,
                       color: 'var(--text-secondary)',
                       whiteSpace: 'pre-wrap',
                       lineHeight: 1.6,
@@ -360,7 +350,7 @@ export const ProjectsView: React.FC = () => {
             <div className="tool-panel">
               <div className="tool-panel-header">
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <LinkIcon size={14} style={{ color: 'var(--cat-link)' }} />
+                  <LinkIcon size={16} className="muted-icon" />
                   Project Links ({currentProject.links.length})
                 </span>
               </div>
@@ -377,7 +367,7 @@ export const ProjectsView: React.FC = () => {
                       backgroundColor: 'var(--bg-input)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      fontSize: 12,
+                      fontSize: 13,
                     }}
                   >
                     <a
@@ -393,7 +383,7 @@ export const ProjectsView: React.FC = () => {
                         fontWeight: 500,
                       }}
                     >
-                      <ExternalLink size={12} />
+                      <ExternalLink size={16} />
                       <span>{link.label}</span>
                     </a>
 
@@ -402,7 +392,7 @@ export const ProjectsView: React.FC = () => {
                       onClick={() => handleRemoveLink(link.id)}
                       title="Remove link"
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 ))}
@@ -411,17 +401,19 @@ export const ProjectsView: React.FC = () => {
                 <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                   <input
                     type="text"
+                    aria-label="Link name"
                     placeholder="Link name (e.g. Docs)"
                     value={newLinkLabel}
                     onChange={(e) => setNewLinkLabel(e.target.value)}
-                    style={{ flex: 1, fontSize: 11.5 }}
+                    style={{ flex: 1, fontSize: 13 }}
                   />
                   <input
                     type="url"
+                    aria-label="Link address"
                     placeholder="https://..."
                     value={newLinkUrl}
                     onChange={(e) => setNewLinkUrl(e.target.value)}
-                    style={{ flex: 1.5, fontSize: 11.5 }}
+                    style={{ flex: 1.5, fontSize: 13 }}
                   />
                   <button
                     className="btn btn-secondary btn-sm"
@@ -442,7 +434,7 @@ export const ProjectsView: React.FC = () => {
           <div className="tool-panel">
             <div className="tool-panel-header">
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Send size={14} style={{ color: 'var(--accent-hover)' }} />
+                <Send size={16} className="muted-icon" />
                 API Collections ({projectCollections.length})
               </span>
               <button
@@ -458,7 +450,7 @@ export const ProjectsView: React.FC = () => {
                   showToast('Created API collection for project', 'success', 1500);
                 }}
               >
-                <Plus size={12} />
+                <Plus size={16} />
                 <span>New Collection</span>
               </button>
             </div>
@@ -480,7 +472,7 @@ export const ProjectsView: React.FC = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Folder size={13} style={{ color: 'var(--accent-hover)' }} />
+                        <Folder size={16} style={{ color: 'var(--accent)' }} />
                         <span>{coll.name}</span>
                       </div>
                       <button
@@ -502,18 +494,18 @@ export const ProjectsView: React.FC = () => {
                             padding: '4px 8px',
                             borderRadius: 'var(--radius-sm)',
                             backgroundColor: 'var(--bg-surface)',
-                            fontSize: 11,
+                            fontSize: 13,
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ fontWeight: 700, fontSize: 9.5, color: r.method === 'GET' ? 'var(--success)' : 'var(--accent-hover)' }}>
+                            <span style={{ fontWeight: 600, fontSize: 13, color: r.method === 'GET' ? 'var(--success)' : 'var(--accent)' }}>
                               {r.method}
                             </span>
                             <span>{r.name}</span>
                           </div>
                           <button
                             className="btn btn-ghost btn-sm"
-                            style={{ padding: '2px 6px', fontSize: 10 }}
+                            style={{ padding: '2px 6px', fontSize: 13 }}
                             onClick={() => {
                               openRequestInTab(r);
                               setActiveView('api-client');
@@ -524,7 +516,7 @@ export const ProjectsView: React.FC = () => {
                         </div>
                       ))}
                       {data.apiRequests.filter((r) => r.collectionId === coll.id).length === 0 && (
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                           No endpoints yet. Click Manage to add requests.
                         </div>
                       )}
@@ -532,7 +524,7 @@ export const ProjectsView: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '12px 0' }}>
+                <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '12px 0' }}>
                   No API collections assigned to this project.
                 </div>
               )}
@@ -543,14 +535,14 @@ export const ProjectsView: React.FC = () => {
           <div className="tool-panel">
             <div className="tool-panel-header">
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Layers size={14} style={{ color: 'var(--info)' }} />
+                <Layers size={16} style={{ color: 'var(--info)' }} />
                 Project Environments ({projectEnvironments.length})
               </span>
               <button
                 className="btn btn-subtle btn-sm"
                 onClick={() => setActiveView('environments')}
               >
-                <Plus size={12} />
+                <Plus size={16} />
                 <span>Configure</span>
               </button>
             </div>
@@ -571,8 +563,8 @@ export const ProjectsView: React.FC = () => {
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: 12.5 }}>{env.name}</div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <div style={{ fontWeight: 600, fontSize: 13 }}>{env.name}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                         {env.variables.length} environment variables
                       </div>
                     </div>
@@ -585,7 +577,7 @@ export const ProjectsView: React.FC = () => {
                   </div>
                 ))
               ) : (
-                <div style={{ color: 'var(--text-muted)', fontSize: 12, padding: '12px 0' }}>
+                <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '12px 0' }}>
                   No environments linked to this project yet.
                 </div>
               )}
@@ -600,19 +592,14 @@ export const ProjectsView: React.FC = () => {
   return (
     <div className="workspace-page">
       <div className="page-header-row">
-        <div className="page-heading">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FolderKanban size={20} style={{ color: 'var(--accent)' }} />
-            <h1 className="page-title">Projects</h1>
-          </div>
-          <p className="page-subtitle">
-            Lightweight project workspaces grouping tasks, notes, snippets, and links.
-          </p>
+        <div>
+          <h1 className="page-title">Projects</h1>
+          <p className="page-subtitle">A project keeps its tasks, notes, snippets and links together.</p>
         </div>
 
         <div className="page-actions">
           <button className="btn btn-primary" onClick={openCreateModal}>
-            <Plus size={14} />
+            <Plus size={16} />
             <span>New Project</span>
           </button>
         </div>
@@ -659,19 +646,16 @@ export const ProjectsView: React.FC = () => {
                   }}
                   title={proj.isFavorite ? 'Unfavorite project' : 'Favorite project'}
                 >
-                  <Star size={14} fill={proj.isFavorite ? 'currentColor' : 'none'} />
+                  <Star size={16} fill={proj.isFavorite ? 'currentColor' : 'none'} />
                 </button>
               </div>
 
               <p className="project-card-desc">{proj.description}</p>
 
               <div className="project-counts-row">
-                <span>{taskCount} tasks</span>
-                <span>•</span>
+                <span>{taskCount} {taskCount === 1 ? 'task' : 'tasks'}</span>
                 <span>{snippetCount} snippets</span>
-                <span>•</span>
                 <span>{apiCount} APIs</span>
-                <span>•</span>
                 <span>{proj.links.length} links</span>
               </div>
             </div>
@@ -698,11 +682,12 @@ export const ProjectsView: React.FC = () => {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Project Name:
               </label>
               <input
                 type="text"
+                aria-label="Project name"
                 placeholder="e.g. Payment Service API"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -711,10 +696,11 @@ export const ProjectsView: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Description:
               </label>
               <textarea
+                aria-label="High level overview of what this project does"
                 placeholder="High level overview of what this project does..."
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
@@ -724,30 +710,33 @@ export const ProjectsView: React.FC = () => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Color Badge:
                 </label>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input
+                    aria-label="Pick a color"
                     type="color"
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
                     style={{ width: 36, height: 32, padding: 2, cursor: 'pointer' }}
                   />
                   <input
+                    aria-label="Color code"
                     type="text"
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
-                    style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12 }}
+                    style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 13 }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Status:
                 </label>
                 <select
+                  aria-label="Status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as Project['status'])}
                   style={{ width: '100%' }}

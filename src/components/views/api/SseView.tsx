@@ -244,28 +244,12 @@ export const SseView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '12px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
           gap: 12,
           flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 34,
-              height: 34,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(46, 204, 113, 0.15)',
-              color: 'var(--success)',
-            }}
-          >
-            <Activity size={18} />
-          </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input
@@ -278,7 +262,6 @@ export const SseView: React.FC = () => {
                   color: 'var(--text-primary)',
                   backgroundColor: 'transparent',
                   border: 'none',
-                  outline: 'none',
                   borderBottom: '1px dashed transparent',
                   padding: '1px 2px',
                 }}
@@ -292,11 +275,10 @@ export const SseView: React.FC = () => {
                   alignItems: 'center',
                   gap: 6,
                   padding: '2px 8px',
-                  borderRadius: 12,
-                  fontSize: 11,
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: 13,
                   fontWeight: 600,
-                  textTransform: 'uppercase',
-                  backgroundColor: 'rgba(0,0,0,0.2)',
+                  backgroundColor: 'var(--bg-sunken)',
                   border: `1px solid ${getStatusColor(status)}`,
                   color: getStatusColor(status),
                 }}
@@ -312,25 +294,22 @@ export const SseView: React.FC = () => {
                 {status}
               </span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Server-Sent Events (SSE) streaming consumer with named event routing
-            </div>
           </div>
         </div>
 
         {/* Presets dropdown */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <select
+            aria-label="Saved connection"
             value={selectedConnId}
             onChange={(e) => handleSelectConn(e.target.value)}
             style={{
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
               backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
+              border: '1px solid var(--border-input)',
               color: 'var(--text-primary)',
-              fontSize: 12,
-              outline: 'none',
+              fontSize: 13,
             }}
           >
             {sseConnections.map((c) => (
@@ -341,54 +320,23 @@ export const SseView: React.FC = () => {
           </select>
           <button
             onClick={handleCreateNewConnection}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
+            className="btn btn-secondary"
           >
-            <Plus size={14} /> New
+            <Plus size={16} /> New
           </button>
           <button
             onClick={handleSaveConnection}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
+            className="btn btn-secondary"
           >
-            <FolderPlus size={14} /> Save
+            <FolderPlus size={16} /> Save
           </button>
           {sseConnections.length > 1 && (
             <button
+              aria-label="Delete this connection"
               onClick={(e) => handleDeleteConnection(selectedConnId, e)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '6px 8px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                border: '1px solid var(--danger)',
-                color: 'var(--danger)',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              className="btn btn-danger"
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
             </button>
           )}
         </div>
@@ -400,9 +348,7 @@ export const SseView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          padding: '10px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
         }}
       >
         <div
@@ -411,14 +357,14 @@ export const SseView: React.FC = () => {
             alignItems: 'center',
             flex: 1,
             backgroundColor: 'var(--bg-input)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '2px 10px',
+            border: '1px solid var(--border-input)',
+            borderRadius: 'var(--radius-md)',
+            padding: '2px 12px',
           }}
         >
           <span
             style={{
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 600,
               fontFamily: 'var(--font-mono)',
               color: 'var(--success)',
@@ -431,12 +377,12 @@ export const SseView: React.FC = () => {
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            aria-label="Event stream URL"
             placeholder="https://your-api.com/sse/feed or {{sse_url}}"
             style={{
               flex: 1,
               backgroundColor: 'transparent',
               border: 'none',
-              outline: 'none',
               fontFamily: 'var(--font-mono)',
               fontSize: 13,
               color: 'var(--text-primary)',
@@ -451,48 +397,23 @@ export const SseView: React.FC = () => {
         {status === 'connected' ? (
           <button
             onClick={handleConnect}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 16px',
-              backgroundColor: 'var(--danger)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="btn btn-danger"
           >
-            <Square size={14} /> Disconnect
+            <Square size={16} /> Disconnect
           </button>
         ) : (
           <button
             onClick={handleConnect}
             disabled={status === 'connecting'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 16px',
-              backgroundColor: 'var(--success)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: status === 'connecting' ? 'not-allowed' : 'pointer',
-              opacity: status === 'connecting' ? 0.7 : 1,
-            }}
+            className="btn btn-primary"
           >
             {status === 'connecting' ? (
               <>
-                <RefreshCw size={14} className="animate-spin" /> Connecting...
+                <RefreshCw size={16} className="animate-spin" /> Connecting...
               </>
             ) : (
               <>
-                <Play size={14} /> Connect Stream
+                <Play size={16} /> Connect Stream
               </>
             )}
           </button>
@@ -506,13 +427,13 @@ export const SseView: React.FC = () => {
           alignItems: 'center',
           gap: 8,
           padding: '6px 20px',
-          backgroundColor: 'rgba(52, 152, 219, 0.08)',
+          backgroundColor: 'var(--info-subtle)',
           borderBottom: '1px solid var(--border-subtle)',
-          fontSize: 11,
+          fontSize: 13,
           color: 'var(--text-secondary)',
         }}
       >
-        <AlertCircle size={14} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+        <AlertCircle size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
         <span>
           Browser EventSource connects via GET. Custom event types:
         </span>
@@ -520,23 +441,23 @@ export const SseView: React.FC = () => {
           type="text"
           value={customEventsInput}
           onChange={(e) => setCustomEventsInput(e.target.value)}
+          aria-label="Event names, separated by commas"
           placeholder="e.g. price_update, user_joined (comma-separated)"
           style={{
             flex: 1,
             backgroundColor: 'var(--bg-input)',
-            border: '1px solid var(--border-subtle)',
+            border: '1px solid var(--border-input)',
             borderRadius: 'var(--radius-sm)',
             padding: '2px 8px',
-            fontSize: 11,
+            fontSize: 13,
             color: 'var(--text-primary)',
-            outline: 'none',
           }}
         />
       </div>
 
       {/* Main Split Panels */}
       <div
-          className="split-panels"
+          className="split-panels framed"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)',
@@ -570,16 +491,7 @@ export const SseView: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
               <button
                 onClick={() => setEventFilter('all')}
-                style={{
-                  padding: '3px 8px',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  border: 'none',
-                  cursor: 'pointer',
-                  backgroundColor: eventFilter === 'all' ? 'var(--accent-solid)' : 'transparent',
-                  color: eventFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
-                }}
+                className={`btn btn-sm ${eventFilter === 'all' ? 'btn-on' : 'btn-subtle'}`}
               >
                 All ({events.length})
               </button>
@@ -587,16 +499,7 @@ export const SseView: React.FC = () => {
                 <button
                   key={et}
                   onClick={() => setEventFilter(et)}
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    border: 'none',
-                    cursor: 'pointer',
-                    backgroundColor: eventFilter === et ? 'var(--accent-solid)' : 'transparent',
-                    color: eventFilter === et ? '#ffffff' : 'var(--text-secondary)',
-                  }}
+                  className={`btn btn-sm ${eventFilter === et ? 'btn-on' : 'btn-subtle'}`}
                 >
                   {et}
                 </button>
@@ -612,52 +515,41 @@ export const SseView: React.FC = () => {
                   backgroundColor: 'var(--bg-input)',
                   padding: '2px 6px',
                   borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-input)',
                 }}
               >
-                <Search size={12} style={{ color: 'var(--text-muted)' }} />
+                <Search size={16} style={{ color: 'var(--text-muted)' }} />
                 <input
                   type="text"
+                  aria-label="Filter events"
                   placeholder="Filter events..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{
                     border: 'none',
-                    outline: 'none',
-                    fontSize: 11,
+                    fontSize: 13,
                     backgroundColor: 'transparent',
                     color: 'var(--text-primary)',
-                    width: 90,
+                    width: 120,
+                    padding: '3px 2px',
                   }}
                 />
               </div>
               <button
                 onClick={handleDownloadEvents}
                 disabled={events.length === 0}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: events.length === 0 ? 'default' : 'pointer',
-                  padding: 4,
-                }}
+                className="btn-icon"
                 title="Download JSON Event Log"
               >
-                <Download size={14} />
+                <Download size={16} />
               </button>
               <button
                 onClick={handleClearEvents}
                 disabled={events.length === 0}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: events.length === 0 ? 'default' : 'pointer',
-                  padding: 4,
-                }}
+                className="btn-icon"
                 title="Clear Event Stream"
               >
-                <Trash2 size={14} />
+                <Trash2 size={16} />
               </button>
             </div>
           </div>
@@ -689,7 +581,7 @@ export const SseView: React.FC = () => {
               >
                 <Activity size={28} style={{ opacity: 0.4 }} />
                 <span>No SSE events received yet</span>
-                <span style={{ fontSize: 11 }}>Click "Connect Stream" to establish an EventSource connection</span>
+                <span style={{ fontSize: 13 }}>Click "Connect Stream" to establish an EventSource connection</span>
               </div>
             ) : (
               filteredEvents.map((ev) => {
@@ -697,20 +589,17 @@ export const SseView: React.FC = () => {
                 const isErr = ev.event === 'error';
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    className="row-button"
                     key={ev.id}
                     onClick={() => setSelectedEventId(ev.id)}
                     style={{
                       padding: '8px 10px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: isSelected
-                        ? 'rgba(46, 204, 113, 0.15)'
-                        : 'var(--bg-surface)',
-                      border: isSelected
-                        ? '1px solid var(--success)'
-                        : '1px solid var(--border-subtle)',
+                      backgroundColor: isSelected ? 'var(--bg-surface-hover)' : 'transparent',
                       cursor: 'pointer',
-                      fontSize: 12,
+                      fontSize: 13,
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 4,
@@ -720,25 +609,25 @@ export const SseView: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span
                           style={{
-                            fontSize: 10,
-                            fontWeight: 700,
+                            fontSize: 13,
+                            fontWeight: 600,
                             padding: '1px 6px',
-                            borderRadius: 3,
+                            borderRadius: 'var(--radius-sm)',
                             backgroundColor: isErr
-                              ? 'rgba(231, 76, 60, 0.15)'
-                              : 'rgba(46, 204, 113, 0.15)',
+                              ? 'var(--danger-subtle)'
+                              : 'var(--success-subtle)',
                             color: isErr ? 'var(--danger)' : 'var(--success)',
                           }}
                         >
                           {ev.event}
                         </span>
                         {ev.eventId && (
-                          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                             id: {ev.eventId}
                           </span>
                         )}
                       </div>
-                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                         {ev.timestamp.split('T')[1]?.substring(0, 8)}
                       </span>
                     </div>
@@ -746,7 +635,7 @@ export const SseView: React.FC = () => {
                     <div
                       style={{
                         fontFamily: 'var(--font-mono)',
-                        fontSize: 11,
+                        fontSize: 13,
                         color: isErr ? 'var(--danger)' : 'var(--text-primary)',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -755,7 +644,7 @@ export const SseView: React.FC = () => {
                     >
                       {ev.data}
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -781,43 +670,21 @@ export const SseView: React.FC = () => {
               backgroundColor: 'var(--bg-surface)',
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 600 }}>Event Payload</div>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>Event Payload</div>
             {selectedEvent && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button
                   onClick={() => setViewMode(viewMode === 'pretty' ? 'raw' : 'pretty')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: 11,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-subtle btn-sm"
                 >
-                  {viewMode === 'pretty' ? <FileText size={12} /> : <Code size={12} />}
+                  {viewMode === 'pretty' ? <FileText size={16} /> : <Code size={16} />}
                   {viewMode === 'pretty' ? 'Raw View' : 'Pretty JSON'}
                 </button>
                 <button
                   onClick={handleCopyEvent}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: 11,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-subtle btn-sm"
                 >
-                  {hasCopied ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
+                  {hasCopied ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
                   {hasCopied ? 'Copied' : 'Copy'}
                 </button>
               </div>
@@ -835,7 +702,7 @@ export const SseView: React.FC = () => {
                     padding: '6px 8px',
                     backgroundColor: 'var(--bg-surface)',
                     borderRadius: 'var(--radius-sm)',
-                    fontSize: 11,
+                    fontSize: 13,
                   }}
                 >
                   <div>
@@ -853,15 +720,16 @@ export const SseView: React.FC = () => {
                 </div>
 
                 <pre
+                 
                   style={{
                     flex: 1,
                     margin: 0,
-                    padding: 10,
+                    padding: 12,
                     borderRadius: 'var(--radius-sm)',
                     backgroundColor: 'var(--bg-surface)',
                     border: '1px solid var(--border-subtle)',
                     fontFamily: 'var(--font-mono)',
-                    fontSize: 12,
+                    fontSize: 13,
                     color: 'var(--text-primary)',
                     overflowX: 'auto',
                     whiteSpace: 'pre-wrap',
@@ -879,7 +747,7 @@ export const SseView: React.FC = () => {
                   justifyContent: 'center',
                   height: '100%',
                   color: 'var(--text-muted)',
-                  fontSize: 12,
+                  fontSize: 13,
                 }}
               >
                 Select an SSE event from the stream list to inspect its contents

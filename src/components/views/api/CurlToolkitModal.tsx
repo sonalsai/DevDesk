@@ -63,14 +63,14 @@ export const CurlToolkitModal: React.FC<CurlToolkitModalProps> = ({
         {/* Mode Tabs */}
         <div style={{ display: 'flex', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--border-subtle)', width: 'fit-content' }}>
           <button
-            className={`btn btn-sm ${mode === 'export' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${mode === 'export' ? 'btn-on' : 'btn-secondary'}`}
             style={{ borderRadius: 0 }}
             onClick={() => setMode('export')}
           >
             Export to cURL
           </button>
           <button
-            className={`btn btn-sm ${mode === 'import' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${mode === 'import' ? 'btn-on' : 'btn-secondary'}`}
             style={{ borderRadius: 0 }}
             onClick={() => setMode('import')}
           >
@@ -81,15 +81,15 @@ export const CurlToolkitModal: React.FC<CurlToolkitModalProps> = ({
         {mode === 'export' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                 Generated executable cURL command for <strong>{currentRequest.name}</strong>:
               </span>
               <button
-                className={`btn btn-sm ${copied ? 'btn-primary' : 'btn-secondary'}`}
+                className={`btn btn-sm ${copied ? 'btn-on' : 'btn-secondary'}`}
                 onClick={handleCopy}
               >
-                {copied ? <Check size={13} /> : <Copy size={13} />}
-                <span>{copied ? 'Copied ✓' : 'Copy cURL'}</span>
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+                <span>{copied ? 'Copied' : 'Copy cURL'}</span>
               </button>
             </div>
 
@@ -109,11 +109,12 @@ export const CurlToolkitModal: React.FC<CurlToolkitModalProps> = ({
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               Paste a raw cURL command to populate method, URL, headers, and request body:
             </span>
 
             <textarea
+              aria-label="cURL command"
               className="tool-editor-area"
               value={curlInput}
               onChange={(e) => {
@@ -124,7 +125,7 @@ export const CurlToolkitModal: React.FC<CurlToolkitModalProps> = ({
               style={{
                 minHeight: '180px',
                 borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-subtle)',
+                border: '1px solid var(--border-input)',
               }}
               spellCheck={false}
             />
@@ -137,13 +138,12 @@ export const CurlToolkitModal: React.FC<CurlToolkitModalProps> = ({
                   gap: 8,
                   padding: '8px 12px',
                   backgroundColor: 'var(--danger-subtle)',
-                  border: '1px solid var(--danger)',
                   borderRadius: 'var(--radius-md)',
                   color: 'var(--danger)',
-                  fontSize: 12,
+                  fontSize: 13,
                 }}
               >
-                <AlertTriangle size={14} />
+                <AlertTriangle size={16} />
                 <span>{parseError}</span>
               </div>
             )}
@@ -153,7 +153,7 @@ export const CurlToolkitModal: React.FC<CurlToolkitModalProps> = ({
                 Cancel
               </button>
               <button className="btn btn-primary" onClick={handleImport}>
-                <ArrowRight size={13} />
+                <ArrowRight size={16} />
                 <span>Import to Active Tab</span>
               </button>
             </div>

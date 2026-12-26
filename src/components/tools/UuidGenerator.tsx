@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { Fingerprint, RefreshCw, Copy, Check, Download } from 'lucide-react';
+import { RefreshCw, Copy, Check, Download } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 function createUuidList(total: number, upper: boolean, hyphens: boolean): string[] {
@@ -62,22 +62,21 @@ export const UuidGenerator: React.FC = () => {
     <ToolLayout
       toolId="uuid-generator"
       title="UUID Generator"
-      description="Generate cryptographically secure Version 4 UUIDs individually or in bulk."
-      icon={Fingerprint}
+      description="Make random version 4 UUIDs, one or many."
       actions={
         <>
           <div className="toolbar-group">
             <button className="btn btn-primary btn-sm" onClick={generateUuids}>
-              <RefreshCw size={13} />
+              <RefreshCw size={16} />
               <span>Regenerate</span>
             </button>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
               <span>Count:</span>
               <select
                 value={count}
                 onChange={(e) => setCount(Number(e.target.value))}
-                style={{ padding: '3px 8px', fontSize: 12 }}
+                style={{ padding: '3px 8px', fontSize: 13 }}
               >
                 <option value={1}>1</option>
                 <option value={5}>5</option>
@@ -87,7 +86,7 @@ export const UuidGenerator: React.FC = () => {
               </select>
             </label>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
               <input
                 type="checkbox"
                 checked={uppercase}
@@ -96,7 +95,7 @@ export const UuidGenerator: React.FC = () => {
               <span>Uppercase</span>
             </label>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
               <input
                 type="checkbox"
                 checked={hyphenated}
@@ -108,15 +107,15 @@ export const UuidGenerator: React.FC = () => {
 
           <div className="toolbar-group">
             <button className="btn btn-secondary btn-sm" onClick={downloadAll}>
-              <Download size={13} />
+              <Download size={16} />
               <span>Download</span>
             </button>
             <button
-              className={`btn btn-sm ${copiedAll ? 'btn-primary' : 'btn-secondary'}`}
+              className={`btn btn-sm ${copiedAll ? 'btn-on' : 'btn-secondary'}`}
               onClick={copyAll}
             >
-              {copiedAll ? <Check size={13} /> : <Copy size={13} />}
-              <span>{copiedAll ? 'All Copied ✓' : 'Copy All'}</span>
+              {copiedAll ? <Check size={16} /> : <Copy size={16} />}
+              <span>{copiedAll ? 'All Copied' : 'Copy All'}</span>
             </button>
           </div>
         </>
@@ -125,7 +124,7 @@ export const UuidGenerator: React.FC = () => {
       <div className="tool-panel" style={{ minHeight: '420px', flex: 1 }}>
         <div className="tool-panel-header">
           <span>Generated UUIDs (v4 Cryptographically Secure)</span>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{uuids.length} items</span>
+          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{uuids.length} items</span>
         </div>
 
         <div style={{ padding: '12px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -141,11 +140,11 @@ export const UuidGenerator: React.FC = () => {
                 border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-md)',
                 fontFamily: 'var(--font-mono)',
-                fontSize: 12.5,
+                fontSize: 13,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ color: 'var(--text-muted)', fontSize: 11, width: 24 }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: 13, width: 24 }}>
                   {index + 1}.
                 </span>
                 <span style={{ color: 'var(--text-primary)' }}>{id}</span>
@@ -155,7 +154,7 @@ export const UuidGenerator: React.FC = () => {
                 onClick={() => copyIndividual(id, index)}
                 title="Copy this UUID"
               >
-                {copiedIndex === index ? <Check size={12} /> : <Copy size={12} />}
+                {copiedIndex === index ? <Check size={16} /> : <Copy size={16} />}
                 <span>{copiedIndex === index ? 'Copied' : 'Copy'}</span>
               </button>
             </div>

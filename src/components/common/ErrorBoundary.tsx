@@ -74,10 +74,9 @@ Time: ${new Date().toISOString()}`;
               maxWidth: 580,
               width: '100%',
               padding: 32,
-              borderRadius: 'var(--radius-xl)',
+              borderRadius: 'var(--radius-lg)',
               backgroundColor: 'var(--bg-surface)',
               border: '1px solid var(--border-subtle)',
-              boxShadow: 'var(--shadow-lg)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -100,11 +99,11 @@ Time: ${new Date().toISOString()}`;
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>
+              <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-primary)' }}>
                 {this.props.componentName ? `Failed to load ${this.props.componentName}` : 'An unexpected error occurred'}
               </h2>
-              <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', maxWidth: 440 }}>
-                DevDesk safely intercepted a runtime exception to preserve your unsaved workspace data. You can retry rendering or return to the dashboard.
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', maxWidth: 440 }}>
+                Your saved data is safe. Try again, or go back to the home page.
               </p>
             </div>
 
@@ -118,7 +117,7 @@ Time: ${new Date().toISOString()}`;
                   borderRadius: 'var(--radius-md)',
                   padding: 12,
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 12,
+                  fontSize: 13,
                   color: 'var(--danger)',
                   maxHeight: 120,
                   overflowY: 'auto',
@@ -135,7 +134,7 @@ Time: ${new Date().toISOString()}`;
                 className="btn btn-primary btn-sm"
                 onClick={this.handleReset}
               >
-                <RefreshCw size={14} />
+                <RefreshCw size={16} />
                 <span>Retry View</span>
               </button>
 
@@ -144,7 +143,7 @@ Time: ${new Date().toISOString()}`;
                 className="btn btn-secondary btn-sm"
                 onClick={this.handleGoHome}
               >
-                <Home size={14} />
+                <Home size={16} />
                 <span>Dashboard</span>
               </button>
 
@@ -153,7 +152,7 @@ Time: ${new Date().toISOString()}`;
                 className="btn btn-subtle btn-sm"
                 onClick={this.handleCopy}
               >
-                {this.state.copied ? <Check size={14} style={{ color: 'var(--success)' }} /> : <Copy size={14} />}
+                {this.state.copied ? <Check size={16} style={{ color: 'var(--success)' }} /> : <Copy size={16} />}
                 <span>{this.state.copied ? 'Copied Details' : 'Copy Report'}</span>
               </button>
             </div>

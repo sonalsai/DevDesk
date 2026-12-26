@@ -1,253 +1,97 @@
-import React, { useState } from 'react';
-import { useWorkspace } from '@/hooks';
-import { TOOLS_REGISTRY } from '@/registry/toolsRegistry';
-import {
-  Sparkles,
-  Star,
-  CheckCircle2,
-  FileEdit,
-  Clock,
-  ArrowRight,
-  ArrowUpRight,
-  Plus,
-  FolderKanban,
-  Code2,
-  Zap,
-  Braces,
-  Terminal,
-  GitBranch,
-  Compass,
-} from 'lucide-react';
-import { useToast, useTranslation } from '@/hooks';
+import React from 'react';
+import { Search } from 'lucide-react';
+import { useWorkspace, useToast, useTranslation } from '@/hooks';
+import { TOOLS_REGISTRY, getToolById } from '@/registry/toolsRegistry';
+import { FavoriteButton } from '@/components/common/FavoriteButton';
+import type { ToolDefinition, ToolKind } from '@/types/tools';
 
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+const KINDS: ToolKind[] = ['format', 'encode', 'generate', 'lookup'];
+const TOOLS = [...TOOLS_REGISTRY].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+const modKey = /mac/i.test(navigator.userAgent) ? '⌘' : 'Ctrl';
+
+/** Search, your favorites and every tool, with your own things beside them. */
 export const HomeDashboard: React.FC = () => {
-  const {
-    data,
-    setActiveView,
-    toggleTaskStatus,
-    isToolFavorite,
-    toggleFavoriteTool,
-    recordHistory,
-  } = useWorkspace();
+  const { data, setActiveView, toggleTaskStatus, isToolFavorite, recordHistory, setIsCommandPaletteOpen } = useWorkspace();
   const { showToast } = useToast();
   const { t, formatRelativeTime } = useTranslation();
 
-  const [currentHour] = useState(() => new Date().getHours());
-  const getGreeting = () => {
-    if (currentHour >= 5 && currentHour < 12) return t('dashboard.greetingMorning');
-    if (currentHour >= 12 && currentHour < 18) return t('dashboard.greetingAfternoon');
-    return t('dashboard.greetingEvening');
+  const favorites = TOOLS.filter((tool) => isToolFavorite(tool.id));
+  const others = TOOLS.filter((tool) => !isToolFavorite(tool.id));
+  const openTasks = data.tasks
+    .filter((task) => task.status !== 'done')
+    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+
+  const openTool = (tool: ToolDefinition) => {
+    recordHistory('tool', tool.id, tool.name, tool.description);
+    setActiveView('tool', { toolId: tool.id });
   };
 
-  const [today] = useState(() =>
-    new Date().toLocaleDateString(undefined, {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-    })
+  const handleOpenRecent = (item: (typeof data.history)[0]) => {
+    if (item.type === 'tool') {
+      const tool = getToolById(item.targetId);
+      if (tool) openTool(tool);
+    } else if (item.type === 'snippet') setActiveView('snippets');
+    else if (item.type === 'project') setActiveView('project-detail', { projectId: item.targetId });
+  };
+
+  const renderTool = (tool: ToolDefinition, iconSize: number) => (
+    <li key={tool.id}>
+      <tool.icon size={iconSize} className={`kind-${tool.kind}`} aria-hidden="true" />
+      <div>
+        <button className="tool-card-open" onClick={() => openTool(tool)}>
+          {tool.name}
+        </button>
+        <p>{tool.summary}</p>
+      </div>
+      <FavoriteButton id={tool.id} name={tool.name} description={tool.description} />
+    </li>
   );
 
-  const incompleteTasks = data.tasks.filter((t) => t.status !== 'done');
-  const doneCount = data.tasks.length - incompleteTasks.length;
-  const donePct = data.tasks.length ? Math.round((doneCount / data.tasks.length) * 100) : 0;
-  const activeProjects = data.projects.filter((p) => p.status === 'active').length;
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  const priorityRank = { high: 0, medium: 1, low: 2 };
-  const nextTask = [...incompleteTasks].sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority])[0];
-
-  // Your favorites first, then popular tools
-  const quickTools = [...TOOLS_REGISTRY]
-    .sort((a, b) => Number(isToolFavorite(b.id)) - Number(isToolFavorite(a.id)) || Number(b.isPopular) - Number(a.isPopular))
-    .slice(0, 8);
-
-  const stats = [
-    { label: t('dashboard.pendingTasks'), value: incompleteTasks.length, icon: CheckCircle2, tone: 'accent' as const, view: 'tasks' as const },
-    { label: t('dashboard.activeProjects'), value: activeProjects, icon: FolderKanban, tone: 'info' as const, view: 'projects' as const },
-    { label: t('dashboard.savedSnippets'), value: data.snippets.length, icon: Code2, tone: 'success' as const, view: 'snippets' as const },
-    { label: t('dashboard.favorites'), value: data.favorites.length, icon: Star, tone: 'warning' as const, view: 'favorites' as const },
-  ];
-
-  const handleOpenTool = (toolId: string) => {
-    const tool = TOOLS_REGISTRY.find((t) => t.id === toolId);
-    if (tool) {
-      recordHistory('tool', tool.id, tool.name, tool.description);
-    }
-    setActiveView('tool', { toolId });
-  };
-
-  const handleNewTask = () => {
-    setActiveView('tasks');
-    setTimeout(() => {
-      document.getElementById('quick-task-input')?.focus();
-    }, 80);
-  };
-
-  const historyIcon = { tool: Sparkles, snippet: Code2, project: FolderKanban } as const;
-
   return (
-    <div className="workspace-page">
-      <div className="bento">
-        {/* Hero */}
-        <section className="dashboard-hero bento-hero">
-          <div>
-            <p className="hero-eyebrow">
-              <span className="hero-dot" />
-              {today}
-            </p>
-            <h1 className="greeting-text">
-              {getGreeting()}{' '}
-              <span className="hero-wave" aria-hidden="true">
-                👋
-              </span>
-            </h1>
-            <p className="greeting-sub">
-              {incompleteTasks.length > 0
-                ? `${plural(incompleteTasks.length, 'task')} waiting · ${plural(activeProjects, 'active project')}`
-                : 'All caught up. Pick a tool and ship something.'}
-            </p>
-            {nextTask && (
-              <button className="hero-next" onClick={() => setActiveView('tasks')}>
-                <span className="hero-next-label">Up next</span>
-                <span className="hero-next-title">{nextTask.title}</span>
-                <ArrowRight size={14} />
-              </button>
-            )}
-          </div>
+    <div className="home">
+      <h1 className="sr-only">{t('nav.allTools')}</h1>
+      <button className="home-search" onClick={() => setIsCommandPaletteOpen(true)}>
+        <Search size={19} />
+        <span>Search tools, pages and saved items</span>
+        <kbd className="kbd-shortcut">{modKey} K</kbd>
+      </button>
 
-          <div className="hero-art" aria-hidden="true">
-            <span className="hero-chip hero-chip-1">
-              <Braces size={20} />
-            </span>
-            <span className="hero-chip hero-chip-2">
-              <Terminal size={18} />
-            </span>
-            <span className="hero-chip hero-chip-3">
-              <GitBranch size={18} />
-            </span>
-          </div>
-
-          <div className="hero-actions">
-            <button className="hero-btn hero-btn-primary" onClick={handleNewTask}>
-              <Plus size={15} />
-              <span>New task</span>
-            </button>
-            <button className="hero-btn hero-btn-ghost" onClick={() => setActiveView('scratchpad')}>
-              <FileEdit size={15} />
-              <span>Scratchpad</span>
-            </button>
-            <button
-              className="hero-btn hero-btn-ghost"
-              onClick={() => setActiveView('docs')}
-            >
-              <Compass size={15} />
-              <span>Getting started</span>
-            </button>
-          </div>
-        </section>
-
-        {/* Stats */}
-        <div className="bento-stats">
-          {stats.map(({ label, value, icon: Icon, tone, view }) => (
-            <button key={label} className={`stat-tile tone-${tone}`} onClick={() => setActiveView(view)}>
-              <span className="stat-icon">
-                <Icon size={18} />
-              </span>
-              <ArrowUpRight size={16} className="stat-arrow" />
-              <span>
-                <span className="stat-value">{value}</span>
-                <span className="stat-label">{label}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Quick launch */}
-        <section className="bento-wide">
-          <div className="section-header-compact">
-            <h2 className="section-title-compact">
-              <Zap size={16} />
-              Tools
-            </h2>
-            <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('all-tools')}>
-              <span>All {TOOLS_REGISTRY.length} tools</span>
-              <ArrowRight size={13} />
-            </button>
-          </div>
-
-          <div className="quick-tools-grid">
-            {quickTools.map((tool) => {
-              const Icon = tool.icon;
-              const isFav = isToolFavorite(tool.id);
-
-              return (
-                <div key={tool.id} className="quick-tool-wrap">
-                  <button className="quick-tool-card" onClick={() => handleOpenTool(tool.id)}>
-                    <span className="quick-tool-info">
-                      <span className="quick-tool-icon">
-                        <Icon size={18} />
-                      </span>
-                      <span className="quick-tool-text">
-                        <span className="quick-tool-name">{tool.name}</span>
-                        <span className="quick-tool-meta">{tool.category}</span>
-                      </span>
-                    </span>
+      <div className="home-columns">
+        <div className="home-main">
+          {favorites.length > 0 && (
+            <section>
+              <div className="block-header">
+                <h2 className="block-title">{t('nav.favorites')}</h2>
+                {data.favorites.length > favorites.length && (
+                  <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('favorites')}>
+                    View all
                   </button>
-
-                  <button
-                    className={`btn-icon pin-tool-btn ${isFav ? 'pinned' : ''}`}
-                    onClick={() => {
-                      toggleFavoriteTool(tool.id, tool.name, tool.description);
-                      showToast(isFav ? 'Removed from favorites' : 'Pinned to favorites', 'info', 1500);
-                    }}
-                    title={isFav ? 'Unpin tool' : 'Pin tool'}
-                    aria-label={isFav ? `Unpin ${tool.name}` : `Pin ${tool.name}`}
-                    aria-pressed={isFav}
-                  >
-                    <Star size={14} fill={isFav ? 'currentColor' : 'none'} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Tasks */}
-        <section className="dashboard-panel bento-half">
-          <div className="dashboard-panel-header">
-            <h2 className="dashboard-panel-title">
-              <span className="panel-icon tone-accent">
-                <CheckCircle2 size={16} />
-              </span>
-              Tasks
-            </h2>
-            <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('tasks')}>
-              <span>View all</span>
-              <ArrowRight size={12} />
-            </button>
-          </div>
-
-          {data.tasks.length > 0 && (
-            <div className="panel-progress">
-              <div
-                className="progress-track"
-                role="progressbar"
-                aria-valuenow={donePct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Tasks completed"
-              >
-                <span className="progress-fill" style={{ width: `${donePct}%` }} />
+                )}
               </div>
-              <span className="progress-label">
-                {doneCount}/{data.tasks.length} done
-              </span>
-            </div>
+              <ul className="tool-cards">{favorites.map((tool) => renderTool(tool, 22))}</ul>
+            </section>
           )}
 
-          <div className="dashboard-panel-body">
-            {incompleteTasks.length > 0 ? (
-              incompleteTasks.slice(0, 5).map((task) => (
-                <div key={task.id} className="dash-task-item">
+          <section>
+            <div className="block-header">
+              <h2 className="block-title">All tools</h2>
+            </div>
+            <ul className="tool-rows">{others.map((tool) => renderTool(tool, 20))}</ul>
+          </section>
+        </div>
+
+        <div className="home-side">
+          <section>
+            <div className="block-header">
+              <h2 className="block-title">{t('nav.tasks')}</h2>
+              <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('tasks')}>
+                View all
+              </button>
+            </div>
+            <div className="side-rows">
+              {openTasks.slice(0, 5).map((task) => (
+                <div key={task.id}>
                   <button
                     className="task-checkbox-circle"
                     role="checkbox"
@@ -262,91 +106,49 @@ export const HomeDashboard: React.FC = () => {
                   <span className="dash-task-title">{task.title}</span>
                   {task.priority === 'high' && <span className="priority-tag priority-high">High</span>}
                 </div>
-              ))
-            ) : (
-              <div className="panel-empty">
-                <span>{data.tasks.length === 0 ? 'No tasks yet.' : 'All caught up! No pending tasks.'}</span>
-                <button className="btn btn-secondary btn-sm" onClick={handleNewTask}>
-                  <Plus size={13} />
-                  <span>Add a task</span>
+              ))}
+            </div>
+            {openTasks.length === 0 && <p className="block-note">No open tasks.</p>}
+          </section>
+
+          <section>
+            <div className="block-header">
+              <h2 className="block-title">{t('nav.recent')}</h2>
+              {data.history.length > 0 && (
+                <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('recent')}>
+                  View all
+                </button>
+              )}
+            </div>
+            <div className="side-rows">
+              {data.history.slice(0, 5).map((item) => (
+                <button key={item.id} className="recent-item" onClick={() => handleOpenRecent(item)}>
+                  <span>{item.title}</span>
+                  <span>{formatRelativeTime(item.timestamp)}</span>
+                </button>
+              ))}
+            </div>
+            {data.history.length === 0 && <p className="block-note">Tools you open are listed here.</p>}
+          </section>
+
+          {data.scratchpad.content && (
+            <section>
+              <div className="block-header">
+                <h2 className="block-title">{t('nav.scratchpad')}</h2>
+                <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('scratchpad')}>
+                  Open
                 </button>
               </div>
-            )}
-          </div>
-        </section>
-
-        {/* Scratchpad */}
-        <section className="dashboard-panel bento-quarter">
-          <div className="dashboard-panel-header">
-            <h2 className="dashboard-panel-title">
-              <span className="panel-icon tone-info">
-                <FileEdit size={16} />
-              </span>
-              Scratchpad
-            </h2>
-            <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('scratchpad')}>
-              <span>Open</span>
-              <ArrowRight size={12} />
-            </button>
-          </div>
-
-          <div className="dashboard-panel-body">
-            <button
-              className="scratchpad-preview-box"
-              onClick={() => setActiveView('scratchpad')}
-              title="Open the full Scratchpad editor"
-            >
-              {data.scratchpad.content
-                ? data.scratchpad.content.slice(0, 320)
-                : 'Scratchpad is empty. Click to jot down quick notes, commands, or thoughts.'}
-            </button>
-          </div>
-        </section>
-
-        {/* Recent */}
-        <section className="dashboard-panel bento-quarter">
-          <div className="dashboard-panel-header">
-            <h2 className="dashboard-panel-title">
-              <span className="panel-icon tone-warning">
-                <Clock size={16} />
-              </span>
-              Recent
-            </h2>
-            <button className="btn btn-subtle btn-sm" onClick={() => setActiveView('recent')}>
-              <span>History</span>
-              <ArrowRight size={12} />
-            </button>
-          </div>
-
-          <div className="dashboard-panel-body">
-            {data.history.length > 0 ? (
-              data.history.slice(0, 5).map((item) => {
-                const Icon = historyIcon[item.type];
-                return (
-                  <button
-                    key={item.id}
-                    className="recent-mini-item"
-                    onClick={() => {
-                      if (item.type === 'tool') handleOpenTool(item.targetId);
-                      else if (item.type === 'snippet') setActiveView('snippets');
-                      else if (item.type === 'project') setActiveView('project-detail', { projectId: item.targetId });
-                    }}
-                  >
-                    <span className="recent-mini-left">
-                      <span className={`recent-icon tone-${item.type}`}>
-                        <Icon size={14} />
-                      </span>
-                      <span className="recent-mini-title">{item.title}</span>
-                    </span>
-                    <span className="recent-mini-time">{formatRelativeTime(item.timestamp)}</span>
-                  </button>
-                );
-              })
-            ) : (
-              <div className="panel-empty">No recent activity recorded yet.</div>
-            )}
-          </div>
-        </section>
+              <button
+                className="scratchpad-preview-box"
+                onClick={() => setActiveView('scratchpad')}
+                title="Open the scratchpad"
+              >
+                {data.scratchpad.content.slice(0, 320)}
+              </button>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

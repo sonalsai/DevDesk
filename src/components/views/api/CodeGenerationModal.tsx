@@ -63,7 +63,7 @@ export const CodeGenerationModal: React.FC<CodeGenerationModalProps> = ({
           {LANGUAGES.map((lang) => (
             <button
               key={lang.id}
-              className={`btn btn-sm ${selectedLang === lang.id ? 'btn-primary' : 'btn-secondary'}`}
+              className={`btn btn-sm ${selectedLang === lang.id ? 'btn-on' : 'btn-secondary'}`}
               onClick={() => setSelectedLang(lang.id)}
               style={{ whiteSpace: 'nowrap' }}
             >
@@ -74,16 +74,16 @@ export const CodeGenerationModal: React.FC<CodeGenerationModalProps> = ({
 
         {/* Header with copy */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             Method: <strong style={{ color: 'var(--text-primary)' }}>{request.method}</strong> | Auth & secrets use variables where possible.
           </span>
           <button
-            className={`btn btn-sm ${copied ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${copied ? 'btn-on' : 'btn-secondary'}`}
             onClick={handleCopy}
             title="Copy code snippet"
           >
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{copied ? 'Copied ✓' : 'Copy Code'}</span>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            <span>{copied ? 'Copied' : 'Copy Code'}</span>
           </button>
         </div>
 
@@ -95,7 +95,7 @@ export const CodeGenerationModal: React.FC<CodeGenerationModalProps> = ({
             maxHeight: '360px',
             borderRadius: 'var(--radius-md)',
             border: '1px solid var(--border-subtle)',
-            fontSize: 12,
+            fontSize: 13,
             fontFamily: 'var(--font-mono)',
             whiteSpace: 'pre-wrap',
             wordBreak: 'break-all',

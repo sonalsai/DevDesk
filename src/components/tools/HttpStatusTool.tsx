@@ -5,8 +5,7 @@ import {
   HelpCircle,
   Copy,
   ShieldAlert,
-  ArrowRight,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { HTTP_STATUS_LIST } from '../../services/api/httpStatusReference';
 import { useToast } from '@/hooks';
 import { ToolLayout } from '../common/ToolLayout';
@@ -116,23 +115,22 @@ export const HttpStatusTool: React.FC = () => {
       toolId="http-status"
       title="HTTP Status Codes"
       description="Look up what a status code means, or check the headers a URL returns."
-      icon={Globe}
       actions={
         <div className="toolbar-group">
           <button
-            className={`btn btn-sm ${activeTab === 'reference' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${activeTab === 'reference' ? 'btn-on' : 'btn-secondary'}`}
             aria-pressed={activeTab === 'reference'}
             onClick={() => setActiveTab('reference')}
           >
-            <HelpCircle size={14} />
+            <HelpCircle size={16} />
             <span>Status codes</span>
           </button>
           <button
-            className={`btn btn-sm ${activeTab === 'inspector' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${activeTab === 'inspector' ? 'btn-on' : 'btn-secondary'}`}
             aria-pressed={activeTab === 'inspector'}
             onClick={() => setActiveTab('inspector')}
           >
-            <Globe size={14} />
+            <Globe size={16} />
             <span>Check a URL</span>
           </button>
         </div>
@@ -158,6 +156,7 @@ export const HttpStatusTool: React.FC = () => {
                 type="url"
                 required
                 className="input-field"
+                aria-label="URL to check"
                 placeholder="https://example.com/api"
                 value={inspectUrl}
                 onChange={(e) => setInspectUrl(e.target.value)}
@@ -165,7 +164,6 @@ export const HttpStatusTool: React.FC = () => {
               />
             </div>
             <button type="submit" className="btn btn-primary" disabled={inspectLoading}>
-              <ArrowRight size={14} />
               <span>{inspectLoading ? 'Inspecting...' : 'Inspect Headers'}</span>
             </button>
           </form>
@@ -178,9 +176,9 @@ export const HttpStatusTool: React.FC = () => {
               gap: 8,
               padding: '8px 12px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'rgba(52, 152, 219, 0.08)',
-              border: '1px solid rgba(52, 152, 219, 0.2)',
-              fontSize: 12,
+              backgroundColor: 'var(--info-subtle)',
+              border: '1px solid var(--info-subtle)',
+              fontSize: 13,
               color: 'var(--text-secondary)',
             }}
           >
@@ -196,14 +194,14 @@ export const HttpStatusTool: React.FC = () => {
               {/* Left Column: Response Overview & CORS */}
               <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 10 }}>
-                  <span style={{ fontSize: 13, fontWeight: 700 }}>Inspection Overview</span>
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>Inspection Overview</span>
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: 600,
                       padding: '2px 8px',
-                      borderRadius: 4,
-                      backgroundColor: inspectResult.corsAllowed ? 'rgba(46, 204, 113, 0.15)' : 'rgba(231, 76, 60, 0.15)',
+                      borderRadius: 'var(--radius-sm)',
+                      backgroundColor: inspectResult.corsAllowed ? 'var(--success-subtle)' : 'var(--danger-subtle)',
                       color: inspectResult.corsAllowed ? 'var(--success)' : 'var(--danger)',
                     }}
                   >
@@ -211,7 +209,7 @@ export const HttpStatusTool: React.FC = () => {
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: 'var(--text-secondary)' }}>Response Latency:</span>
                     <strong style={{ color: 'var(--text-primary)' }}>{inspectResult.timeMs} ms</strong>
@@ -233,10 +231,9 @@ export const HttpStatusTool: React.FC = () => {
                     style={{
                       padding: 10,
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                      border: '1px solid var(--danger)',
+                      backgroundColor: 'var(--danger-subtle)',
                       color: 'var(--text-primary)',
-                      fontSize: 12,
+                      fontSize: 13,
                       lineHeight: '1.4',
                     }}
                   >
@@ -246,7 +243,7 @@ export const HttpStatusTool: React.FC = () => {
 
                 {/* CORS Headers Table */}
                 <div style={{ marginTop: 8 }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
                     CORS Response Headers
                   </span>
                   <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
@@ -258,17 +255,17 @@ export const HttpStatusTool: React.FC = () => {
                           gridTemplateColumns: '180px 1fr',
                           gap: 6,
                           padding: '4px 8px',
-                          fontSize: 11,
+                          fontSize: 13,
                           fontFamily: 'var(--font-mono)',
                           borderBottom: '1px solid var(--border-subtle)',
                         }}
                       >
-                        <span style={{ color: 'var(--accent-hover)' }}>{k}</span>
+                        <span style={{ color: 'var(--accent)' }}>{k}</span>
                         <span style={{ color: 'var(--text-primary)' }}>{v}</span>
                       </div>
                     ))}
                     {Object.keys(inspectResult.corsHeaders).length === 0 && (
-                      <div style={{ padding: 8, fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
+                      <div style={{ padding: 8, fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' }}>
                         No specific Access-Control headers were exposed in response.
                       </div>
                     )}
@@ -277,7 +274,7 @@ export const HttpStatusTool: React.FC = () => {
 
                 {/* Cache Headers Table */}
                 <div style={{ marginTop: 8 }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
                     Cache & ETag Directives
                   </span>
                   <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
@@ -289,7 +286,7 @@ export const HttpStatusTool: React.FC = () => {
                           gridTemplateColumns: '180px 1fr',
                           gap: 6,
                           padding: '4px 8px',
-                          fontSize: 11,
+                          fontSize: 13,
                           fontFamily: 'var(--font-mono)',
                           borderBottom: '1px solid var(--border-subtle)',
                         }}
@@ -299,7 +296,7 @@ export const HttpStatusTool: React.FC = () => {
                       </div>
                     ))}
                     {Object.keys(inspectResult.cacheHeaders).length === 0 && (
-                      <div style={{ padding: 8, fontSize: 11, color: 'var(--text-muted)', textAlign: 'center' }}>
+                      <div style={{ padding: 8, fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' }}>
                         No cache directives found.
                       </div>
                     )}
@@ -310,7 +307,7 @@ export const HttpStatusTool: React.FC = () => {
               {/* Right Column: All Browser-Exposed Response Headers */}
               <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 10 }}>
-                  <span style={{ fontSize: 13, fontWeight: 700 }}>All Exposed Response Headers</span>
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>All Exposed Response Headers</span>
                   <button
                     className="btn btn-sm btn-ghost"
                     onClick={() => {
@@ -318,7 +315,7 @@ export const HttpStatusTool: React.FC = () => {
                       showToast('Headers copied as JSON', 'info', 1200);
                     }}
                   >
-                    <Copy size={12} /> Copy
+                    <Copy size={16} /> Copy
                   </button>
                 </div>
 
@@ -331,7 +328,7 @@ export const HttpStatusTool: React.FC = () => {
                         gridTemplateColumns: '180px 1fr',
                         gap: 8,
                         padding: '6px 10px',
-                        fontSize: 11,
+                        fontSize: 13,
                         fontFamily: 'var(--font-mono)',
                         borderBottom: '1px solid var(--border-subtle)',
                         background: idx % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-sunken)',
@@ -342,7 +339,7 @@ export const HttpStatusTool: React.FC = () => {
                     </div>
                   ))}
                   {Object.keys(inspectResult.headers).length === 0 && (
-                    <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
+                    <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
                       No headers exposed by server.
                     </div>
                   )}
@@ -362,13 +359,14 @@ export const HttpStatusTool: React.FC = () => {
             <div style={{ position: 'relative' }}>
               <input
                 type="text"
+                aria-label="Search code or meaning"
                 placeholder="Search code or meaning..."
                 className="input-field"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                style={{ height: 28, fontSize: 12, paddingLeft: 26 }}
+                style={{ height: 28, fontSize: 13, paddingLeft: 26 }}
               />
-              <Search size={12} style={{ position: 'absolute', left: 8, top: 8, color: 'var(--text-muted)' }} />
+              <Search size={16} style={{ position: 'absolute', left: 8, top: 8, color: 'var(--text-muted)' }} />
             </div>
 
             {/* Category Buttons */}
@@ -376,9 +374,9 @@ export const HttpStatusTool: React.FC = () => {
               {['all', '1xx', '2xx', '3xx', '4xx', '5xx'].map((cat) => (
                 <button
                   key={cat}
-                  className={`btn btn-sm ${selectedCategory === cat ? 'btn-primary' : 'btn-secondary'}`}
+                  className={`btn btn-sm ${selectedCategory === cat ? 'btn-on' : 'btn-secondary'}`}
                   onClick={() => setSelectedCategory(cat)}
-                  style={{ fontSize: 11, padding: '2px 8px' }}
+                  style={{ fontSize: 13, padding: '2px 8px' }}
                 >
                   {cat.toUpperCase()}
                 </button>
@@ -391,7 +389,9 @@ export const HttpStatusTool: React.FC = () => {
                 const isSelected = selectedStatus?.code === s.code;
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    className="row-button"
                     key={s.code}
                     onClick={() => setSelectedStatus(s)}
                     style={{
@@ -408,8 +408,8 @@ export const HttpStatusTool: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span
                         style={{
-                          fontSize: 11,
-                          fontWeight: 700,
+                          fontSize: 13,
+                          fontWeight: 600,
                           fontFamily: 'var(--font-mono)',
                           color:
                             s.category === '2xx'
@@ -423,11 +423,11 @@ export const HttpStatusTool: React.FC = () => {
                       >
                         {s.code}
                       </span>
-                      <span style={{ fontSize: 12, fontWeight: 500 }}>{s.name}</span>
+                      <span style={{ fontSize: 13, fontWeight: 500 }}>{s.name}</span>
                     </div>
 
-                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{s.category}</span>
-                  </div>
+                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{s.category}</span>
+                  </button>
                 );
               })}
             </div>
@@ -442,7 +442,7 @@ export const HttpStatusTool: React.FC = () => {
                     <span
                       style={{
                         fontSize: 20,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         fontFamily: 'var(--font-mono)',
                         color:
                           selectedStatus.category === '2xx'
@@ -454,14 +454,14 @@ export const HttpStatusTool: React.FC = () => {
                     >
                       {selectedStatus.code}
                     </span>
-                    <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{selectedStatus.name}</h2>
+                    <h2 style={{ fontSize: 18, fontWeight: 600, margin: 0 }}>{selectedStatus.name}</h2>
                   </div>
 
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 13,
                       padding: '2px 8px',
-                      borderRadius: 12,
+                      borderRadius: 'var(--radius-sm)',
                       backgroundColor: 'var(--bg-sunken)',
                       color: 'var(--text-secondary)',
                       border: '1px solid var(--border-subtle)',
@@ -490,14 +490,14 @@ export const HttpStatusTool: React.FC = () => {
                     style={{
                       padding: 12,
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'rgba(52, 152, 219, 0.08)',
-                      border: '1px solid rgba(52, 152, 219, 0.2)',
+                      backgroundColor: 'var(--info-subtle)',
+                      border: '1px solid var(--info-subtle)',
                     }}
                   >
                     <h4 style={{ fontSize: 13, fontWeight: 600, color: 'var(--info)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
                       What to check
                     </h4>
-                    <p style={{ fontSize: 12, lineHeight: '1.5', margin: 0, color: 'var(--text-primary)' }}>
+                    <p style={{ fontSize: 13, lineHeight: '1.5', margin: 0, color: 'var(--text-primary)' }}>
                       {selectedStatus.troubleshooting}
                     </p>
                   </div>

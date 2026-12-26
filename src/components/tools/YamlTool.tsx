@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { CodeEditor } from '../common/CodeEditor';
-import { AlertTriangle, CheckCircle, Eye, EyeOff, FileCode } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Eye, EyeOff } from 'lucide-react';
 import {
   validateYaml,
   formatYaml,
@@ -101,14 +101,13 @@ export const YamlTool: React.FC = () => {
       toolId="yaml-toolkit"
       title="YAML ↔ JSON"
       description="Check YAML, tidy it, or convert between YAML and JSON."
-      icon={FileCode}
       actions={
         <>
           <div className="toolbar-group" role="group" aria-label="Output">
             {(['json', 'yaml', 'tree'] as const).map((kind) => (
               <button
                 key={kind}
-                className={`btn btn-sm ${output === kind ? 'btn-primary' : 'btn-secondary'}`}
+                className={`btn btn-sm ${output === kind ? 'btn-on' : 'btn-secondary'}`}
                 aria-pressed={output === kind}
                 onClick={() => setOutput(kind)}
               >
@@ -120,7 +119,7 @@ export const YamlTool: React.FC = () => {
             aria-label="Load an example"
             value=""
             onChange={(e) => setInput(EXAMPLES[e.target.value])}
-            style={{ fontSize: 12, padding: '4px 8px' }}
+            style={{ fontSize: 13, padding: '4px 8px' }}
           >
             <option value="" disabled>
               Load an example...
@@ -140,12 +139,12 @@ export const YamlTool: React.FC = () => {
           gap: 8,
           padding: '7px 12px',
           borderRadius: 'var(--radius-md)',
-          fontSize: 12.5,
+          fontSize: 13,
           color: parsed.isValid ? 'var(--success)' : 'var(--danger)',
           backgroundColor: parsed.isValid ? 'var(--success-subtle)' : 'var(--danger-subtle)',
         }}
       >
-        {parsed.isValid ? <CheckCircle size={14} /> : <AlertTriangle size={14} style={{ flexShrink: 0 }} />}
+        {parsed.isValid ? <CheckCircle size={16} /> : <AlertTriangle size={16} style={{ flexShrink: 0 }} />}
         <span>
           {parsed.isValid
             ? 'No errors found'
@@ -166,7 +165,7 @@ export const YamlTool: React.FC = () => {
             <div className="tool-panel-header">
               <span>Tree</span>
               <button className="btn btn-subtle btn-sm" onClick={() => setShowSecrets(!showSecrets)}>
-                {showSecrets ? <EyeOff size={13} /> : <Eye size={13} />}
+                {showSecrets ? <EyeOff size={16} /> : <Eye size={16} />}
                 <span>{showSecrets ? 'Hide secrets' : 'Show secrets'}</span>
               </button>
             </div>

@@ -1,15 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useWorkspace, useConfirm } from '@/hooks';
 import type { Task, TaskPriority, TaskStatus } from '@/types';
-import {
-  CheckSquare,
-  Plus,
-  Check,
-  Calendar,
-  Trash2,
-  FolderKanban,
-  Edit2,
-} from 'lucide-react';
+import { Plus, Check, Calendar, Trash2, FolderKanban, Edit2 } from 'lucide-react';
 import { useToast } from '@/hooks';
 import { Modal } from '@/components/common/Modal';
 
@@ -110,23 +102,16 @@ export const TasksView: React.FC = () => {
     <div className="tasks-container">
       {/* Header */}
       <div className="page-header-row">
-        <div className="page-heading">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckSquare size={20} style={{ color: 'var(--accent)' }} />
-            <h1 className="page-title">Tasks</h1>
-          </div>
-          <p className="page-subtitle">
-            Focused developer task tracker. Quick add with Enter or keyboard shortcut <strong>N</strong>.
-          </p>
-        </div>
+        <h1 className="page-title">Tasks</h1>
 
         <div className="page-actions">
           <input
             type="text"
+            aria-label="Search tasks or tags"
             placeholder="Search tasks or tags..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: 200, fontSize: 12.5 }}
+            style={{ width: 200, fontSize: 13 }}
           />
         </div>
       </div>
@@ -167,6 +152,7 @@ export const TasksView: React.FC = () => {
       <form onSubmit={handleQuickAdd} className="quick-add-task-bar">
         <Plus size={16} style={{ color: 'var(--accent)', flexShrink: 0 }} />
         <input
+          aria-label="New task"
           id="quick-task-input"
           type="text"
           className="quick-add-input"
@@ -177,9 +163,10 @@ export const TasksView: React.FC = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <select
+            aria-label="Priority"
             value={quickPriority}
             onChange={(e) => setQuickPriority(e.target.value as TaskPriority)}
-            style={{ padding: '2px 6px', fontSize: 11.5 }}
+            style={{ padding: '2px 6px', fontSize: 13 }}
           >
             <option value="low">Low Priority</option>
             <option value="medium">Medium Priority</option>
@@ -190,15 +177,16 @@ export const TasksView: React.FC = () => {
             type="date"
             value={quickDueDate}
             onChange={(e) => setQuickDueDate(e.target.value)}
-            style={{ padding: '2px 6px', fontSize: 11.5 }}
+            style={{ padding: '2px 6px', fontSize: 13 }}
             title="Due date"
           />
 
           {data.projects.length > 0 && (
             <select
+              aria-label="Project"
               value={quickProjectId}
               onChange={(e) => setQuickProjectId(e.target.value)}
-              style={{ padding: '2px 6px', fontSize: 11.5, maxWidth: 120 }}
+              style={{ padding: '2px 6px', fontSize: 13, maxWidth: 120 }}
             >
               <option value="">No Project</option>
               {data.projects.map((p) => (
@@ -234,7 +222,7 @@ export const TasksView: React.FC = () => {
                     aria-checked={isDone}
                     aria-label={`${isDone ? 'Mark as todo' : 'Mark as done'}: ${task.title}`}
                   >
-                    {isDone && <Check size={12} strokeWidth={3} />}
+                    {isDone && <Check size={16} strokeWidth={3} />}
                   </button>
 
                   <div className="task-info-group">
@@ -254,7 +242,7 @@ export const TasksView: React.FC = () => {
                             fontWeight: isOverdue ? 600 : 400,
                           }}
                         >
-                          <Calendar size={11} />
+                          <Calendar size={16} />
                           {task.dueDate === todayStr ? 'Today' : task.dueDate}
                           {isOverdue && ' (Overdue)'}
                         </span>
@@ -268,7 +256,7 @@ export const TasksView: React.FC = () => {
                       )}
 
                       {task.tags.map((tg) => (
-                        <span key={tg} style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                        <span key={tg} style={{ color: 'var(--text-muted)', fontSize: 13 }}>
                           #{tg}
                         </span>
                       ))}
@@ -282,14 +270,14 @@ export const TasksView: React.FC = () => {
                     onClick={() => setEditingTask(task)}
                     title="Edit task"
                   >
-                    <Edit2 size={13} />
+                    <Edit2 size={16} />
                   </button>
                   <button
                     className="btn btn-subtle btn-sm btn-icon"
                     onClick={() => confirm(`Delete task "${task.title}"?`) && deleteTask(task.id)}
                     title="Delete task"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={16} />
                   </button>
                 </div>
               </div>
@@ -330,10 +318,11 @@ export const TasksView: React.FC = () => {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Task Title:
               </label>
               <input
+                aria-label="Task title"
                 type="text"
                 value={editingTask.title}
                 onChange={(e) => setEditingTask({ ...editingTask, title: e.target.value })}
@@ -342,10 +331,11 @@ export const TasksView: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Description (optional):
               </label>
               <textarea
+                aria-label="Description"
                 value={editingTask.description || ''}
                 onChange={(e) => setEditingTask({ ...editingTask, description: e.target.value })}
                 style={{ width: '100%', minHeight: '60px' }}
@@ -354,10 +344,11 @@ export const TasksView: React.FC = () => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Status:
                 </label>
                 <select
+                  aria-label="Status"
                   value={editingTask.status}
                   onChange={(e) => setEditingTask({ ...editingTask, status: e.target.value as TaskStatus })}
                   style={{ width: '100%' }}
@@ -369,10 +360,11 @@ export const TasksView: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Priority:
                 </label>
                 <select
+                  aria-label="Priority"
                   value={editingTask.priority}
                   onChange={(e) => setEditingTask({ ...editingTask, priority: e.target.value as TaskPriority })}
                   style={{ width: '100%' }}
@@ -386,10 +378,11 @@ export const TasksView: React.FC = () => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Due Date:
                 </label>
                 <input
+                  aria-label="Due date"
                   type="date"
                   value={editingTask.dueDate || ''}
                   onChange={(e) => setEditingTask({ ...editingTask, dueDate: e.target.value })}
@@ -398,10 +391,11 @@ export const TasksView: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Project:
                 </label>
                 <select
+                  aria-label="Project"
                   value={editingTask.projectId || ''}
                   onChange={(e) => setEditingTask({ ...editingTask, projectId: e.target.value || undefined })}
                   style={{ width: '100%' }}

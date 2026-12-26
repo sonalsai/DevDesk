@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { FileText, Copy, Check, Maximize2, Minimize2, Trash2 } from 'lucide-react';
+import { Copy, Check, Maximize2, Minimize2, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks';
 import { renderMarkdown } from '../../services/markdown';
 
@@ -51,22 +51,21 @@ export const MarkdownPreviewTool: React.FC = () => {
       toolId="markdown-preview"
       title="Markdown Preview"
       description="Write Markdown and see it rendered as you type."
-      icon={FileText}
       actions={
         <div className="toolbar-group">
           <button className="btn btn-secondary btn-sm" onClick={handleCopy}>
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{copied ? 'Copied ✓' : 'Copy Markdown'}</span>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            <span>{copied ? 'Copied' : 'Copy Markdown'}</span>
           </button>
           <button className="btn btn-subtle btn-sm" onClick={() => setMarkdown('')}>
-            <Trash2 size={13} />
+            <Trash2 size={16} />
             <span>Clear</span>
           </button>
           <button
-            className={`btn btn-sm ${isFullscreen ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${isFullscreen ? 'btn-on' : 'btn-secondary'}`}
             onClick={() => setIsFullscreen(!isFullscreen)}
           >
-            {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
           </button>
         </div>
@@ -91,7 +90,7 @@ export const MarkdownPreviewTool: React.FC = () => {
         <div className="tool-panel">
           <div className="tool-panel-header">
             <span>Markdown Source</span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               {markdown.length} chars
             </span>
           </div>
@@ -99,6 +98,7 @@ export const MarkdownPreviewTool: React.FC = () => {
             className="tool-editor-area"
             value={markdown}
             onChange={(e) => setMarkdown(e.target.value)}
+            aria-label="Write Markdown here"
             placeholder="Write Markdown here..."
             spellCheck={false}
           />
@@ -110,10 +110,11 @@ export const MarkdownPreviewTool: React.FC = () => {
             <span>Rendered Preview</span>
             {isFullscreen && (
               <button
+                aria-label="Leave full screen"
                 className="btn btn-subtle btn-sm"
                 onClick={() => setIsFullscreen(false)}
               >
-                <Minimize2 size={13} />
+                <Minimize2 size={16} />
               </button>
             )}
           </div>

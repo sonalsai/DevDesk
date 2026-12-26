@@ -13,8 +13,6 @@ import {
   Code,
   FileText,
   AlertTriangle,
-  Compass,
-  Sliders,
   ChevronDown,
   ChevronRight,
   Database,
@@ -277,31 +275,16 @@ export const GraphqlView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '12px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
           gap: 12,
           flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 34,
-              height: 34,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(230, 0, 158, 0.15)',
-              color: '#e6009e',
-            }}
-          >
-            <Layers size={18} />
-          </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input
+                aria-label="Request name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -311,7 +294,6 @@ export const GraphqlView: React.FC = () => {
                   color: 'var(--text-primary)',
                   backgroundColor: 'transparent',
                   border: 'none',
-                  outline: 'none',
                   borderBottom: '1px dashed transparent',
                   padding: '1px 2px',
                 }}
@@ -319,25 +301,22 @@ export const GraphqlView: React.FC = () => {
                 onBlur={(e) => (e.target.style.borderBottom = '1px dashed transparent')}
               />
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Interactive GraphQL document runner, schema introspection & field query builder
-            </div>
           </div>
         </div>
 
         {/* Saved queries selector */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <select
+            aria-label="Saved request"
             value={selectedId}
             onChange={(e) => handleSelectQuery(e.target.value)}
             style={{
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
               backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
+              border: '1px solid var(--border-input)',
               color: 'var(--text-primary)',
-              fontSize: 12,
-              outline: 'none',
+              fontSize: 13,
             }}
           >
             {graphqlQueries.map((q) => (
@@ -348,54 +327,23 @@ export const GraphqlView: React.FC = () => {
           </select>
           <button
             onClick={handleCreateNew}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
+            className="btn btn-secondary"
           >
-            <Plus size={14} /> New
+            <Plus size={16} /> New
           </button>
           <button
             onClick={handleSave}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
+            className="btn btn-secondary"
           >
-            <FolderPlus size={14} /> Save
+            <FolderPlus size={16} /> Save
           </button>
           {graphqlQueries.length > 1 && (
             <button
+              aria-label="Delete this request"
               onClick={(e) => handleDelete(selectedId, e)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '6px 8px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                border: '1px solid var(--danger)',
-                color: 'var(--danger)',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              className="btn btn-danger"
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
             </button>
           )}
         </div>
@@ -407,9 +355,7 @@ export const GraphqlView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          padding: '10px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
         }}
       >
         <div
@@ -418,17 +364,17 @@ export const GraphqlView: React.FC = () => {
             alignItems: 'center',
             flex: 1,
             backgroundColor: 'var(--bg-input)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '2px 10px',
+            border: '1px solid var(--border-input)',
+            borderRadius: 'var(--radius-md)',
+            padding: '2px 12px',
           }}
         >
           <span
             style={{
-              fontSize: 12,
-              fontWeight: 700,
+              fontSize: 13,
+              fontWeight: 600,
               fontFamily: 'var(--font-mono)',
-              color: '#e6009e',
+              color: 'var(--info)',
               marginRight: 8,
             }}
           >
@@ -438,12 +384,12 @@ export const GraphqlView: React.FC = () => {
             type="text"
             value={endpoint}
             onChange={(e) => setEndpoint(e.target.value)}
+            aria-label="GraphQL URL"
             placeholder="https://your-api.com/graphql or {{graphql_url}}"
             style={{
               flex: 1,
               backgroundColor: 'transparent',
               border: 'none',
-              outline: 'none',
               fontFamily: 'var(--font-mono)',
               fontSize: 13,
               color: 'var(--text-primary)',
@@ -458,49 +404,25 @@ export const GraphqlView: React.FC = () => {
         <button
           onClick={handleFetchIntrospection}
           disabled={isIntrospecting}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '8px 12px',
-            backgroundColor: 'var(--bg-input)',
-            color: 'var(--text-primary)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: 12,
-            cursor: isIntrospecting ? 'not-allowed' : 'pointer',
-          }}
+          className="btn btn-secondary"
           title="Introspect GraphQL Schema"
         >
-          {isIntrospecting ? <RefreshCw size={13} className="animate-spin" /> : <Database size={13} />}
+          {isIntrospecting ? <RefreshCw size={16} className="animate-spin" /> : <Database size={16} />}
           Schema
         </button>
 
         <button
           onClick={handleExecute}
           disabled={isLoading}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '8px 16px',
-            backgroundColor: '#e6009e',
-            color: '#ffffff',
-            border: 'none',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: isLoading ? 'not-allowed' : 'pointer',
-            opacity: isLoading ? 0.7 : 1,
-          }}
+          className="btn btn-primary"
         >
           {isLoading ? (
             <>
-              <RefreshCw size={14} className="animate-spin" /> Executing...
+              <RefreshCw size={16} className="animate-spin" /> Executing...
             </>
           ) : (
             <>
-              <Play size={14} /> Execute
+              <Play size={16} /> Execute
             </>
           )}
         </button>
@@ -514,7 +436,7 @@ export const GraphqlView: React.FC = () => {
           flex: 1,
           overflow: 'hidden',
         }}
-        className="split-panels"
+        className="split-panels framed"
       >
         {/* Left Side: Query Editor & Sub-panels */}
         <div
@@ -535,17 +457,19 @@ export const GraphqlView: React.FC = () => {
                 padding: '6px 12px',
                 borderBottom: '1px solid var(--border-subtle)',
                 backgroundColor: 'var(--bg-surface)',
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 600,
               }}
             >
               <span>GraphQL Document</span>
-              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>Ctrl+Enter to Run</span>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Ctrl+Enter to Run</span>
             </div>
             <textarea
+             
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
+              aria-label="query MyQuery { ... }"
               placeholder="query MyQuery { ... }"
               style={{
                 flex: 1,
@@ -557,7 +481,6 @@ export const GraphqlView: React.FC = () => {
                 fontFamily: 'var(--font-mono)',
                 fontSize: 13,
                 lineHeight: 1.5,
-                outline: 'none',
                 resize: 'none',
               }}
             />
@@ -579,86 +502,41 @@ export const GraphqlView: React.FC = () => {
                 alignItems: 'center',
                 borderBottom: '1px solid var(--border-subtle)',
                 backgroundColor: 'var(--bg-surface)',
-                padding: '0 8px',
+                padding: '0 16px',
+                gap: 20,
+                overflowX: 'auto',
               }}
             >
               <button
                 onClick={() => setBottomTab('variables')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '8px 12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  backgroundColor: 'transparent',
-                  color: bottomTab === 'variables' ? 'var(--accent)' : 'var(--text-secondary)',
-                  borderBottom: bottomTab === 'variables' ? '2px solid var(--accent)' : '2px solid transparent',
-                }}
+                className={`tab-btn ${bottomTab === 'variables' ? 'active' : ''}`}
               >
-                <Sliders size={13} /> Variables
+                Variables
               </button>
               <button
                 onClick={() => setBottomTab('headers')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '8px 12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  backgroundColor: 'transparent',
-                  color: bottomTab === 'headers' ? 'var(--accent)' : 'var(--text-secondary)',
-                  borderBottom: bottomTab === 'headers' ? '2px solid var(--accent)' : '2px solid transparent',
-                }}
+                className={`tab-btn ${bottomTab === 'headers' ? 'active' : ''}`}
               >
-                <FileText size={13} /> Headers
+                Headers
               </button>
               <button
                 onClick={() => setBottomTab('schema')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '8px 12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  backgroundColor: 'transparent',
-                  color: bottomTab === 'schema' ? 'var(--accent)' : 'var(--text-secondary)',
-                  borderBottom: bottomTab === 'schema' ? '2px solid var(--accent)' : '2px solid transparent',
-                }}
+                className={`tab-btn ${bottomTab === 'schema' ? 'active' : ''}`}
               >
-                <Database size={13} /> Schema Explorer
+                Schema
               </button>
               <button
                 onClick={() => setBottomTab('builder')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '8px 12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  backgroundColor: 'transparent',
-                  color: bottomTab === 'builder' ? 'var(--accent)' : 'var(--text-secondary)',
-                  borderBottom: bottomTab === 'builder' ? '2px solid var(--accent)' : '2px solid transparent',
-                }}
+                className={`tab-btn ${bottomTab === 'builder' ? 'active' : ''}`}
               >
-                <Compass size={13} /> Query Builder
+                Builder
               </button>
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', padding: 8 }}>
               {(bottomTab === 'variables' || bottomTab === 'headers') && (
                 <textarea
+                 
                   aria-label={bottomTab === 'headers' ? 'Request headers' : 'Query variables'}
                   value={bottomTab === 'headers' ? headersText : variables}
                   onChange={(e) => (bottomTab === 'headers' ? setHeadersText : setVariables)(e.target.value)}
@@ -670,12 +548,11 @@ export const GraphqlView: React.FC = () => {
                     height: '100%',
                     backgroundColor: 'var(--bg-input)',
                     color: 'var(--text-primary)',
-                    border: '1px solid var(--border-subtle)',
+                    border: '1px solid var(--border-input)',
                     borderRadius: 'var(--radius-sm)',
-                    padding: 8,
+                    padding: 12,
                     fontFamily: 'var(--font-mono)',
-                    fontSize: 12,
-                    outline: 'none',
+                    fontSize: 13,
                     resize: 'none',
                   }}
                 />
@@ -692,22 +569,14 @@ export const GraphqlView: React.FC = () => {
                         justifyContent: 'center',
                         height: '100%',
                         color: 'var(--text-muted)',
-                        fontSize: 12,
+                        fontSize: 13,
                         gap: 8,
                       }}
                     >
                       <span>No schema loaded yet.</span>
                       <button
                         onClick={handleFetchIntrospection}
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'var(--accent-solid)',
-                          color: '#fff',
-                          border: 'none',
-                          fontSize: 11,
-                          cursor: 'pointer',
-                        }}
+                        className="btn btn-primary btn-sm"
                       >
                         Introspect Endpoint
                       </button>
@@ -725,9 +594,10 @@ export const GraphqlView: React.FC = () => {
                           border: '1px solid var(--border-subtle)',
                         }}
                       >
-                        <Search size={12} style={{ color: 'var(--text-muted)' }} />
+                        <Search size={16} style={{ color: 'var(--text-muted)' }} />
                         <input
                           type="text"
+                          aria-label="Search schema types or fields"
                           placeholder="Search schema types or fields..."
                           value={schemaSearch}
                           onChange={(e) => setSchemaSearch(e.target.value)}
@@ -735,8 +605,7 @@ export const GraphqlView: React.FC = () => {
                             flex: 1,
                             backgroundColor: 'transparent',
                             border: 'none',
-                            outline: 'none',
-                            fontSize: 11,
+                            fontSize: 13,
                             color: 'var(--text-primary)',
                           }}
                         />
@@ -753,10 +622,12 @@ export const GraphqlView: React.FC = () => {
                                 borderRadius: 'var(--radius-sm)',
                                 backgroundColor: 'var(--bg-input)',
                                 overflow: 'hidden',
-                                fontSize: 11,
+                                fontSize: 13,
                               }}
                             >
-                              <div
+                              <button
+                                type="button"
+                                className="row-button"
                                 onClick={() => toggleTypeExpand(t.name)}
                                 style={{
                                   display: 'flex',
@@ -764,18 +635,18 @@ export const GraphqlView: React.FC = () => {
                                   justifyContent: 'space-between',
                                   padding: '4px 8px',
                                   cursor: 'pointer',
-                                  backgroundColor: isExpanded ? 'rgba(0,0,0,0.1)' : 'transparent',
+                                  backgroundColor: isExpanded ? 'var(--bg-sunken)' : 'transparent',
                                 }}
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                  {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                                  {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                                   <strong style={{ color: 'var(--accent)' }}>{t.name}</strong>
-                                  <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>({t.kind})</span>
+                                  <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>({t.kind})</span>
                                 </div>
-                                <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+                                <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>
                                   {t.fields?.length || 0} fields
                                 </span>
-                              </div>
+                              </button>
 
                               {isExpanded && t.fields && (
                                 <div style={{ padding: '4px 8px 6px 22px', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -787,11 +658,11 @@ export const GraphqlView: React.FC = () => {
                                         alignItems: 'center',
                                         justifyContent: 'space-between',
                                         fontFamily: 'var(--font-mono)',
-                                        fontSize: 11,
+                                        fontSize: 13,
                                       }}
                                     >
                                       <span>{f.name}</span>
-                                      <span style={{ color: '#e6009e' }}>{f.type}</span>
+                                      <span style={{ color: 'var(--info)' }}>{f.type}</span>
                                     </div>
                                   ))}
                                 </div>
@@ -815,14 +686,14 @@ export const GraphqlView: React.FC = () => {
                         justifyContent: 'center',
                         height: '100%',
                         color: 'var(--text-muted)',
-                        fontSize: 12,
+                        fontSize: 13,
                       }}
                     >
                       Introspect endpoint first to enable the interactive Query Builder.
                     </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                         Click a root field below to auto-generate a valid query in the editor:
                       </span>
                       {(() => {
@@ -830,7 +701,7 @@ export const GraphqlView: React.FC = () => {
                           (t) => t.name === (introspectionData.queryType || 'Query')
                         );
                         if (!rootQueryType || !rootQueryType.fields) {
-                          return <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Root Query type not found</span>;
+                          return <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Root Query type not found</span>;
                         }
                         return (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
@@ -838,21 +709,10 @@ export const GraphqlView: React.FC = () => {
                               <button
                                 key={field.name}
                                 onClick={() => handleSelectFieldInBuilder(field.name, rootQueryType.name)}
-                                style={{
-                                  padding: '4px 8px',
-                                  borderRadius: 'var(--radius-sm)',
-                                  backgroundColor: 'var(--bg-input)',
-                                  border: '1px solid var(--accent)',
-                                  color: 'var(--text-primary)',
-                                  fontSize: 11,
-                                  cursor: 'pointer',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                }}
+                                className="btn btn-subtle btn-sm"
                               >
                                 <strong>{field.name}</strong>
-                                <span style={{ color: '#e6009e', fontSize: 10 }}>: {field.type}</span>
+                                <span style={{ color: 'var(--info)', fontSize: 13 }}>: {field.type}</span>
                               </button>
                             ))}
                           </div>
@@ -887,19 +747,19 @@ export const GraphqlView: React.FC = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12, fontWeight: 600 }}>Response</span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>Response</span>
               {responseResult && (
                 <>
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: 600,
                       padding: '1px 6px',
-                      borderRadius: 3,
+                      borderRadius: 'var(--radius-sm)',
                       backgroundColor:
                         responseResult.status >= 200 && responseResult.status < 300
-                          ? 'rgba(46, 204, 113, 0.15)'
-                          : 'rgba(231, 76, 60, 0.15)',
+                          ? 'var(--success-subtle)'
+                          : 'var(--danger-subtle)',
                       color:
                         responseResult.status >= 200 && responseResult.status < 300
                           ? 'var(--success)'
@@ -908,10 +768,10 @@ export const GraphqlView: React.FC = () => {
                   >
                     {responseResult.status} {responseResult.statusText}
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                     {responseResult.timeMs} ms
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                     {responseResult.sizeBytes} B
                   </span>
                 </>
@@ -922,56 +782,24 @@ export const GraphqlView: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button
                   onClick={() => setViewMode(viewMode === 'pretty' ? 'raw' : 'pretty')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: 11,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-subtle btn-sm"
                 >
-                  {viewMode === 'pretty' ? <FileText size={12} /> : <Code size={12} />}
+                  {viewMode === 'pretty' ? <FileText size={16} /> : <Code size={16} />}
                   {viewMode === 'pretty' ? 'Raw View' : 'Pretty View'}
                 </button>
                 <button
                   onClick={handleCopyResponse}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: 11,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-subtle btn-sm"
                 >
-                  {hasCopied ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
+                  {hasCopied ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
                   {hasCopied ? 'Copied' : 'Copy'}
                 </button>
                 <button
                   onClick={handleDownloadResponse}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '3px 6px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: 11,
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-subtle btn-sm"
                   title="Download JSON Response"
                 >
-                  <Download size={12} />
+                  <Download size={16} />
                 </button>
               </div>
             )}
@@ -986,12 +814,11 @@ export const GraphqlView: React.FC = () => {
                     style={{
                       padding: 10,
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                      border: '1px solid var(--danger)',
+                      backgroundColor: 'var(--danger-subtle)',
                       display: 'flex',
                       alignItems: 'flex-start',
                       gap: 8,
-                      fontSize: 12,
+                      fontSize: 13,
                     }}
                   >
                     <AlertTriangle size={16} color="var(--danger)" style={{ flexShrink: 0, marginTop: 2 }} />
@@ -1009,6 +836,7 @@ export const GraphqlView: React.FC = () => {
                 )}
 
                 <pre
+                 
                   style={{
                     flex: 1,
                     margin: 0,
@@ -1017,7 +845,7 @@ export const GraphqlView: React.FC = () => {
                     backgroundColor: 'var(--bg-surface)',
                     border: '1px solid var(--border-subtle)',
                     fontFamily: 'var(--font-mono)',
-                    fontSize: 12,
+                    fontSize: 13,
                     color: 'var(--text-primary)',
                     overflowX: 'auto',
                     whiteSpace: 'pre-wrap',
@@ -1042,7 +870,7 @@ export const GraphqlView: React.FC = () => {
               >
                 <Layers size={32} style={{ opacity: 0.4 }} />
                 <span>No response yet</span>
-                <span style={{ fontSize: 11 }}>Click "Execute" or press Ctrl+Enter to dispatch the GraphQL query</span>
+                <span style={{ fontSize: 13 }}>Press Execute, or Ctrl+Enter in the query</span>
               </div>
             )}
           </div>

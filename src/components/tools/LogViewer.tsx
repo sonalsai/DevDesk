@@ -1,16 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import {
-  FileText,
-  Search,
-  RotateCcw,
-  Copy,
-  Download,
-  Upload,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Braces,
-} from 'lucide-react';
+import { Search, RotateCcw, Copy, Download, Upload, Check, ChevronDown, ChevronRight, Braces } from 'lucide-react';
 import { useWorkspace, useToast, useConfirm } from '@/hooks';
 import { ToolLayout } from '../common/ToolLayout';
 import type { LogLevel } from '../../types/logs';
@@ -143,29 +132,29 @@ export const LogViewer: React.FC = () => {
       toolId="log-viewer"
       title="Log Viewer"
       description="Open a log file, then search and filter it. The last 1,000 lines are kept."
-      icon={FileText}
     >
     <div className="log-viewer">
       {/* Header */}
       <div className="log-viewer-header">
-        <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
           Showing {filtered.length} of {logEntries.length} lines
         </span>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <button
-            className={`logs-action-btn ${isFollowing ? 'primary' : ''}`}
+            className={`btn btn-sm ${isFollowing ? 'btn-on' : 'btn-secondary'}`}
+            aria-pressed={isFollowing}
             onClick={() => setIsFollowing(!isFollowing)}
           >
             Follow: {isFollowing ? 'ON' : 'OFF'}
           </button>
 
           <button
-            className="logs-action-btn"
+            className="btn btn-sm btn-subtle"
             onClick={() => fileInputRef.current?.click()}
             title="Import log file"
           >
-            <Upload size={12} />
+            <Upload size={16} />
             Import
           </button>
           <input
@@ -176,33 +165,33 @@ export const LogViewer: React.FC = () => {
             onChange={handleImportFile}
           />
 
-          <button className="logs-action-btn" onClick={handleCopyLogs}>
-            {copied ? <Check size={12} /> : <Copy size={12} />}
+          <button className="btn btn-sm btn-subtle" onClick={handleCopyLogs}>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
             Copy
           </button>
 
-          <button className="logs-action-btn" onClick={handleExportTxt} title="Export TXT">
-            <Download size={12} />
+          <button className="btn btn-sm btn-subtle" onClick={handleExportTxt} title="Export TXT">
+            <Download size={16} />
             TXT
           </button>
-          <button className="logs-action-btn" onClick={handleExportJson} title="Export JSON">
-            <Download size={12} />
+          <button className="btn btn-sm btn-subtle" onClick={handleExportJson} title="Export JSON">
+            <Download size={16} />
             JSON
           </button>
-          <button className="logs-action-btn" onClick={handleExportCsv} title="Export CSV">
-            <Download size={12} />
+          <button className="btn btn-sm btn-subtle" onClick={handleExportCsv} title="Export CSV">
+            <Download size={16} />
             CSV
           </button>
 
           <button
-            className="logs-action-btn danger"
+            className="btn btn-sm btn-danger"
             onClick={() => {
               if (!confirm('Clear all log lines?')) return;
               clearLogs();
               showToast('Logs buffer cleared', 'info');
             }}
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={16} />
             Clear
           </button>
         </div>
@@ -211,10 +200,11 @@ export const LogViewer: React.FC = () => {
       {/* Filter Toolbar */}
       <div className="log-filter-toolbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Search size={14} color="#64748b" />
+          <Search size={16} color="var(--text-muted)" />
           <input
             type="text"
             className="log-search-input"
+            aria-label="Search logs message, raw"
             placeholder="Search logs message, raw..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -238,17 +228,10 @@ export const LogViewer: React.FC = () => {
           })}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem' }}>
-          <span style={{ color: '#94a3b8' }}>Source:</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 13 }}>
+          <span style={{ color: 'var(--text-muted)' }}>Source:</span>
           <select
-            style={{
-              background: '#1e293b',
-              border: '1px solid #334155',
-              borderRadius: '4px',
-              color: '#e2e8f0',
-              padding: '3px 8px',
-              fontSize: '0.75rem',
-            }}
+            aria-label="Source"
             value={selectedSource}
             onChange={(e) => setSelectedSource(e.target.value)}
           >
@@ -261,17 +244,10 @@ export const LogViewer: React.FC = () => {
           </select>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem' }}>
-          <span style={{ color: '#94a3b8' }}>Time:</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 13 }}>
+          <span style={{ color: 'var(--text-muted)' }}>Time:</span>
           <select
-            style={{
-              background: '#1e293b',
-              border: '1px solid #334155',
-              borderRadius: '4px',
-              color: '#e2e8f0',
-              padding: '3px 8px',
-              fontSize: '0.75rem',
-            }}
+            aria-label="Time"
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value as typeof timeRange)}
           >
@@ -283,15 +259,15 @@ export const LogViewer: React.FC = () => {
         </div>
 
         <button
-          className={`logs-action-btn ${showJsonFormatted ? 'primary' : ''}`}
-          style={{ padding: '3px 8px', fontSize: '0.75rem' }}
+          className={`btn btn-sm ${showJsonFormatted ? 'btn-on' : 'btn-secondary'}`}
+          aria-pressed={showJsonFormatted}
           onClick={() => setShowJsonFormatted(!showJsonFormatted)}
         >
-          <Braces size={12} />
+          <Braces size={16} />
           JSON Formatted: {showJsonFormatted ? 'ON' : 'OFF'}
         </button>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: '#94a3b8', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 13, color: 'var(--text-muted)', cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={caseSensitive}
@@ -304,7 +280,7 @@ export const LogViewer: React.FC = () => {
       {/* Log Output Stream */}
       <div className="log-stream-list" ref={listRef}>
         {logEntries.length === 0 && (
-          <p style={{ color: '#94a3b8', margin: 'auto' }}>No log lines yet. Choose Import to open a .log, .txt or .json file.</p>
+          <p style={{ color: 'var(--text-muted)', margin: 'auto' }}>No log lines yet. Choose Import to open a .log, .txt or .json file.</p>
         )}
         {filtered.map((log) => {
           const isJson = Boolean(log.data);
@@ -331,10 +307,11 @@ export const LogViewer: React.FC = () => {
                 <div>
                   {isJson && showJsonFormatted && (
                     <button
+                      aria-label={isExpanded ? 'Hide details' : 'Show details'}
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#38bdf8',
+                        color: 'var(--info)',
                         cursor: 'pointer',
                         padding: 0,
                         marginRight: '6px',
@@ -342,7 +319,7 @@ export const LogViewer: React.FC = () => {
                       }}
                       onClick={() => toggleJsonExpand(log.id)}
                     >
-                      {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                      {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                     </button>
                   )}
                   {log.message}
@@ -350,7 +327,7 @@ export const LogViewer: React.FC = () => {
 
                 {isJson && showJsonFormatted && isExpanded && log.data && (
                   <div className="log-json-tree">
-                    <pre style={{ margin: 0, color: '#94a3b8' }}>
+                    <pre style={{ margin: 0, color: 'var(--text-muted)' }}>
                       {JSON.stringify(log.data, null, 2)}
                     </pre>
                   </div>

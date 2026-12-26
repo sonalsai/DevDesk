@@ -4,8 +4,8 @@
   "description": "Developer tools, an API client and a workspace that run in your browser.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0c1c",
-  "theme_color": "#4750dd",
+  "background_color": "#ffffff",
+  "theme_color": "#f6f6f8",
   "icons": [
     {
       "src": "/favicon.svg",

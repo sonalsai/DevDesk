@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DevDesk</title>
     <meta name="description" content="Developer tools, an API client and a workspace that run in your browser. No account, no server." />
-    <meta name="theme-color" content="#4750dd" />
+    <meta name="theme-color" content="#f6f6f8" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="DevDesk" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -16,7 +16,9 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Loaded without blocking: the page is readable in the system font first -->
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet"></noscript>
 
     <script>
       // Apply saved theme & locale before first paint to prevent layout flash
@@ -36,7 +38,7 @@
   </head>
   <body>
     <!-- Skip to main content landmark for accessibility (WCAG AA) -->
-    <a href="#main-content" class="skip-to-content" style="position: absolute; left: -9999px; z-index: 9999; padding: 8px 16px; background: #4750dd; color: #fff; text-decoration: none; border-radius: 4px; font-weight: 600;">
+    <a href="#main-content" class="skip-to-content" style="position: absolute; left: -9999px; z-index: 9999; padding: 8px 16px; background: #17171c; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600;">
       Skip to main content
     </a>
     <div id="root"></div>

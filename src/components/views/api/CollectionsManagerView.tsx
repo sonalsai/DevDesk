@@ -232,17 +232,17 @@ export const CollectionsManagerView: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
-            className={`btn ${mainTab === 'collections' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn ${mainTab === 'collections' ? 'btn-on' : 'btn-secondary'}`}
             onClick={() => setMainTab('collections')}
           >
-            <Folder size={14} />
+            <Folder size={16} />
             <span>Collections ({collections.length})</span>
           </button>
           <button
-            className={`btn ${mainTab === 'history' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn ${mainTab === 'history' ? 'btn-on' : 'btn-secondary'}`}
             onClick={() => setMainTab('history')}
           >
-            <History size={14} />
+            <History size={16} />
             <span>Request History ({apiHistory.length})</span>
           </button>
         </div>
@@ -250,15 +250,15 @@ export const CollectionsManagerView: React.FC = () => {
         {mainTab === 'collections' && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn btn-secondary" onClick={() => setIsCreatingCollection(true)}>
-              <FolderPlus size={14} />
+              <FolderPlus size={16} />
               <span>New Collection</span>
             </button>
             <button className="btn btn-secondary" onClick={() => postmanFileInputRef.current?.click()} title="Import Postman Collection v2.1">
-              <Upload size={14} />
+              <Upload size={16} />
               <span>Import Postman</span>
             </button>
             <button className="btn btn-secondary" onClick={() => harFileInputRef.current?.click()} title="Import HTTP Archive (HAR 1.2)">
-              <FileCode size={14} />
+              <FileCode size={16} />
               <span>Import HAR</span>
             </button>
           </div>
@@ -266,7 +266,7 @@ export const CollectionsManagerView: React.FC = () => {
 
         {mainTab === 'history' && apiHistory.length > 0 && (
           <button className="btn btn-danger" onClick={() => confirm('Clear the whole request history?') && clearApiHistory()}>
-            <Trash2 size={14} />
+            <Trash2 size={16} />
             <span>Clear History</span>
           </button>
         )}
@@ -289,9 +289,10 @@ export const CollectionsManagerView: React.FC = () => {
           <div style={{ fontWeight: 600, fontSize: 14 }}>Create New API Collection</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Collection Name *</label>
+              <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Collection Name *</label>
               <input
                 type="text"
+                aria-label="Collection name"
                 placeholder="e.g. Payments API, Auth Service"
                 className="input-field"
                 value={newCollName}
@@ -300,8 +301,9 @@ export const CollectionsManagerView: React.FC = () => {
               />
             </div>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Assign to Project (Optional)</label>
+              <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Assign to Project (Optional)</label>
               <select
+                aria-label="Project"
                 className="input-select"
                 value={newCollProjectId}
                 onChange={(e) => setNewCollProjectId(e.target.value)}
@@ -316,9 +318,10 @@ export const CollectionsManagerView: React.FC = () => {
             </div>
           </div>
           <div>
-            <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Description (Optional)</label>
+            <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Description (Optional)</label>
             <input
               type="text"
+              aria-label="Description"
               placeholder="e.g. Endpoints for customer authentication and token management"
               className="input-field"
               value={newCollDesc}
@@ -353,13 +356,14 @@ export const CollectionsManagerView: React.FC = () => {
             <div style={{ position: 'relative' }}>
               <input
                 type="text"
+                aria-label="Search collections"
                 placeholder="Search collections..."
                 className="input-field"
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                style={{ height: 28, fontSize: 12, paddingLeft: 26 }}
+                style={{ height: 28, fontSize: 13, paddingLeft: 26 }}
               />
-              <Search size={12} style={{ position: 'absolute', left: 8, top: 8, color: 'var(--text-muted)' }} />
+              <Search size={16} style={{ position: 'absolute', left: 8, top: 8, color: 'var(--text-muted)' }} />
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -367,7 +371,9 @@ export const CollectionsManagerView: React.FC = () => {
                 const reqCount = allRequests.filter((r) => r.collectionId === coll.id).length;
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    className="row-button"
                     key={coll.id}
                     onClick={() => setSelectedCollectionId(coll.id)}
                     style={{
@@ -382,23 +388,23 @@ export const CollectionsManagerView: React.FC = () => {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
-                      <Folder size={14} style={{ color: coll.id === selectedCollection?.id ? 'var(--accent-hover)' : 'var(--text-muted)' }} />
+                      <Folder size={16} style={{ color: coll.id === selectedCollection?.id ? 'var(--accent)' : 'var(--text-muted)' }} />
                       <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {coll.name}
                       </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                         {reqCount}
                       </span>
-                      {coll.isFavorite && <Star size={11} style={{ color: '#f1c40f', fill: '#f1c40f' }} />}
+                      {coll.isFavorite && <Star size={16} style={{ color: 'var(--warning)', fill: 'var(--warning)' }} />}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
 
               {collections.length === 0 && (
-                <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
+                <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
                   No collections yet. Create your first API collection.
                 </div>
               )}
@@ -418,26 +424,26 @@ export const CollectionsManagerView: React.FC = () => {
           >
             {selectedCollection ? (
               <>
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, borderBottom: '1px solid var(--border-subtle)', paddingBottom: 12 }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>{selectedCollection.name}</h2>
+                      <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>{selectedCollection.name}</h2>
                       <button
                         className="btn-icon"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: selectedCollection.isFavorite ? '#f1c40f' : 'var(--text-muted)' }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: selectedCollection.isFavorite ? 'var(--warning)' : 'var(--text-muted)' }}
                         onClick={() => updateCollection(selectedCollection.id, { isFavorite: !selectedCollection.isFavorite })}
                         title="Toggle Favorite"
                       >
-                        <Star size={14} fill={selectedCollection.isFavorite ? '#f1c40f' : 'none'} />
+                        <Star size={16} fill={selectedCollection.isFavorite ? 'var(--warning)' : 'none'} />
                       </button>
                     </div>
                     {selectedCollection.description && (
-                      <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
+                      <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
                         {selectedCollection.description}
                       </p>
                     )}
                     {selectedCollection.projectId && (
-                      <span style={{ fontSize: 11, color: 'var(--accent-hover)', display: 'inline-block', marginTop: 4 }}>
+                      <span style={{ fontSize: 13, color: 'var(--accent)', display: 'inline-block', marginTop: 4 }}>
                         Linked to Project: {data.projects.find((p) => p.id === selectedCollection.projectId)?.name || 'Project'}
                       </span>
                     )}
@@ -450,27 +456,27 @@ export const CollectionsManagerView: React.FC = () => {
                       title="Run automated batch tests on collection"
                       disabled={collectionRequests.length === 0}
                     >
-                      <Play size={12} /> Run
+                      <Play size={16} /> Run
                     </button>
                     <button
                       className="btn btn-sm btn-secondary"
                       onClick={handleExportPostman}
                       title="Export collection as Postman Collection v2.1"
                     >
-                      <Download size={12} /> Postman
+                      <Download size={16} /> Postman
                     </button>
                     <button
                       className="btn btn-sm btn-secondary"
                       onClick={handleExportHar}
                       title="Export requests as HAR 1.2"
                     >
-                      <FileCode size={12} /> HAR
+                      <FileCode size={16} /> HAR
                     </button>
                     <button
                       className="btn btn-sm btn-primary"
                       onClick={() => handleNewRequestInCollection(selectedCollection.id)}
                     >
-                      <Plus size={12} /> Add Request
+                      <Plus size={16} /> Add Request
                     </button>
                     <button
                       className="btn btn-sm btn-danger"
@@ -482,7 +488,7 @@ export const CollectionsManagerView: React.FC = () => {
                       }}
                       title="Delete Collection"
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 </div>
@@ -505,16 +511,16 @@ export const CollectionsManagerView: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
                         <span
                           style={{
-                            fontSize: 10,
-                            fontWeight: 700,
+                            fontSize: 13,
+                            fontWeight: 600,
                             padding: '2px 6px',
-                            borderRadius: 4,
+                            borderRadius: 'var(--radius-sm)',
                             backgroundColor: 'var(--bg-surface)',
                             color:
                               req.method === 'GET'
                                 ? 'var(--success)'
                                 : req.method === 'POST'
-                                ? 'var(--accent-hover)'
+                                ? 'var(--info)'
                                 : req.method === 'DELETE'
                                 ? 'var(--danger)'
                                 : 'var(--warning)',
@@ -526,40 +532,38 @@ export const CollectionsManagerView: React.FC = () => {
                         {editingRequestId === req.id ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <input
+                              aria-label="Request name"
                               type="text"
                               className="input-field"
                               value={editingRequestName}
                               onChange={(e) => setEditingRequestName(e.target.value)}
-                              style={{ height: 26, fontSize: 12, width: 180 }}
+                              style={{ height: 26, fontSize: 13, width: 180 }}
                               autoFocus
                             />
                             <button
+                              aria-label="Save name"
                               className="btn btn-sm btn-primary"
                               onClick={() => handleSaveRenamedRequest(req.id)}
                             >
-                              <Check size={12} />
+                              <Check size={16} />
                             </button>
                           </div>
                         ) : (
-                          <span
-                            style={{
-                              fontSize: 13,
-                              fontWeight: 500,
-                              cursor: 'pointer',
-                              color: 'var(--text-primary)',
-                            }}
+                          <button
+                            className="link-button"
+                            style={{ fontWeight: 500, textAlign: 'left' }}
                             onClick={() => {
                               openRequestInTab(req);
                               setActiveView('api-client');
                             }}
                           >
                             {req.name}
-                          </span>
+                          </button>
                         )}
 
                         <span
                           style={{
-                            fontSize: 11,
+                            fontSize: 13,
                             fontFamily: 'var(--font-mono)',
                             color: 'var(--text-muted)',
                             overflow: 'hidden',
@@ -581,7 +585,7 @@ export const CollectionsManagerView: React.FC = () => {
                           }}
                           title="Open in API Client"
                         >
-                          <ExternalLink size={12} />
+                          <ExternalLink size={16} />
                           <span>Open</span>
                         </button>
                         <button
@@ -592,14 +596,14 @@ export const CollectionsManagerView: React.FC = () => {
                           }}
                           title="Rename"
                         >
-                          <Edit2 size={12} />
+                          <Edit2 size={16} />
                         </button>
                         <button
                           className="btn btn-sm btn-ghost"
                           onClick={() => handleDuplicateRequest(req.id)}
                           title="Duplicate request"
                         >
-                          <Copy size={12} />
+                          <Copy size={16} />
                         </button>
                         <button
                           className="btn btn-sm btn-ghost"
@@ -607,7 +611,7 @@ export const CollectionsManagerView: React.FC = () => {
                           title="Delete request"
                           style={{ color: 'var(--danger)' }}
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     </div>
@@ -634,8 +638,8 @@ export const CollectionsManagerView: React.FC = () => {
         <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>API Request History</h2>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>API Request History</h2>
+              <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                 The last 100 requests. Auth settings, tokens, cookies and API keys are removed before saving.
               </span>
             </div>
@@ -658,16 +662,16 @@ export const CollectionsManagerView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, overflow: 'hidden' }}>
                   <span
                     style={{
-                      fontSize: 10,
-                      fontWeight: 700,
+                      fontSize: 13,
+                      fontWeight: 600,
                       padding: '2px 6px',
-                      borderRadius: 4,
+                      borderRadius: 'var(--radius-sm)',
                       backgroundColor: 'var(--bg-surface)',
                       color:
                         item.method === 'GET'
                           ? 'var(--success)'
                           : item.method === 'POST'
-                          ? 'var(--accent-hover)'
+                          ? 'var(--info)'
                           : item.method === 'DELETE'
                           ? 'var(--danger)'
                           : 'var(--warning)',
@@ -678,7 +682,7 @@ export const CollectionsManagerView: React.FC = () => {
 
                   <span
                     style={{
-                      fontSize: 12,
+                      fontSize: 13,
                       fontFamily: 'var(--font-mono)',
                       color: 'var(--text-primary)',
                       overflow: 'hidden',
@@ -692,14 +696,14 @@ export const CollectionsManagerView: React.FC = () => {
 
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: 600,
                       padding: '1px 6px',
-                      borderRadius: 4,
+                      borderRadius: 'var(--radius-sm)',
                       backgroundColor:
                         (item.status || 0) >= 200 && (item.status || 0) < 300
-                          ? 'rgba(46, 204, 113, 0.15)'
-                          : 'rgba(231, 76, 60, 0.15)',
+                          ? 'var(--success-subtle)'
+                          : 'var(--danger-subtle)',
                       color:
                         (item.status || 0) >= 200 && (item.status || 0) < 300
                           ? 'var(--success)'
@@ -709,11 +713,11 @@ export const CollectionsManagerView: React.FC = () => {
                     {item.status} {item.statusText}
                   </span>
 
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                     {item.timeMs} ms
                   </span>
 
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                     {new Date(item.timestamp).toLocaleTimeString()}
                   </span>
                 </div>
@@ -724,7 +728,7 @@ export const CollectionsManagerView: React.FC = () => {
                     onClick={() => handleReRunHistoryItem(item)}
                     title="Load and re-run in API client"
                   >
-                    <RotateCcw size={12} />
+                    <RotateCcw size={16} />
                     <span>Re-run</span>
                   </button>
                   <button
@@ -735,7 +739,7 @@ export const CollectionsManagerView: React.FC = () => {
                     }}
                     title="Copy URL"
                   >
-                    <Copy size={12} />
+                    <Copy size={16} />
                   </button>
                   <button
                     className="btn btn-sm btn-ghost"
@@ -743,7 +747,7 @@ export const CollectionsManagerView: React.FC = () => {
                     title="Delete record"
                     style={{ color: 'var(--danger)' }}
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={16} />
                   </button>
                 </div>
               </div>

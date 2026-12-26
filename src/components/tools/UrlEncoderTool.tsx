@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { CodeEditor } from '../common/CodeEditor';
-import { Link2, ArrowRightLeft, AlertTriangle } from 'lucide-react';
+import { ArrowRightLeft, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 export const UrlEncoderTool: React.FC = () => {
@@ -39,22 +39,19 @@ export const UrlEncoderTool: React.FC = () => {
     <ToolLayout
       toolId="url-encoder"
       title="URL Encoder / Decoder"
-      description="Safely encode special URL characters or decode URI query parameters."
-      icon={Link2}
+      description="Encode text for a URL, or decode a percent-encoded one."
       actions={
         <>
           <div className="toolbar-group">
-            <div style={{ display: 'flex', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+            <div className="segmented">
               <button
-                className={`btn btn-sm ${mode === 'encode' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${mode === 'encode' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setMode('encode')}
               >
                 Encode
               </button>
               <button
-                className={`btn btn-sm ${mode === 'decode' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${mode === 'decode' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setMode('decode')}
               >
                 Decode
@@ -62,11 +59,11 @@ export const UrlEncoderTool: React.FC = () => {
             </div>
 
             <button className="btn btn-secondary btn-sm" onClick={handleSwap} disabled={!output}>
-              <ArrowRightLeft size={13} />
+              <ArrowRightLeft size={16} />
               <span>Swap</span>
             </button>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
               <input
                 type="checkbox"
                 checked={componentOnly}
@@ -82,11 +79,10 @@ export const UrlEncoderTool: React.FC = () => {
         <div
           style={{
             backgroundColor: 'var(--danger-subtle)',
-            border: '1px solid var(--danger)',
             borderRadius: 'var(--radius-md)',
             padding: '8px 12px',
             color: 'var(--danger)',
-            fontSize: 12.5,
+            fontSize: 13,
             display: 'flex',
             alignItems: 'center',
             gap: 8,

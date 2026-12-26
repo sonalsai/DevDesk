@@ -7,8 +7,7 @@ import {
   Check,
   ExternalLink,
   Trash2,
-  BookOpen,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
@@ -97,7 +96,7 @@ export const OpenApiExplorerView: React.FC = () => {
       case 'GET':
         return 'var(--success)';
       case 'POST':
-        return 'var(--accent)';
+        return 'var(--info)';
       case 'PUT':
       case 'PATCH':
         return 'var(--warning)';
@@ -125,65 +124,46 @@ export const OpenApiExplorerView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '12px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
           gap: 12,
           flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 34,
-              height: 34,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(52, 152, 219, 0.15)',
-              color: 'var(--accent)',
-            }}
-          >
-            <BookOpen size={18} />
-          </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 16, fontWeight: 700 }}>OpenAPI Documentation & Explorer</span>
               {activeDoc && (
                 <span
                   style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    backgroundColor: 'var(--info-subtle)',
                     color: 'var(--accent)',
                     padding: '2px 8px',
-                    borderRadius: 10,
+                    borderRadius: 'var(--radius-sm)',
                   }}
                 >
                   v{activeDoc.spec.version}
                 </span>
               )}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Interactive schema browser and live request launcher for OpenAPI 3.0 & 3.1
-            </div>
+            <p className="page-subtitle">Read an OpenAPI 3.0 or 3.1 file and try its requests</p>
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {openApiDocuments.length > 0 && (
             <select
+              aria-label="API file"
               value={selectedDocId}
               onChange={(e) => setSelectedDocId(e.target.value)}
               style={{
                 padding: '6px 10px',
                 borderRadius: 'var(--radius-sm)',
                 backgroundColor: 'var(--bg-input)',
-                border: '1px solid var(--border-subtle)',
+                border: '1px solid var(--border-input)',
                 color: 'var(--text-primary)',
-                fontSize: 12,
-                outline: 'none',
+                fontSize: 13,
               }}
             >
               {openApiDocuments.map((d) => (
@@ -203,40 +183,18 @@ export const OpenApiExplorerView: React.FC = () => {
                 if (remaining.length > 0) setSelectedDocId(remaining[0].id);
                 showToast('Specification removed', 'info', 1500);
               }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '6px 8px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                border: '1px solid var(--danger)',
-                color: 'var(--danger)',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              className="btn btn-danger"
               title="Delete this specification"
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
             </button>
           )}
 
           <button
             onClick={() => setIsImportModalOpen(true)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '6px 12px',
-              backgroundColor: 'var(--accent-solid)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="btn btn-primary"
           >
-            <Plus size={14} /> Import OpenAPI
+            <Plus size={16} /> Import OpenAPI
           </button>
         </div>
       </div>
@@ -264,24 +222,14 @@ export const OpenApiExplorerView: React.FC = () => {
           </div>
           <button
             onClick={() => setIsImportModalOpen(true)}
-            style={{
-              marginTop: 8,
-              padding: '8px 16px',
-              backgroundColor: 'var(--accent-solid)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="btn btn-primary"
           >
             Import OpenAPI
           </button>
         </div>
       ) : (
         <div
-          className="split-panels"
+          className="split-panels framed"
           style={{
             display: 'grid',
             gridTemplateColumns: '320px 1fr',
@@ -320,9 +268,10 @@ export const OpenApiExplorerView: React.FC = () => {
                   border: '1px solid var(--border-subtle)',
                 }}
               >
-                <Search size={13} style={{ color: 'var(--text-muted)' }} />
+                <Search size={16} style={{ color: 'var(--text-muted)' }} />
                 <input
                   type="text"
+                  aria-label="Search endpoints"
                   placeholder="Search endpoints..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -330,8 +279,7 @@ export const OpenApiExplorerView: React.FC = () => {
                     flex: 1,
                     backgroundColor: 'transparent',
                     border: 'none',
-                    outline: 'none',
-                    fontSize: 12,
+                    fontSize: 13,
                     color: 'var(--text-primary)',
                   }}
                 />
@@ -342,16 +290,7 @@ export const OpenApiExplorerView: React.FC = () => {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                   <button
                     onClick={() => setSelectedTag('all')}
-                    style={{
-                      padding: '2px 6px',
-                      borderRadius: 3,
-                      fontSize: 10,
-                      fontWeight: 600,
-                      border: 'none',
-                      cursor: 'pointer',
-                      backgroundColor: selectedTag === 'all' ? 'var(--accent-solid)' : 'var(--bg-input)',
-                      color: selectedTag === 'all' ? '#fff' : 'var(--text-secondary)',
-                    }}
+                    className={`btn btn-sm ${selectedTag === 'all' ? 'btn-on' : 'btn-subtle'}`}
                   >
                     All Tags
                   </button>
@@ -359,16 +298,7 @@ export const OpenApiExplorerView: React.FC = () => {
                     <button
                       key={t}
                       onClick={() => setSelectedTag(t)}
-                      style={{
-                        padding: '2px 6px',
-                        borderRadius: 3,
-                        fontSize: 10,
-                        fontWeight: 600,
-                        border: 'none',
-                        cursor: 'pointer',
-                        backgroundColor: selectedTag === t ? 'var(--accent-solid)' : 'var(--bg-input)',
-                        color: selectedTag === t ? '#fff' : 'var(--text-secondary)',
-                      }}
+                      className={`btn btn-sm ${selectedTag === t ? 'btn-on' : 'btn-subtle'}`}
                     >
                       {t}
                     </button>
@@ -382,16 +312,7 @@ export const OpenApiExplorerView: React.FC = () => {
                   <button
                     key={m}
                     onClick={() => setSelectedMethod(m)}
-                    style={{
-                      padding: '2px 6px',
-                      borderRadius: 3,
-                      fontSize: 10,
-                      fontWeight: 600,
-                      border: 'none',
-                      cursor: 'pointer',
-                      backgroundColor: selectedMethod === m ? 'var(--accent-solid)' : 'var(--bg-input)',
-                      color: selectedMethod === m ? '#fff' : 'var(--text-secondary)',
-                    }}
+                    className={`btn btn-sm ${selectedMethod === m ? 'btn-on' : 'btn-subtle'}`}
                   >
                     {m === 'all' ? 'All Methods' : m}
                   </button>
@@ -404,14 +325,15 @@ export const OpenApiExplorerView: React.FC = () => {
               {filteredOperations.map((op) => {
                 const isSelected = activeOperation?.id === op.id;
                 return (
-                  <div
+                  <button
+                    type="button"
+                    className="row-button"
                     key={op.id}
                     onClick={() => setSelectedOpId(op.id)}
                     style={{
                       padding: '8px 10px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: isSelected ? 'rgba(52, 152, 219, 0.15)' : 'var(--bg-input)',
-                      border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
+                      backgroundColor: isSelected ? 'var(--bg-surface-hover)' : 'transparent',
                       cursor: 'pointer',
                       display: 'flex',
                       flexDirection: 'column',
@@ -421,8 +343,8 @@ export const OpenApiExplorerView: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span
                         style={{
-                          fontSize: 10,
-                          fontWeight: 700,
+                          fontSize: 13,
+                          fontWeight: 600,
                           fontFamily: 'var(--font-mono)',
                           color: getMethodColor(op.method),
                         }}
@@ -431,7 +353,7 @@ export const OpenApiExplorerView: React.FC = () => {
                       </span>
                       <span
                         style={{
-                          fontSize: 12,
+                          fontSize: 13,
                           fontFamily: 'var(--font-mono)',
                           color: 'var(--text-primary)',
                           overflow: 'hidden',
@@ -443,11 +365,11 @@ export const OpenApiExplorerView: React.FC = () => {
                       </span>
                     </div>
                     {op.summary && (
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {op.summary}
                       </span>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -483,8 +405,8 @@ export const OpenApiExplorerView: React.FC = () => {
                       style={{
                         padding: '4px 10px',
                         borderRadius: 'var(--radius-sm)',
-                        fontSize: 12,
-                        fontWeight: 700,
+                        fontSize: 13,
+                        fontWeight: 600,
                         backgroundColor: 'var(--bg-surface)',
                         color: getMethodColor(activeOperation.method),
                         border: `1px solid ${getMethodColor(activeOperation.method)}`,
@@ -496,7 +418,7 @@ export const OpenApiExplorerView: React.FC = () => {
                     <span
                       style={{
                         fontSize: 18,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         fontFamily: 'var(--font-mono)',
                         color: 'var(--text-primary)',
                       }}
@@ -510,36 +432,18 @@ export const OpenApiExplorerView: React.FC = () => {
                         setTimeout(() => setHasCopiedUrl(false), 2000);
                         showToast('Endpoint path copied', 'success', 1500);
                       }}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        color: 'var(--text-muted)',
-                        padding: 4,
-                      }}
+                      className="btn-icon"
                       title="Copy path"
                     >
-                      {hasCopiedUrl ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
+                      {hasCopiedUrl ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
                     </button>
                   </div>
 
                   <button
                     onClick={() => handleOpenInApiClient(activeOperation)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '8px 16px',
-                      backgroundColor: 'var(--accent-solid)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
+                    className="btn btn-primary"
                   >
-                    <ExternalLink size={13} /> Open in API Client
+                    <ExternalLink size={16} /> Open in API Client
                   </button>
                 </div>
 
@@ -561,12 +465,12 @@ export const OpenApiExplorerView: React.FC = () => {
 
                 {/* Parameters Section */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
                     Parameters ({activeOperation.parameters.length})
                   </div>
 
                   {activeOperation.parameters.length === 0 ? (
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>No parameters required.</div>
+                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No parameters required.</div>
                   ) : (
                     <div
                       style={{
@@ -575,7 +479,7 @@ export const OpenApiExplorerView: React.FC = () => {
                         overflow: 'hidden',
                       }}
                     >
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                         <thead>
                           <tr style={{ backgroundColor: 'var(--bg-surface)', borderBottom: '1px solid var(--border-subtle)' }}>
                             <th style={{ padding: '8px 12px', textAlign: 'left', fontWeight: 600 }}>Name</th>
@@ -592,7 +496,7 @@ export const OpenApiExplorerView: React.FC = () => {
                                 {param.name}
                               </td>
                               <td style={{ padding: '8px 12px' }}>
-                                <span style={{ padding: '2px 6px', borderRadius: 3, backgroundColor: 'var(--bg-surface)', fontSize: 10 }}>
+                                <span style={{ padding: '2px 6px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--bg-surface)', fontSize: 13 }}>
                                   {param.in}
                                 </span>
                               </td>
@@ -620,15 +524,16 @@ export const OpenApiExplorerView: React.FC = () => {
                 {/* Request Body */}
                 {activeOperation.requestBody && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
                       Request Body {activeOperation.requestBody.required && <span style={{ color: 'var(--danger)' }}>*</span>}
                     </div>
                     {activeOperation.requestBody.description && (
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                         {activeOperation.requestBody.description}
                       </div>
                     )}
                     <pre
+                     
                       style={{
                         margin: 0,
                         padding: 12,
@@ -636,7 +541,7 @@ export const OpenApiExplorerView: React.FC = () => {
                         backgroundColor: 'var(--bg-surface)',
                         border: '1px solid var(--border-subtle)',
                         fontFamily: 'var(--font-mono)',
-                        fontSize: 12,
+                        fontSize: 13,
                         color: 'var(--text-primary)',
                         overflowX: 'auto',
                       }}
@@ -648,7 +553,7 @@ export const OpenApiExplorerView: React.FC = () => {
 
                 {/* Responses Section */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
                     Responses ({Object.keys(activeOperation.responses).length})
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -671,29 +576,30 @@ export const OpenApiExplorerView: React.FC = () => {
                             <span
                               style={{
                                 padding: '2px 8px',
-                                borderRadius: 3,
-                                fontWeight: 700,
-                                fontSize: 11,
-                                backgroundColor: isSuccess ? 'rgba(46, 204, 113, 0.15)' : 'rgba(231, 76, 60, 0.15)',
+                                borderRadius: 'var(--radius-sm)',
+                                fontWeight: 600,
+                                fontSize: 13,
+                                backgroundColor: isSuccess ? 'var(--success-subtle)' : 'var(--danger-subtle)',
                                 color: isSuccess ? 'var(--success)' : 'var(--danger)',
                               }}
                             >
                               {statusCode}
                             </span>
-                            <span style={{ fontSize: 12, color: 'var(--text-primary)', fontWeight: 600 }}>
+                            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 600 }}>
                               {resp.description || 'No description provided'}
                             </span>
                           </div>
 
                           {resp.content && (
                             <pre
+                             
                               style={{
                                 margin: 0,
-                                padding: 8,
+                                padding: 12,
                                 borderRadius: 'var(--radius-sm)',
                                 backgroundColor: 'var(--bg-input)',
                                 fontFamily: 'var(--font-mono)',
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: 'var(--text-secondary)',
                                 overflowX: 'auto',
                               }}

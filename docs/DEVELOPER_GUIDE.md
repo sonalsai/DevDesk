@@ -13,7 +13,7 @@ npm run build
 1. Create `src/components/tools/MyTool.tsx`. Wrap the content in `ToolLayout`, as the other tools do.
 2. Add an entry to `TOOLS_REGISTRY` in `src/registry/toolsRegistry.ts`, with a lazy import like the ones above it.
 
-It then shows up in All Tools and in the command palette. Set `isPopular: true` to suggest it on Home.
+It then shows up on the home page and in the search dialog. `kind` decides its icon color and its place in the list; `summary` is the short text under its name.
 
 ## Add a page
 

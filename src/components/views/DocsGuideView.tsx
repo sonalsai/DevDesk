@@ -3,7 +3,7 @@ import { useWorkspace } from '@/hooks';
 import type { ViewType } from '../../types';
 
 const START: { view: ViewType; title: string; text: string }[] = [
-  { view: 'all-tools', title: 'Use a tool', text: 'Format JSON, decode a JWT, test a regex, compare text and more. Star the ones you use often and they show up on Home.' },
+  { view: 'dashboard', title: 'Use a tool', text: 'Format JSON, decode a JWT, test a regex, compare text and more. Star the ones you use often and they show up on Home.' },
   { view: 'api-client', title: 'Send an API request', text: 'Type a URL and press Send. Save it to a collection to run it again later, or paste a cURL command to import it.' },
   { view: 'environments', title: 'Reuse values', text: 'Store values such as base_url or a token in an environment, then write {{base_url}} in any request.' },
   { view: 'mock-server', title: 'Fake an API', text: 'Create a route, then call it from the API client with a mock:// address. No server is needed.' },
@@ -31,8 +31,8 @@ export const DocsGuideView: React.FC = () => {
 
   return (
     <div className="workspace-page" style={{ maxWidth: 820 }}>
-      <div className="page-heading">
-        <h1 className="page-title">Getting started</h1>
+      <div>
+        <h1 className="page-title">Guide</h1>
         <p className="page-subtitle">DevDesk is a set of developer tools that runs in your browser. There is no account and no server.</p>
       </div>
 

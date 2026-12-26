@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { GitCompare, Plus, Minus, ArrowRightLeft } from 'lucide-react';
+import { Plus, Minus, ArrowRightLeft } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 interface DiffLine {
@@ -119,22 +119,19 @@ export const TextDiffTool: React.FC = () => {
     <ToolLayout
       toolId="text-diff"
       title="Text Diff"
-      description="Compare two code or text documents and inspect additions, removals, and changes line-by-line."
-      icon={GitCompare}
+      description="Compare two texts, side by side or as one list of changes."
       actions={
         <>
           <div className="toolbar-group">
-            <div style={{ display: 'flex', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+            <div className="segmented">
               <button
-                className={`btn btn-sm ${viewMode === 'diff' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${viewMode === 'diff' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setViewMode('diff')}
               >
                 Diff Result
               </button>
               <button
-                className={`btn btn-sm ${viewMode === 'split' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${viewMode === 'split' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setViewMode('split')}
               >
                 Side-by-Side Editors
@@ -142,12 +139,12 @@ export const TextDiffTool: React.FC = () => {
             </div>
 
             <button className="btn btn-secondary btn-sm" onClick={handleSwap}>
-              <ArrowRightLeft size={13} />
+              <ArrowRightLeft size={16} />
               <span>Swap</span>
             </button>
           </div>
 
-          <div className="toolbar-group" style={{ fontSize: 12 }}>
+          <div className="toolbar-group" style={{ fontSize: 13 }}>
             <span
               style={{
                 display: 'inline-flex',
@@ -157,7 +154,7 @@ export const TextDiffTool: React.FC = () => {
                 fontWeight: 600,
               }}
             >
-              <Plus size={14} /> {stats.added} added
+              <Plus size={16} /> {stats.added} added
             </span>
             <span
               style={{
@@ -168,7 +165,7 @@ export const TextDiffTool: React.FC = () => {
                 fontWeight: 600,
               }}
             >
-              <Minus size={14} /> {stats.removed} removed
+              <Minus size={16} /> {stats.removed} removed
             </span>
             <span style={{ color: 'var(--text-muted)' }}>• {stats.unchanged} unchanged</span>
           </div>
@@ -188,6 +185,7 @@ export const TextDiffTool: React.FC = () => {
               className="tool-editor-area"
               value={original}
               onChange={(e) => setOriginal(e.target.value)}
+              aria-label="Paste original text"
               placeholder="Paste original text..."
               spellCheck={false}
             />
@@ -204,6 +202,7 @@ export const TextDiffTool: React.FC = () => {
               className="tool-editor-area"
               value={modified}
               onChange={(e) => setModified(e.target.value)}
+              aria-label="Paste modified text"
               placeholder="Paste modified text..."
               spellCheck={false}
             />
@@ -222,9 +221,10 @@ export const TextDiffTool: React.FC = () => {
           >
             <div className="tool-panel">
               <div className="tool-panel-header">
-                <span style={{ fontSize: 11 }}>Original</span>
+                <span style={{ fontSize: 13 }}>Original</span>
               </div>
               <textarea
+                aria-label="Original text"
                 className="tool-editor-area"
                 value={original}
                 onChange={(e) => setOriginal(e.target.value)}
@@ -234,9 +234,10 @@ export const TextDiffTool: React.FC = () => {
             </div>
             <div className="tool-panel">
               <div className="tool-panel-header">
-                <span style={{ fontSize: 11 }}>Modified</span>
+                <span style={{ fontSize: 13 }}>Modified</span>
               </div>
               <textarea
+                aria-label="Changed text"
                 className="tool-editor-area"
                 value={modified}
                 onChange={(e) => setModified(e.target.value)}
@@ -250,7 +251,7 @@ export const TextDiffTool: React.FC = () => {
           <div className="tool-panel" style={{ minHeight: '360px', flex: 1 }}>
             <div className="tool-panel-header">
               <span>Unified Diff Inspection</span>
-              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                 {lines.length} total lines
               </span>
             </div>
@@ -276,7 +277,7 @@ export const TextDiffTool: React.FC = () => {
                       width: 20,
                       userSelect: 'none',
                       textAlign: 'center',
-                      fontWeight: 700,
+                      fontWeight: 600,
                     }}
                   >
                     {line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '}

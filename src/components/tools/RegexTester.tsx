@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { Search, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface RegexPreset {
   name: string;
@@ -123,7 +123,7 @@ export const RegexTester: React.FC = () => {
 
         // Highlighted match
         const matchText = testString.substring(m.index, m.index + m.length);
-        html += `<mark style="background-color: var(--mark-bg); color: inherit; padding: 1px 3px; border-radius: 3px; border-bottom: 2px solid var(--accent);">${escapeHtml(
+        html += `<mark style="background-color: var(--mark-bg); color: inherit; padding: 1px 3px; border-bottom: 2px solid var(--accent);">${escapeHtml(
           matchText
         )}</mark>`;
 
@@ -152,17 +152,16 @@ export const RegexTester: React.FC = () => {
     <ToolLayout
       toolId="regex-tester"
       title="Regex Tester"
-      description="Live regular expression evaluator with capture group inspection and presets."
-      icon={Search}
+      description="Test a regular expression and see its matches and groups."
       actions={
         <div className="toolbar-group">
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Examples:</span>
+          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Examples:</span>
           {REGEX_PRESETS.map((p) => (
             <button
               key={p.name}
               className="btn btn-subtle btn-sm"
               onClick={() => loadPreset(p)}
-              style={{ fontSize: 11.5 }}
+              style={{ fontSize: 13 }}
             >
               {p.name}
             </button>
@@ -190,6 +189,7 @@ export const RegexTester: React.FC = () => {
           type="text"
           value={pattern}
           onChange={(e) => setPattern(e.target.value)}
+          aria-label="Regular expression pattern"
           placeholder="Regular expression pattern..."
           style={{
             flex: 1,
@@ -204,7 +204,7 @@ export const RegexTester: React.FC = () => {
         </span>
 
         {/* Flags */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
             <input type="checkbox" checked={flagG} onChange={(e) => setFlagG(e.target.checked)} />
             <span>g (global)</span>
@@ -228,11 +228,10 @@ export const RegexTester: React.FC = () => {
         <div
           style={{
             backgroundColor: 'var(--danger-subtle)',
-            border: '1px solid var(--danger)',
             borderRadius: 'var(--radius-md)',
             padding: '8px 12px',
             color: 'var(--danger)',
-            fontSize: 12.5,
+            fontSize: 13,
             display: 'flex',
             alignItems: 'center',
             gap: 8,
@@ -247,11 +246,11 @@ export const RegexTester: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            fontSize: 12,
+            fontSize: 13,
             color: matches.length > 0 ? 'var(--success)' : 'var(--text-muted)',
           }}
         >
-          <CheckCircle2 size={14} />
+          <CheckCircle2 size={16} />
           <span>
             {matches.length} {matches.length === 1 ? 'match' : 'matches'} found
           </span>
@@ -271,6 +270,7 @@ export const RegexTester: React.FC = () => {
             className="tool-editor-area"
             value={testString}
             onChange={(e) => setTestString(e.target.value)}
+            aria-label="Enter test string to match against"
             placeholder="Enter test string to match against..."
             spellCheck={false}
           />
@@ -280,7 +280,7 @@ export const RegexTester: React.FC = () => {
         <div className="tool-panel">
           <div className="tool-panel-header">
             <span>Live Highlighted Output</span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               {matches.length} matches
             </span>
           </div>
@@ -302,7 +302,7 @@ export const RegexTester: React.FC = () => {
                 maxHeight: '180px',
                 overflowY: 'auto',
                 padding: '8px 12px',
-                fontSize: 11.5,
+                fontSize: 13,
                 backgroundColor: 'var(--bg-surface)',
               }}
             >

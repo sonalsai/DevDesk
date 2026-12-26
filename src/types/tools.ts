@@ -1,19 +1,17 @@
 import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-export type ToolCategory =
-  | 'Formatters & Parsers'
-  | 'Encoding & Security'
-  | 'Generators'
-  | 'Inspectors & Helpers';
+/** Decides the color of the icon and the order on the home page */
+export type ToolKind = 'format' | 'encode' | 'generate' | 'lookup';
 
 export interface ToolDefinition {
   id: string;
   name: string;
   description: string;
-  category: ToolCategory;
+  /** A few words for the home page */
+  summary: string;
+  kind: ToolKind;
   icon: LucideIcon;
   keywords: string[];
   component: ComponentType;
-  isPopular?: boolean;
 }

@@ -39,23 +39,9 @@ export interface TranslationDictionary {
     settings: string;
     docs: string;
   };
-  // TopBar
+  // Search
   topbar: {
     searchPlaceholder: string;
-    toggleTheme: string;
-    settings: string;
-    guide: string;
-    back: string;
-  };
-  // Dashboard
-  dashboard: {
-    greetingMorning: string;
-    greetingAfternoon: string;
-    greetingEvening: string;
-    pendingTasks: string;
-    activeProjects: string;
-    savedSnippets: string;
-    favorites: string;
   };
   // Settings
   settings: {
@@ -86,7 +72,7 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
       environments: 'Environments',
       mockServer: 'Mock Server',
       openapi: 'OpenAPI',
-      allTools: 'All Tools',
+      allTools: 'Tools',
       favorites: 'Favorites',
       recent: 'Recent',
       snippets: 'Snippets',
@@ -95,19 +81,6 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
     },
     topbar: {
       searchPlaceholder: 'Search or jump to...',
-      toggleTheme: 'Toggle theme',
-      settings: 'Settings',
-      guide: 'Guide',
-      back: 'Back',
-    },
-    dashboard: {
-      greetingMorning: 'Good morning',
-      greetingAfternoon: 'Good afternoon',
-      greetingEvening: 'Good evening',
-      pendingTasks: 'Pending tasks',
-      activeProjects: 'Active projects',
-      savedSnippets: 'Saved snippets',
-      favorites: 'Favorites',
     },
     settings: {
       title: 'Settings',
@@ -135,7 +108,7 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
       environments: 'Entornos',
       mockServer: 'Servidor Mock',
       openapi: 'OpenAPI',
-      allTools: 'Todas las herramientas',
+      allTools: 'Herramientas',
       favorites: 'Favoritos',
       recent: 'Reciente',
       snippets: 'Fragmentos',
@@ -144,19 +117,6 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
     },
     topbar: {
       searchPlaceholder: 'Buscar herramientas, fragmentos, proyectos...',
-      toggleTheme: 'Cambiar tema',
-      settings: 'Configuración',
-      guide: 'Guía y resumen',
-      back: 'Volver',
-    },
-    dashboard: {
-      greetingMorning: 'Buenos días',
-      greetingAfternoon: 'Buenas tardes',
-      greetingEvening: 'Buenas noches',
-      pendingTasks: 'Tareas pendientes',
-      activeProjects: 'Proyectos activos',
-      savedSnippets: 'Fragmentos guardados',
-      favorites: 'Favoritos',
     },
     settings: {
       title: 'Configuración',
@@ -184,7 +144,7 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
       environments: '環境変数',
       mockServer: 'モックサーバー',
       openapi: 'OpenAPI',
-      allTools: '全ツール',
+      allTools: 'ツール',
       favorites: 'お気に入り',
       recent: '最近の履歴',
       snippets: 'スニペット',
@@ -193,19 +153,6 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
     },
     topbar: {
       searchPlaceholder: 'ツール、スニペット、プロジェクトを検索...',
-      toggleTheme: 'テーマ切り替え',
-      settings: '設定',
-      guide: 'アプリ概要とガイド',
-      back: '戻る',
-    },
-    dashboard: {
-      greetingMorning: 'おはようございます',
-      greetingAfternoon: 'こんにちは',
-      greetingEvening: 'こんばんは',
-      pendingTasks: '未完了タスク',
-      activeProjects: 'アクティブなプロジェクト',
-      savedSnippets: '保存済みスニペット',
-      favorites: 'お気に入り',
     },
     settings: {
       title: '設定',
@@ -233,7 +180,7 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
       environments: 'Umgebungen',
       mockServer: 'Mock-Server',
       openapi: 'OpenAPI',
-      allTools: 'Alle Werkzeuge',
+      allTools: 'Werkzeuge',
       favorites: 'Favoriten',
       recent: 'Verlauf',
       snippets: 'Snippets',
@@ -242,19 +189,6 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
     },
     topbar: {
       searchPlaceholder: 'Werkzeuge, Snippets, Projekte suchen...',
-      toggleTheme: 'Design umschalten',
-      settings: 'Einstellungen',
-      guide: 'Übersicht & Anleitung',
-      back: 'Zurück',
-    },
-    dashboard: {
-      greetingMorning: 'Guten Morgen',
-      greetingAfternoon: 'Guten Tag',
-      greetingEvening: 'Guten Abend',
-      pendingTasks: 'Offene Aufgaben',
-      activeProjects: 'Aktive Projekte',
-      savedSnippets: 'Gespeicherte Snippets',
-      favorites: 'Favoriten',
     },
     settings: {
       title: 'Einstellungen',
@@ -282,7 +216,7 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
       environments: 'Environnements',
       mockServer: 'Serveur simulé',
       openapi: 'OpenAPI',
-      allTools: 'Tous les outils',
+      allTools: 'Outils',
       favorites: 'Favoris',
       recent: 'Récents',
       snippets: 'Extraits',
@@ -291,19 +225,6 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
     },
     topbar: {
       searchPlaceholder: 'Rechercher des outils, extraits, projets...',
-      toggleTheme: 'Changer de thème',
-      settings: 'Paramètres',
-      guide: 'Guide et aperçu',
-      back: 'Retour',
-    },
-    dashboard: {
-      greetingMorning: 'Bonjour',
-      greetingAfternoon: 'Bon après-midi',
-      greetingEvening: 'Bonsoir',
-      pendingTasks: 'Tâches en attente',
-      activeProjects: 'Projets actifs',
-      savedSnippets: 'Extraits sauvegardés',
-      favorites: 'Favoris',
     },
     settings: {
       title: 'Paramètres',
@@ -331,7 +252,7 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
       environments: '环境变量',
       mockServer: 'Mock服务',
       openapi: 'OpenAPI',
-      allTools: '全部工具',
+      allTools: '工具',
       favorites: '我的收藏',
       recent: '历史记录',
       snippets: '代码片段',
@@ -340,19 +261,6 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
     },
     topbar: {
       searchPlaceholder: '搜索工具、代码片段、项目...',
-      toggleTheme: '切换主题',
-      settings: '设置',
-      guide: '全局功能指南',
-      back: '返回',
-    },
-    dashboard: {
-      greetingMorning: '早上好',
-      greetingAfternoon: '下午好',
-      greetingEvening: '晚上好',
-      pendingTasks: '待办任务',
-      activeProjects: '活跃项目',
-      savedSnippets: '已存片段',
-      favorites: '收藏夹',
     },
     settings: {
       title: '系统设置',
@@ -380,7 +288,7 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
       environments: 'एन्वायरनमेंट',
       mockServer: 'मॉक सर्वर',
       openapi: 'ओपनएपीआई',
-      allTools: 'सभी टूल्स',
+      allTools: 'टूल्स',
       favorites: 'पसंदीदा',
       recent: 'हालिया',
       snippets: 'स्निपेट्स',
@@ -389,19 +297,6 @@ export const translations: Record<SupportedLocale, TranslationDictionary> = {
     },
     topbar: {
       searchPlaceholder: 'टूल्स, स्निपेट्स, प्रोजेक्ट्स खोजें...',
-      toggleTheme: 'थीम बदलें',
-      settings: 'सेटिंग्स',
-      guide: 'मार्गदर्शिका',
-      back: 'वापस जाएं',
-    },
-    dashboard: {
-      greetingMorning: 'शुभ प्रभात',
-      greetingAfternoon: 'शुभ दोपहर',
-      greetingEvening: 'शुभ संध्या',
-      pendingTasks: 'लंबित कार्य',
-      activeProjects: 'सक्रिय प्रोजेक्ट्स',
-      savedSnippets: 'सहेजे गए स्निपेट्स',
-      favorites: 'पसंदीदा',
     },
     settings: {
       title: 'सेटिंग्स',

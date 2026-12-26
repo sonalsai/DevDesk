@@ -5,12 +5,12 @@ DevDesk is a static React app. It has no backend: state lives in the browser, an
 ```text
 src/
 ├── components/
-│   ├── shell/       # AppShell (page switch, shortcuts), Sidebar, TopBar, CommandPalette
+│   ├── shell/       # AppShell (page switch, shortcuts), Sidebar, CommandPalette
 │   ├── common/      # Shared pieces: Modal, ConfirmDialog, CodeEditor, ToolLayout, …
 │   ├── tools/       # One file per tool, loaded when opened
 │   └── views/       # Pages: workspace/, api/, SettingsView, DocsGuideView
 ├── registry/
-│   ├── navigation.ts    # Sidebar sections and page names
+│   ├── navigation.ts    # Sidebar, API pages and page names
 │   └── toolsRegistry.ts # List of tools
 ├── context/         # WorkspaceContext (all saved data), toasts, language
 ├── services/        # Logic without UI: api/, config/, interop/, logs/, i18n/, storage, …

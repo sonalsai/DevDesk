@@ -127,7 +127,6 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="settings-container">
       <h1 className="page-title">{t('settings.title')}</h1>
-
       <section className="settings-section-card">
         <h2 className="settings-heading">{t('settings.appearance')}</h2>
         <Row title={t('settings.theme')} htmlFor="setting-theme">
@@ -221,7 +220,7 @@ export const SettingsView: React.FC = () => {
           <div className="settings-row" role="alert">
             <div className="settings-label-group">
               <span className="settings-title" style={{ color: 'var(--danger)' }}>
-                <AlertTriangle size={14} /> Data that could not be read
+                <AlertTriangle size={16} /> Data that could not be read
               </span>
               <span className="settings-desc">
                 Your last saved workspace was damaged, so DevDesk started fresh. Download the copy before you remove it.
@@ -229,7 +228,7 @@ export const SettingsView: React.FC = () => {
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn btn-secondary btn-sm" onClick={() => downloadText(`devdesk-damaged-${today()}.txt`, damagedCopy, 'text/plain')}>
-                <Download size={13} /> Download
+                <Download size={16} /> Download
               </button>
               <button
                 className="btn btn-subtle btn-sm"
@@ -259,12 +258,12 @@ export const SettingsView: React.FC = () => {
           title={t('settings.exportBackup')}
           description="Passwords, tokens and .env values are left out unless you include them. Notes, snippets and logs are exported as they are."
         >
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
             <input type="checkbox" checked={includeSecrets} onChange={(e) => setIncludeSecrets(e.target.checked)} />
             Include secrets
           </label>
           <button className="btn btn-primary btn-sm" onClick={handleExport}>
-            <Download size={13} />
+            <Download size={16} />
             <span>Export</span>
           </button>
         </Row>
@@ -272,14 +271,14 @@ export const SettingsView: React.FC = () => {
         <Row title={t('settings.importBackup')} description="Replaces everything with a backup file.">
           <input ref={fileInputRef} type="file" accept=".json,application/json" hidden onChange={handleImportFile} />
           <button className="btn btn-secondary btn-sm" onClick={() => fileInputRef.current?.click()}>
-            <Upload size={13} />
+            <Upload size={16} />
             <span>Choose file</span>
           </button>
         </Row>
 
         <Row title="Snapshots" description="Copies kept in this browser that you can go back to.">
           <button className="btn btn-secondary btn-sm" onClick={handleCreateSnapshot}>
-            <Camera size={13} />
+            <Camera size={16} />
             <span>Save a snapshot</span>
           </button>
         </Row>
@@ -308,11 +307,11 @@ export const SettingsView: React.FC = () => {
                         })
                       }
                     >
-                      <RotateCcw size={13} />
+                      <RotateCcw size={16} />
                       <span>Restore</span>
                     </button>
                     <button className="btn-icon" title="Download" aria-label={`Download ${snapshot.label}`} onClick={() => handleDownloadSnapshot(snapshot)}>
-                      <Download size={14} />
+                      <Download size={16} />
                     </button>
                     <button
                       className="btn-icon"
@@ -330,7 +329,7 @@ export const SettingsView: React.FC = () => {
                         })
                       }
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 </li>
@@ -357,7 +356,7 @@ export const SettingsView: React.FC = () => {
               })
             }
           >
-            <Trash2 size={13} />
+            <Trash2 size={16} />
             <span>Reset</span>
           </button>
         </Row>

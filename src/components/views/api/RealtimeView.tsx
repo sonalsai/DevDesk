@@ -11,12 +11,12 @@ export const RealtimeView: React.FC = () => {
   const [kind, setKind] = useState<(typeof KINDS)[number]['id']>('websocket');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 10 }}>
-      <div role="group" aria-label="Connection type" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <div role="group" aria-label="Connection type" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingBottom: 14 }}>
         {KINDS.map((k) => (
           <button
             key={k.id}
-            className={`btn btn-sm ${kind === k.id ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${kind === k.id ? 'btn-on' : 'btn-secondary'}`}
             aria-pressed={kind === k.id}
             title={k.hint}
             onClick={() => setKind(k.id)}

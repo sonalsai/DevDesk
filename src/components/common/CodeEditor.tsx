@@ -1,6 +1,7 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useMemo } from 'react';
 import { Copy, Check, Trash2, Download } from 'lucide-react';
 import { useToast, useWorkspace } from '@/hooks';
+import { highlightJson } from '@/utils/highlightJson';
 
 interface CodeEditorProps {
   label: string;
@@ -30,6 +31,9 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const [copied, setCopied] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLPreElement>(null);
+  // Wrapped lines could break in another place than the text you type in
+  const colored = useMemo(() => (wordWrap ? value : highlightJson(value)), [value, wordWrap]);
 
   const handleCopy = useCallback(() => {
     if (!value) return;
@@ -91,7 +95,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               title="Clear input"
               aria-label="Clear input"
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
               <span>Clear</span>
             </button>
           )}
@@ -102,18 +106,18 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               disabled={!value}
               title="Download content"
             >
-              <Download size={13} />
+              <Download size={16} />
               <span>Download</span>
             </button>
           )}
           <button
-            className={`btn btn-subtle btn-sm ${copied ? 'btn-primary' : ''}`}
+            className={`btn btn-subtle btn-sm ${copied ? 'btn-on' : ''}`}
             onClick={handleCopy}
             disabled={!value}
             title="Copy to clipboard"
           >
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{copied ? 'Copied ✓' : 'Copy'}</span>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
       </div>
@@ -124,19 +128,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <div
             ref={gutterRef}
             aria-hidden="true"
-            style={{
-              padding: '12px 8px 12px 10px',
-              backgroundColor: 'var(--bg-surface)',
-              borderRight: '1px solid var(--border-subtle)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 'var(--editor-font-size)',
-              lineHeight: '1.6',
-              color: 'var(--text-muted)',
-              textAlign: 'right',
-              userSelect: 'none',
-              overflowY: 'hidden',
-              minWidth: '38px',
-            }}
+            className="editor-gutter"
           >
             {Array.from({ length: lineCount }).map((_, i) => (
               <div key={i}>{i + 1}</div>
@@ -144,6 +136,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           </div>
         )}
 
+        <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+        {colored !== value && (
+          <pre ref={layerRef} aria-hidden="true" className="tool-editor-area code-layer" style={{ tabSize }}>
+            {colored}
+            {'\n '}
+          </pre>
+        )}
         <textarea
           ref={textareaRef}
           className="tool-editor-area"
@@ -156,15 +155,18 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           aria-label={label}
           wrap={wordWrap ? 'soft' : 'off'}
           onScroll={(e) => {
-            if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+            const { scrollTop, scrollLeft } = e.currentTarget;
+            gutterRef.current?.scrollTo(0, scrollTop);
+            layerRef.current?.scrollTo(scrollLeft, scrollTop);
           }}
-          style={{ flex: 1, tabSize }}
+          style={{ tabSize }}
         />
+        </div>
       </div>
 
       <div className="tool-panel-footer">
         <span>
-          {lineCount} {lineCount === 1 ? 'line' : 'lines'} • {charCount} chars
+          {lineCount} {lineCount === 1 ? 'line' : 'lines'}, {charCount} characters
         </span>
         <span>
           {byteCount > 1024 ? `${(byteCount / 1024).toFixed(1)} KB` : `${byteCount} B`}

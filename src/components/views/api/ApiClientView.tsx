@@ -12,7 +12,6 @@ import {
   Search,
   Check,
   StopCircle,
-  ListTree,
   Layers,
   ShieldCheck,
   CheckCircle2,
@@ -44,6 +43,7 @@ import {
 import { CurlToolkitModal } from './CurlToolkitModal';
 import { CodeGenerationModal } from './CodeGenerationModal';
 import { JsonPathExplorer } from './JsonPathExplorer';
+import { highlightJson } from '@/utils/highlightJson';
 
 const HTTP_METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -64,6 +64,9 @@ const COMMON_HEADERS = [
 /** Encodes for a query string but leaves {{variables}} readable, so they still get replaced. */
 const encodeKeepingVars = (text: string) =>
   encodeURIComponent(text).replace(/%7B%7B(.*?)%7D%7D/g, (_, name) => `{{${decodeURIComponent(name)}}}`);
+
+/** Kept apart so typing in a request does not color the response again */
+const JsonText = React.memo(({ text }: { text: string }) => <>{highlightJson(text)}</>);
 
 export const ApiClientView: React.FC = () => {
   const {
@@ -413,7 +416,7 @@ export const ApiClientView: React.FC = () => {
             Create a new request or open one from your collections to begin testing APIs.
           </p>
           <button className="btn btn-primary" onClick={() => createNewTab()}>
-            <Plus size={14} />
+            <Plus size={16} />
             <span>Create API Request</span>
           </button>
         </div>
@@ -437,21 +440,21 @@ export const ApiClientView: React.FC = () => {
     : 0;
 
   return (
-    <div className="view-container" style={{ display: 'flex', flexDirection: 'column', gap: 12, height: 'calc(100vh - 110px)', overflow: 'hidden' }}>
+    <div className="view-container" style={{ display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
       {/* Request Tabs Bar */}
       <div className="api-tabs-bar" style={{ display: 'flex', alignItems: 'center', gap: 4, overflowX: 'auto', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 6 }}>
         {apiTabs.map((tab) => (
           <div
             key={tab.id}
             className={`api-tab-pill ${tab.id === activeTabId ? 'active' : ''}`}
-            onClick={() => setActiveTabId(tab.id)}
             style={{
+              position: 'relative',
               display: 'flex',
               alignItems: 'center',
               gap: 6,
               padding: '5px 10px',
               borderRadius: 'var(--radius-sm)',
-              fontSize: 12,
+              fontSize: 13,
               cursor: 'pointer',
               background: tab.id === activeTabId ? 'var(--bg-sunken)' : 'transparent',
               border: tab.id === activeTabId ? '1px solid var(--border-subtle)' : '1px solid transparent',
@@ -462,13 +465,13 @@ export const ApiClientView: React.FC = () => {
           >
             <span
               style={{
-                fontSize: 10,
-                fontWeight: 700,
+                fontSize: 13,
+                fontWeight: 600,
                 color:
                   tab.request.method === 'GET'
                     ? 'var(--success)'
                     : tab.request.method === 'POST'
-                    ? 'var(--accent-hover)'
+                    ? 'var(--info)'
                     : tab.request.method === 'DELETE'
                     ? 'var(--danger)'
                     : 'var(--warning)',
@@ -476,28 +479,26 @@ export const ApiClientView: React.FC = () => {
             >
               {tab.request.method}
             </span>
-            <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <button
+              className="tool-card-open"
+              aria-current={tab.id === activeTabId ? 'true' : undefined}
+              onClick={() => setActiveTabId(tab.id)}
+              style={{ display: 'block', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}
+            >
               {tab.title}
-            </span>
-            {tab.isDirty && <span style={{ color: 'var(--accent-hover)', fontSize: 14 }}>•</span>}
+            </button>
+            {tab.isDirty && <span title="Not saved" style={{ fontSize: 14 }}>•</span>}
             {apiTabs.length > 1 && (
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
+              <button
+                className="btn-icon tab-close"
+                onClick={() => {
                   if (!tab.isDirty || confirm(`Close "${tab.title}" and lose its unsaved changes?`)) closeTab(tab.id);
                 }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: 2,
-                  borderRadius: 3,
-                  cursor: 'pointer',
-                  opacity: 0.6,
-                }}
                 title="Close tab"
+                aria-label={`Close ${tab.title}`}
               >
-                <X size={12} />
-              </span>
+                <X size={14} />
+              </button>
             )}
           </div>
         ))}
@@ -508,17 +509,18 @@ export const ApiClientView: React.FC = () => {
           title="New request tab"
           style={{ padding: '4px 8px' }}
         >
-          <Plus size={14} />
+          <Plus size={16} />
         </button>
 
         {/* Environment Selector */}
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Env:</span>
+          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Env:</span>
           <select
+            aria-label="Environment"
             className="input-select"
             value={activeEnvironment?.id || ''}
             onChange={(e) => setActiveEnvironmentId(e.target.value)}
-            style={{ fontSize: 11, padding: '3px 8px', height: 26 }}
+            style={{ fontSize: 13, padding: '3px 8px', height: 26 }}
           >
             <option value="">No Environment</option>
             {data.environments.map((env) => (
@@ -533,18 +535,19 @@ export const ApiClientView: React.FC = () => {
       {/* Main Request Bar: Method + URL + Send/Cancel + Actions */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <select
+          aria-label="Method"
           className="input-select"
           value={activeRequest.method}
           onChange={(e) => updateCurrentRequest({ method: e.target.value as HttpMethod })}
           style={{
-            fontWeight: 700,
+            fontWeight: 600,
             fontSize: 13,
             width: 100,
             color:
               activeRequest.method === 'GET'
                 ? 'var(--success)'
                 : activeRequest.method === 'POST'
-                ? 'var(--accent-hover)'
+                ? 'var(--info)'
                 : activeRequest.method === 'DELETE'
                 ? 'var(--danger)'
                 : 'var(--warning)',
@@ -583,34 +586,34 @@ export const ApiClientView: React.FC = () => {
                 backgroundColor: 'var(--bg-sunken)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-md)',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+                boxShadow: 'var(--shadow-lg)',
                 maxHeight: 180,
                 overflowY: 'auto',
               }}
             >
-              <div style={{ padding: '4px 8px', fontSize: 10, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)' }}>
+              <div style={{ padding: '4px 8px', fontSize: 13, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)' }}>
                 Environment Variables ({activeEnvironment?.name || 'Active'})
               </div>
               {filteredVars.map((v) => (
-                <div
+                <button type="button"
                   key={v.id}
                   onClick={() => insertVariable(v.key)}
                   style={{
                     padding: '6px 10px',
-                    fontSize: 12,
+                    fontSize: 13,
                     display: 'flex',
                     justifyContent: 'space-between',
                     cursor: 'pointer',
                     fontFamily: 'var(--font-mono)',
                     borderBottom: '1px solid var(--border-subtle)',
                   }}
-                  className="autocomplete-item"
+                  className="row-button autocomplete-item"
                 >
-                  <span style={{ color: 'var(--accent-hover)', fontWeight: 600 }}>{'{{' + v.key + '}}'}</span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                  <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{'{{' + v.key + '}}'}</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>
                     {v.isSecret ? '••••••••' : v.value || 'empty'}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -619,19 +622,19 @@ export const ApiClientView: React.FC = () => {
         {/* Send / Cancel */}
         {isLoading ? (
           <button className="btn btn-danger" onClick={handleCancel}>
-            <StopCircle size={14} />
+            <StopCircle size={16} />
             <span>Cancel</span>
           </button>
         ) : (
           <button className="btn btn-primary" onClick={handleSend} title="Send request (⌘+Enter)">
-            <Send size={14} />
+            <Send size={16} />
             <span>Send</span>
           </button>
         )}
 
         {/* Save */}
         <button className="btn btn-secondary" onClick={handleSave} title="Save to collection (⌘+S)">
-          <Save size={14} />
+          <Save size={16} />
           <span>Save</span>
         </button>
 
@@ -641,7 +644,7 @@ export const ApiClientView: React.FC = () => {
           onClick={() => setShowCurlModal(true)}
           title="cURL Import & Export"
         >
-          <Terminal size={14} />
+          <Terminal size={16} />
           <span>cURL</span>
         </button>
 
@@ -651,7 +654,7 @@ export const ApiClientView: React.FC = () => {
           onClick={() => setShowCodeModal(true)}
           title="Generate multi-language code snippets"
         >
-          <Code2 size={14} />
+          <Code2 size={16} />
           <span>Code</span>
         </button>
       </div>
@@ -674,9 +677,9 @@ export const ApiClientView: React.FC = () => {
             style={{
               display: 'flex',
               borderBottom: '1px solid var(--border-subtle)',
-              padding: '6px 12px 0 12px',
-              gap: 8,
-              background: 'var(--bg-sunken)',
+              padding: '0 16px',
+              gap: 18,
+              overflowX: 'auto',
             }}
           >
             {(['params', 'headers', 'auth', 'body', 'tests', 'extract'] as const).map((tab) => {
@@ -694,21 +697,8 @@ export const ApiClientView: React.FC = () => {
               return (
                 <button
                   key={tab}
-                  className={`btn-subtab ${requestTab === tab ? 'active' : ''}`}
+                  className={`tab-btn ${requestTab === tab ? 'active' : ''}`}
                   onClick={() => setRequestTab(tab)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: '6px 10px',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    color: requestTab === tab ? 'var(--accent-hover)' : 'var(--text-secondary)',
-                    borderBottom: requestTab === tab ? '2px solid var(--accent-hover)' : '2px solid transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
                 >
                   <span style={{ textTransform: 'capitalize' }}>
                     {tab === 'tests' ? 'Tests' : tab === 'extract' ? 'Chaining' : tab}
@@ -716,10 +706,10 @@ export const ApiClientView: React.FC = () => {
                   {count > 0 && (
                     <span
                       style={{
-                        fontSize: 10,
+                        fontSize: 13,
                         backgroundColor: 'var(--border-subtle)',
                         padding: '1px 5px',
-                        borderRadius: 8,
+                        borderRadius: 'var(--radius-sm)',
                         color: 'var(--text-primary)',
                       }}
                     >
@@ -737,7 +727,7 @@ export const ApiClientView: React.FC = () => {
             {requestTab === 'params' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Query Parameters (Auto-synced with URL)</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Query Parameters (Auto-synced with URL)</span>
                   <button
                     className="btn btn-sm btn-ghost"
                     onClick={() => {
@@ -745,7 +735,7 @@ export const ApiClientView: React.FC = () => {
                       handleParamsChange(newP);
                     }}
                   >
-                    <Plus size={12} /> Add Param
+                    <Plus size={16} /> Add Param
                   </button>
                 </div>
 
@@ -764,6 +754,7 @@ export const ApiClientView: React.FC = () => {
                       }}
                     >
                       <input
+                        aria-label="Use this parameter"
                         type="checkbox"
                         checked={param.enabled}
                         onChange={(e) => {
@@ -774,10 +765,11 @@ export const ApiClientView: React.FC = () => {
                       />
                       <input
                         type="text"
+                        aria-label="Key"
                         placeholder="Key"
                         value={param.key}
                         className="input-field"
-                        style={{ height: 26, fontSize: 12 }}
+                        style={{ height: 26, fontSize: 13 }}
                         onChange={(e) => {
                           const updated = [...activeRequest.params];
                           updated[index] = { ...param, key: e.target.value };
@@ -786,10 +778,11 @@ export const ApiClientView: React.FC = () => {
                       />
                       <input
                         type="text"
+                        aria-label="Value"
                         placeholder="Value (e.g. {{user_id}})"
                         value={param.value}
                         className="input-field"
-                        style={{ height: 26, fontSize: 12 }}
+                        style={{ height: 26, fontSize: 13 }}
                         onChange={(e) => {
                           const updated = [...activeRequest.params];
                           updated[index] = { ...param, value: e.target.value };
@@ -805,12 +798,12 @@ export const ApiClientView: React.FC = () => {
                         }}
                         title="Delete parameter"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   ))}
                   {activeRequest.params.length === 0 && (
-                    <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+                    <div style={{ padding: 12, textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
                       No query parameters. Click "+ Add Param" to add one.
                     </div>
                   )}
@@ -822,7 +815,7 @@ export const ApiClientView: React.FC = () => {
             {requestTab === 'headers' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>HTTP Headers</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>HTTP Headers</span>
                   <button
                     className="btn btn-sm btn-ghost"
                     onClick={() => {
@@ -830,7 +823,7 @@ export const ApiClientView: React.FC = () => {
                       updateCurrentRequest({ headers: newH });
                     }}
                   >
-                    <Plus size={12} /> Add Header
+                    <Plus size={16} /> Add Header
                   </button>
                 </div>
 
@@ -849,6 +842,7 @@ export const ApiClientView: React.FC = () => {
                       }}
                     >
                       <input
+                        aria-label="Use this header"
                         type="checkbox"
                         checked={header.enabled}
                         onChange={(e) => {
@@ -859,11 +853,12 @@ export const ApiClientView: React.FC = () => {
                       />
                       <input
                         type="text"
+                        aria-label="Header name"
                         placeholder="Header (e.g. Content-Type)"
                         list="common-headers-list"
                         value={header.key}
                         className="input-field"
-                        style={{ height: 26, fontSize: 12 }}
+                        style={{ height: 26, fontSize: 13 }}
                         onChange={(e) => {
                           const updated = [...activeRequest.headers];
                           updated[index] = { ...header, key: e.target.value };
@@ -872,10 +867,11 @@ export const ApiClientView: React.FC = () => {
                       />
                       <input
                         type="text"
+                        aria-label="Value"
                         placeholder="Value (e.g. application/json or {{token}})"
                         value={header.value}
                         className="input-field"
-                        style={{ height: 26, fontSize: 12 }}
+                        style={{ height: 26, fontSize: 13 }}
                         onChange={(e) => {
                           const updated = [...activeRequest.headers];
                           updated[index] = { ...header, value: e.target.value };
@@ -891,12 +887,12 @@ export const ApiClientView: React.FC = () => {
                         }}
                         title="Delete header"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   ))}
                   {activeRequest.headers.length === 0 && (
-                    <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+                    <div style={{ padding: 12, textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
                       No custom headers. Click "+ Add Header" to define headers.
                     </div>
                   )}
@@ -914,8 +910,9 @@ export const ApiClientView: React.FC = () => {
             {requestTab === 'auth' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Type:</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Type:</span>
                   <select
+                    aria-label="Auth type"
                     className="input-select"
                     value={activeRequest.auth.type}
                     onChange={(e) => {
@@ -926,7 +923,7 @@ export const ApiClientView: React.FC = () => {
                         },
                       });
                     }}
-                    style={{ width: 140, fontSize: 12 }}
+                    style={{ width: 140, fontSize: 13 }}
                   >
                     <option value="none">No Auth</option>
                     <option value="bearer">Bearer Token</option>
@@ -937,10 +934,11 @@ export const ApiClientView: React.FC = () => {
 
                 {activeRequest.auth.type === 'bearer' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Token</label>
+                    <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Token</label>
                     <input
                       type="text"
                       className="input-field"
+                      aria-label="eyJhbGci... or {{token}}"
                       placeholder="eyJhbGci... or {{token}}"
                       value={activeRequest.auth.bearerToken || ''}
                       onChange={(e) =>
@@ -948,9 +946,9 @@ export const ApiClientView: React.FC = () => {
                           auth: { ...activeRequest.auth, bearerToken: e.target.value },
                         })
                       }
-                      style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}
+                      style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}
                     />
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                       Supports variable references like <code>{'{{token}}'}</code>. Not saved in request history.
                     </span>
                   </div>
@@ -959,10 +957,11 @@ export const ApiClientView: React.FC = () => {
                 {activeRequest.auth.type === 'basic' && (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                     <div>
-                      <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Username</label>
+                      <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Username</label>
                       <input
                         type="text"
                         className="input-field"
+                        aria-label="admin or {{username}}"
                         placeholder="admin or {{username}}"
                         value={activeRequest.auth.basicUsername || ''}
                         onChange={(e) =>
@@ -970,14 +969,15 @@ export const ApiClientView: React.FC = () => {
                             auth: { ...activeRequest.auth, basicUsername: e.target.value },
                           })
                         }
-                        style={{ fontSize: 12 }}
+                        style={{ fontSize: 13 }}
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Password</label>
+                      <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Password</label>
                       <input
                         type="password"
                         className="input-field"
+                        aria-label="•••••••• or {{password}}"
                         placeholder="•••••••• or {{password}}"
                         value={activeRequest.auth.basicPassword || ''}
                         onChange={(e) =>
@@ -985,7 +985,7 @@ export const ApiClientView: React.FC = () => {
                             auth: { ...activeRequest.auth, basicPassword: e.target.value },
                           })
                         }
-                        style={{ fontSize: 12 }}
+                        style={{ fontSize: 13 }}
                       />
                     </div>
                   </div>
@@ -995,10 +995,11 @@ export const ApiClientView: React.FC = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                       <div>
-                        <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Key</label>
+                        <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Key</label>
                         <input
                           type="text"
                           className="input-field"
+                          aria-label="X-API-Key or api_key"
                           placeholder="X-API-Key or api_key"
                           value={activeRequest.auth.apiKeyName || ''}
                           onChange={(e) =>
@@ -1006,14 +1007,15 @@ export const ApiClientView: React.FC = () => {
                               auth: { ...activeRequest.auth, apiKeyName: e.target.value },
                             })
                           }
-                          style={{ fontSize: 12 }}
+                          style={{ fontSize: 13 }}
                         />
                       </div>
                       <div>
-                        <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Value</label>
+                        <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Value</label>
                         <input
                           type="text"
                           className="input-field"
+                          aria-label="secret_xyz or {{api_key}}"
                           placeholder="secret_xyz or {{api_key}}"
                           value={activeRequest.auth.apiKeyValue || ''}
                           onChange={(e) =>
@@ -1021,13 +1023,13 @@ export const ApiClientView: React.FC = () => {
                               auth: { ...activeRequest.auth, apiKeyValue: e.target.value },
                             })
                           }
-                          style={{ fontSize: 12 }}
+                          style={{ fontSize: 13 }}
                         />
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Add to:</span>
-                      <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Add to:</span>
+                      <label style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <input
                           type="radio"
                           name="apiKeyLocation"
@@ -1040,7 +1042,7 @@ export const ApiClientView: React.FC = () => {
                         />
                         Header
                       </label>
-                      <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <label style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <input
                           type="radio"
                           name="apiKeyLocation"
@@ -1068,13 +1070,13 @@ export const ApiClientView: React.FC = () => {
                     {(['none', 'json', 'form-urlencoded', 'multipart', 'raw'] as BodyType[]).map((type) => (
                       <button
                         key={type}
-                        className={`btn btn-sm ${activeRequest.body.type === type ? 'btn-primary' : 'btn-secondary'}`}
+                        className={`btn btn-sm ${activeRequest.body.type === type ? 'btn-on' : 'btn-secondary'}`}
                         onClick={() =>
                           updateCurrentRequest({
                             body: { ...activeRequest.body, type },
                           })
                         }
-                        style={{ fontSize: 11, padding: '3px 8px' }}
+                        style={{ fontSize: 13, padding: '3px 8px' }}
                       >
                         {type === 'none' ? 'None' : type === 'form-urlencoded' ? 'Form URL-encoded' : type.toUpperCase()}
                       </button>
@@ -1095,13 +1097,14 @@ export const ApiClientView: React.FC = () => {
 
                 {/* Body Editors */}
                 {activeRequest.body.type === 'none' && (
-                  <div style={{ padding: 24, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+                  <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
                     This request does not include a body payload.
                   </div>
                 )}
 
                 {activeRequest.body.type === 'json' && (
                   <textarea
+                    aria-label="JSON body"
                     className="tool-editor-area"
                     value={activeRequest.body.jsonContent}
                     onChange={(e) =>
@@ -1114,9 +1117,9 @@ export const ApiClientView: React.FC = () => {
                       minHeight: 180,
                       flex: 1,
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 12,
+                      fontSize: 13,
                       borderRadius: 'var(--radius-sm)',
-                      border: '1px solid var(--border-subtle)',
+                      border: '1px solid var(--border-input)',
                     }}
                     spellCheck={false}
                   />
@@ -1131,14 +1134,15 @@ export const ApiClientView: React.FC = () => {
                         body: { ...activeRequest.body, rawText: e.target.value },
                       })
                     }
+                    aria-label="Raw plain text payload"
                     placeholder="Raw plain text payload..."
                     style={{
                       minHeight: 180,
                       flex: 1,
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 12,
+                      fontSize: 13,
                       borderRadius: 'var(--radius-sm)',
-                      border: '1px solid var(--border-subtle)',
+                      border: '1px solid var(--border-input)',
                     }}
                     spellCheck={false}
                   />
@@ -1147,7 +1151,7 @@ export const ApiClientView: React.FC = () => {
                 {(activeRequest.body.type === 'form-urlencoded' || activeRequest.body.type === 'multipart') && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                         {activeRequest.body.type === 'multipart' ? 'Multipart Form Data' : 'URL-Encoded Key/Values'}
                       </span>
                       <button
@@ -1168,7 +1172,7 @@ export const ApiClientView: React.FC = () => {
                           }
                         }}
                       >
-                        <Plus size={12} /> Add Field
+                        <Plus size={16} /> Add Field
                       </button>
                     </div>
 
@@ -1189,6 +1193,7 @@ export const ApiClientView: React.FC = () => {
                           }}
                         >
                           <input
+                            aria-label="Use this field"
                             type="checkbox"
                             checked={item.enabled}
                             onChange={(e) => {
@@ -1205,9 +1210,10 @@ export const ApiClientView: React.FC = () => {
                           />
                           <input
                             type="text"
+                            aria-label="Key"
                             placeholder="Key"
                             className="input-field"
-                            style={{ height: 26, fontSize: 12 }}
+                            style={{ height: 26, fontSize: 13 }}
                             value={item.key}
                             onChange={(e) => {
                               if (activeRequest.body.type === 'multipart') {
@@ -1223,9 +1229,10 @@ export const ApiClientView: React.FC = () => {
                           />
                           <input
                             type="text"
+                            aria-label="Value"
                             placeholder="Value"
                             className="input-field"
-                            style={{ height: 26, fontSize: 12 }}
+                            style={{ height: 26, fontSize: 13 }}
                             value={item.value}
                             onChange={(e) => {
                               if (activeRequest.body.type === 'multipart') {
@@ -1240,6 +1247,7 @@ export const ApiClientView: React.FC = () => {
                             }}
                           />
                           <button
+                            aria-label="Delete"
                             className="btn-icon"
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                             onClick={() => {
@@ -1252,7 +1260,7 @@ export const ApiClientView: React.FC = () => {
                               }
                             }}
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       ))}
@@ -1268,7 +1276,7 @@ export const ApiClientView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>Response Assertions</strong>
-                    <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                       Declarative test assertions executed safely in-browser without eval().
                     </div>
                   </div>
@@ -1286,16 +1294,16 @@ export const ApiClientView: React.FC = () => {
                       });
                     }}
                   >
-                    <Plus size={12} /> Add Assertion
+                    <Plus size={16} /> Add Assertion
                   </button>
                 </div>
 
                 {/* Preset quick buttons */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)', alignSelf: 'center' }}>Presets:</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)', alignSelf: 'center' }}>Presets:</span>
                   <button
                     className="btn btn-sm btn-ghost"
-                    style={{ fontSize: 11, padding: '2px 8px' }}
+                    style={{ fontSize: 13, padding: '2px 8px' }}
                     onClick={() => {
                       const ast: ApiAssertion = { id: `ast-${Date.now()}`, type: 'status_code', expected: '200', enabled: true };
                       updateCurrentRequest({ assertions: [...(activeRequest.assertions || []), ast] });
@@ -1305,7 +1313,7 @@ export const ApiClientView: React.FC = () => {
                   </button>
                   <button
                     className="btn btn-sm btn-ghost"
-                    style={{ fontSize: 11, padding: '2px 8px' }}
+                    style={{ fontSize: 13, padding: '2px 8px' }}
                     onClick={() => {
                       const ast: ApiAssertion = { id: `ast-${Date.now()}`, type: 'status_2xx', enabled: true };
                       updateCurrentRequest({ assertions: [...(activeRequest.assertions || []), ast] });
@@ -1315,7 +1323,7 @@ export const ApiClientView: React.FC = () => {
                   </button>
                   <button
                     className="btn btn-sm btn-ghost"
-                    style={{ fontSize: 11, padding: '2px 8px' }}
+                    style={{ fontSize: 13, padding: '2px 8px' }}
                     onClick={() => {
                       const ast: ApiAssertion = { id: `ast-${Date.now()}`, type: 'response_time', expected: '1000', enabled: true };
                       updateCurrentRequest({ assertions: [...(activeRequest.assertions || []), ast] });
@@ -1325,7 +1333,7 @@ export const ApiClientView: React.FC = () => {
                   </button>
                   <button
                     className="btn btn-sm btn-ghost"
-                    style={{ fontSize: 11, padding: '2px 8px' }}
+                    style={{ fontSize: 13, padding: '2px 8px' }}
                     onClick={() => {
                       const ast: ApiAssertion = { id: `ast-${Date.now()}`, type: 'json_path_exists', target: '$.id', enabled: true };
                       updateCurrentRequest({ assertions: [...(activeRequest.assertions || []), ast] });
@@ -1337,7 +1345,7 @@ export const ApiClientView: React.FC = () => {
 
                 {/* Assertions Table */}
                 {(!activeRequest.assertions || activeRequest.assertions.length === 0) ? (
-                  <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--text-muted)', fontSize: 12 }}>
+                  <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--text-muted)', fontSize: 13 }}>
                     No assertions configured. Add an assertion or click a preset above to test response status, latency, headers, or JSON data.
                   </div>
                 ) : (
@@ -1357,6 +1365,7 @@ export const ApiClientView: React.FC = () => {
                         }}
                       >
                         <input
+                          aria-label="Use this test"
                           type="checkbox"
                           checked={ast.enabled}
                           onChange={(e) => {
@@ -1366,6 +1375,7 @@ export const ApiClientView: React.FC = () => {
                           }}
                         />
                         <select
+                          aria-label="What to test"
                           value={ast.type}
                           onChange={(e) => {
                             const updated = [...(activeRequest.assertions || [])];
@@ -1373,7 +1383,7 @@ export const ApiClientView: React.FC = () => {
                             updateCurrentRequest({ assertions: updated });
                           }}
                           className="input-field"
-                          style={{ height: 28, fontSize: 11, padding: '2px 6px' }}
+                          style={{ height: 28, fontSize: 13, padding: '2px 6px' }}
                         >
                           <option value="status_code">Status equals</option>
                           <option value="status_2xx">Status is 2xx</option>
@@ -1388,6 +1398,7 @@ export const ApiClientView: React.FC = () => {
                         {/* Target input */}
                         {['header_exists', 'header_equals', 'json_path_exists', 'json_path_equals'].includes(ast.type) ? (
                           <input
+                            aria-label="Target"
                             type="text"
                             placeholder={ast.type.includes('header') ? 'Header name (e.g. content-type)' : 'JSONPath (e.g. $.user.id)'}
                             value={ast.target || ''}
@@ -1397,10 +1408,10 @@ export const ApiClientView: React.FC = () => {
                               updateCurrentRequest({ assertions: updated });
                             }}
                             className="input-field"
-                            style={{ height: 28, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                            style={{ height: 28, fontSize: 13, fontFamily: 'var(--font-mono)' }}
                           />
                         ) : (
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', paddingLeft: 6 }}>
+                          <div style={{ fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic', paddingLeft: 6 }}>
                             {ast.type === 'status_2xx' ? 'No target needed' : ast.type === 'body_contains' ? 'Response body' : 'HTTP status'}
                           </div>
                         )}
@@ -1408,6 +1419,7 @@ export const ApiClientView: React.FC = () => {
                         {/* Expected input */}
                         {ast.type !== 'status_2xx' && ast.type !== 'header_exists' && ast.type !== 'json_path_exists' ? (
                           <input
+                            aria-label="Expected value"
                             type="text"
                             placeholder={ast.type === 'response_time' ? 'Max ms (e.g. 500)' : 'Expected value'}
                             value={ast.expected || ''}
@@ -1417,15 +1429,16 @@ export const ApiClientView: React.FC = () => {
                               updateCurrentRequest({ assertions: updated });
                             }}
                             className="input-field"
-                            style={{ height: 28, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                            style={{ height: 28, fontSize: 13, fontFamily: 'var(--font-mono)' }}
                           />
                         ) : (
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', paddingLeft: 6 }}>
+                          <div style={{ fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic', paddingLeft: 6 }}>
                             Existence check
                           </div>
                         )}
 
                         <button
+                          aria-label="Delete"
                           className="btn btn-sm btn-ghost"
                           style={{ padding: 4, color: 'var(--danger)' }}
                           onClick={() => {
@@ -1433,7 +1446,7 @@ export const ApiClientView: React.FC = () => {
                             updateCurrentRequest({ assertions: updated });
                           }}
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     ))}
@@ -1448,7 +1461,7 @@ export const ApiClientView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>Variable Extractions (Request Chaining)</strong>
-                    <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                       Automatically extract response values via JSONPath and store them into active Environment variables.
                     </div>
                   </div>
@@ -1466,12 +1479,12 @@ export const ApiClientView: React.FC = () => {
                       });
                     }}
                   >
-                    <Plus size={12} /> Add Extraction Rule
+                    <Plus size={16} /> Add Extraction Rule
                   </button>
                 </div>
 
                 {(!activeRequest.extractions || activeRequest.extractions.length === 0) ? (
-                  <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--text-muted)', fontSize: 12 }}>
+                  <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--text-muted)', fontSize: 13 }}>
                     No extraction rules defined. Extract fields like <code>$.token</code> or <code>$.user.id</code> into environment variables for subsequent requests.
                   </div>
                 ) : (
@@ -1491,6 +1504,7 @@ export const ApiClientView: React.FC = () => {
                         }}
                       >
                         <input
+                          aria-label="Use this rule"
                           type="checkbox"
                           checked={rule.enabled}
                           onChange={(e) => {
@@ -1500,9 +1514,10 @@ export const ApiClientView: React.FC = () => {
                           }}
                         />
                         <div>
-                          <label style={{ fontSize: 10, color: 'var(--text-muted)', display: 'block' }}>JSONPath Expression</label>
+                          <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block' }}>JSONPath Expression</label>
                           <input
                             type="text"
+                            aria-label="$.token or $.data[0].id"
                             placeholder="$.token or $.data[0].id"
                             value={rule.jsonPath}
                             onChange={(e) => {
@@ -1511,13 +1526,14 @@ export const ApiClientView: React.FC = () => {
                               updateCurrentRequest({ extractions: updated });
                             }}
                             className="input-field"
-                            style={{ height: 28, fontSize: 11, fontFamily: 'var(--font-mono)', width: '100%' }}
+                            style={{ height: 28, fontSize: 13, fontFamily: 'var(--font-mono)', width: '100%' }}
                           />
                         </div>
                         <div>
-                          <label style={{ fontSize: 10, color: 'var(--text-muted)', display: 'block' }}>Environment Variable Name</label>
+                          <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block' }}>Environment Variable Name</label>
                           <input
                             type="text"
+                            aria-label="auth_token"
                             placeholder="auth_token"
                             value={rule.variableName}
                             onChange={(e) => {
@@ -1526,10 +1542,11 @@ export const ApiClientView: React.FC = () => {
                               updateCurrentRequest({ extractions: updated });
                             }}
                             className="input-field"
-                            style={{ height: 28, fontSize: 11, fontFamily: 'var(--font-mono)', width: '100%' }}
+                            style={{ height: 28, fontSize: 13, fontFamily: 'var(--font-mono)', width: '100%' }}
                           />
                         </div>
                         <button
+                          aria-label="Delete"
                           className="btn btn-sm btn-ghost"
                           style={{ padding: 4, color: 'var(--danger)', marginTop: 12 }}
                           onClick={() => {
@@ -1537,7 +1554,7 @@ export const ApiClientView: React.FC = () => {
                             updateCurrentRequest({ extractions: updated });
                           }}
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     ))}
@@ -1574,16 +1591,16 @@ export const ApiClientView: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span
                   style={{
-                    fontSize: 12,
-                    fontWeight: 700,
+                    fontSize: 13,
+                    fontWeight: 600,
                     padding: '2px 8px',
                     borderRadius: 'var(--radius-sm)',
                     backgroundColor:
                       response.status >= 200 && response.status < 300
-                        ? 'rgba(46, 204, 113, 0.15)'
+                        ? 'var(--success-subtle)'
                         : response.status >= 400
-                        ? 'rgba(231, 76, 60, 0.15)'
-                        : 'rgba(241, 196, 15, 0.15)',
+                        ? 'var(--danger-subtle)'
+                        : 'var(--warning-subtle)',
                     color:
                       response.status >= 200 && response.status < 300
                         ? 'var(--success)'
@@ -1595,11 +1612,11 @@ export const ApiClientView: React.FC = () => {
                   {response.status} {response.statusText}
                 </span>
 
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                   Time: <strong style={{ color: 'var(--text-primary)' }}>{response.timeMs} ms</strong>
                 </span>
 
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                   Size: <strong style={{ color: 'var(--text-primary)' }}>{(response.sizeBytes / 1024).toFixed(2)} KB</strong>
                 </span>
 
@@ -1608,15 +1625,15 @@ export const ApiClientView: React.FC = () => {
                   const total = response.assertionResults.length;
                   const allPass = passed === total;
                   return (
-                    <span
+                    <button type="button"
                       onClick={() => setResponseTab('testResults')}
                       style={{
-                        fontSize: 11,
+                        fontSize: 13,
                         fontWeight: 600,
                         padding: '2px 8px',
                         borderRadius: 'var(--radius-sm)',
                         cursor: 'pointer',
-                        backgroundColor: allPass ? 'rgba(46, 204, 113, 0.15)' : 'rgba(231, 76, 60, 0.15)',
+                        backgroundColor: allPass ? 'var(--success-subtle)' : 'var(--danger-subtle)',
                         color: allPass ? 'var(--success)' : 'var(--danger)',
                         display: 'flex',
                         alignItems: 'center',
@@ -1624,14 +1641,14 @@ export const ApiClientView: React.FC = () => {
                       }}
                       title="Click to view assertion test details"
                     >
-                      <ShieldCheck size={12} />
+                      <ShieldCheck size={16} />
                       {passed}/{total} Tests Passed
-                    </span>
+                    </button>
                   );
                 })()}
               </div>
             ) : (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                 {isLoading ? 'Executing request...' : 'No response yet'}
               </span>
             )}
@@ -1643,14 +1660,14 @@ export const ApiClientView: React.FC = () => {
                   onClick={handleCopyResponse}
                   title="Copy response body"
                 >
-                  {copiedResponse ? <Check size={13} /> : <Copy size={13} />}
+                  {copiedResponse ? <Check size={16} /> : <Copy size={16} />}
                 </button>
                 <button
                   className="btn btn-sm btn-ghost"
                   onClick={handleDownloadResponse}
                   title="Download response"
                 >
-                  <Download size={13} />
+                  <Download size={16} />
                 </button>
               </div>
             )}
@@ -1663,57 +1680,44 @@ export const ApiClientView: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '4px 12px',
+                flexWrap: 'wrap',
+                gap: '6px 16px',
+                padding: '0 14px',
                 borderBottom: '1px solid var(--border-subtle)',
                 background: 'var(--bg-surface)',
               }}
             >
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 16 }}>
                 {(['body', 'headers', 'raw', 'path', 'testResults'] as const).map((tab) => (
                   <button
                     key={tab}
-                    className={`btn-subtab ${responseTab === tab ? 'active' : ''}`}
+                    className={`tab-btn ${responseTab === tab ? 'active' : ''}`}
                     onClick={() => setResponseTab(tab)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: '4px 8px',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      color: responseTab === tab ? 'var(--accent-hover)' : 'var(--text-secondary)',
-                      borderBottom: responseTab === tab ? '2px solid var(--accent-hover)' : '2px solid transparent',
-                      textTransform: 'capitalize',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
                   >
-                    {tab === 'path' && <ListTree size={12} />}
-                    {tab === 'testResults' && <ShieldCheck size={12} />}
                     {tab === 'path'
                       ? 'JSON Path'
                       : tab === 'testResults'
-                      ? `Test Results ${response.assertionResults ? `(${response.assertionResults.filter((r) => r.passed).length}/${response.assertionResults.length})` : ''}`
-                      : tab}
+                      ? `Tests ${response.assertionResults ? `(${response.assertionResults.filter((r) => r.passed).length}/${response.assertionResults.length})` : ''}`
+                      : tab[0].toUpperCase() + tab.slice(1)}
                   </button>
                 ))}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBlock: 5 }}>
                 <div style={{ position: 'relative' }}>
                   <input
                     type="text"
+                    aria-label="Search response"
                     placeholder="Search response..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="input-field"
-                    style={{ height: 24, fontSize: 11, paddingLeft: 22, width: 140 }}
+                    style={{ height: 32, fontSize: 13, paddingLeft: 30, width: 170 }}
                   />
-                  <Search size={11} style={{ position: 'absolute', left: 7, top: 7, color: 'var(--text-muted)' }} />
+                  <Search size={16} style={{ position: 'absolute', left: 9, top: 8, color: 'var(--text-muted)' }} />
                 </div>
                 {searchQuery && (
-                  <span style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
                     {searchMatches} match{searchMatches === 1 ? '' : 'es'}
                   </span>
                 )}
@@ -1737,7 +1741,7 @@ export const ApiClientView: React.FC = () => {
               >
                 <Terminal size={32} />
                 <span style={{ fontSize: 13 }}>Enter a URL and click "Send" to inspect the API response.</span>
-                <span style={{ fontSize: 11 }}>Shortcut: <kbd>⌘</kbd> + <kbd>Enter</kbd></span>
+                <span style={{ fontSize: 13 }}>Shortcut: <kbd>⌘</kbd> + <kbd>Enter</kbd></span>
               </div>
             )}
 
@@ -1749,7 +1753,7 @@ export const ApiClientView: React.FC = () => {
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--accent-hover)',
+                  color: 'var(--accent)',
                   gap: 12,
                 }}
               >
@@ -1762,11 +1766,10 @@ export const ApiClientView: React.FC = () => {
               <div
                 style={{
                   padding: 12,
-                  backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                  border: '1px solid var(--danger)',
+                  backgroundColor: 'var(--danger-subtle)',
                   borderRadius: 'var(--radius-md)',
                   marginBottom: 12,
-                  fontSize: 12,
+                  fontSize: 13,
                   lineHeight: '1.5',
                   color: 'var(--text-primary)',
                 }}
@@ -1783,13 +1786,13 @@ export const ApiClientView: React.FC = () => {
                 className="tool-editor-area"
                 style={{
                   margin: 0,
-                  fontSize: 12,
+                  fontSize: 13,
                   fontFamily: 'var(--font-mono)',
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-all',
                 }}
               >
-                {parsedJsonData ? JSON.stringify(parsedJsonData, null, 2) : response.data}
+                <JsonText text={parsedJsonData ? JSON.stringify(parsedJsonData, null, 2) : response.data} />
               </pre>
             )}
 
@@ -1798,7 +1801,7 @@ export const ApiClientView: React.FC = () => {
                 className="tool-editor-area"
                 style={{
                   margin: 0,
-                  fontSize: 12,
+                  fontSize: 13,
                   fontFamily: 'var(--font-mono)',
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-all',
@@ -1818,7 +1821,7 @@ export const ApiClientView: React.FC = () => {
                       gridTemplateColumns: '200px 1fr',
                       gap: 8,
                       padding: '6px 12px',
-                      fontSize: 12,
+                      fontSize: 13,
                       fontFamily: 'var(--font-mono)',
                       borderBottom: '1px solid var(--border-subtle)',
                       background: idx % 2 === 0 ? 'var(--bg-surface)' : 'var(--bg-sunken)',
@@ -1829,7 +1832,7 @@ export const ApiClientView: React.FC = () => {
                   </div>
                 ))}
                 {Object.keys(response.headers).length === 0 && (
-                  <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+                  <div style={{ padding: 12, textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
                     No response headers exposed by server or browser CORS restrictions.
                   </div>
                 )}
@@ -1844,7 +1847,7 @@ export const ApiClientView: React.FC = () => {
             {response && responseTab === 'testResults' && (
               <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto' }}>
                 {(!response.assertionResults || response.assertionResults.length === 0) ? (
-                  <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--text-muted)', fontSize: 12 }}>
+                  <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--text-muted)', fontSize: 13 }}>
                     No assertions were executed for this request. Configure assertions under the "Tests" tab in the request builder.
                   </div>
                 ) : (
@@ -1858,7 +1861,7 @@ export const ApiClientView: React.FC = () => {
                           gap: 10,
                           padding: '10px 12px',
                           borderRadius: 'var(--radius-sm)',
-                          backgroundColor: result.passed ? 'rgba(46, 204, 113, 0.08)' : 'rgba(231, 76, 60, 0.08)',
+                          backgroundColor: result.passed ? 'var(--success-subtle)' : 'var(--danger-subtle)',
                           border: `1px solid ${result.passed ? 'var(--success)' : 'var(--danger)'}`,
                         }}
                       >
@@ -1869,15 +1872,15 @@ export const ApiClientView: React.FC = () => {
                         )}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <strong style={{ fontSize: 12, color: result.passed ? 'var(--success)' : 'var(--danger)' }}>
+                            <strong style={{ fontSize: 13, color: result.passed ? 'var(--success)' : 'var(--danger)' }}>
                               {result.passed ? 'PASSED' : 'FAILED'} — {result.type}
                             </strong>
                           </div>
-                          <div style={{ fontSize: 12, color: 'var(--text-primary)' }}>
+                          <div style={{ fontSize: 13, color: 'var(--text-primary)' }}>
                             {result.message}
                           </div>
                           {(result.expected !== undefined || result.actual !== undefined) && (
-                            <div style={{ display: 'flex', gap: 16, fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', marginTop: 2 }}>
+                            <div style={{ display: 'flex', gap: 16, fontSize: 13, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', marginTop: 2 }}>
                               {result.expected !== undefined && <span>Expected: {result.expected}</span>}
                               {result.actual !== undefined && <span>Actual: {result.actual}</span>}
                             </div>

@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Server,
   Plus,
   Play,
   Copy,
@@ -219,7 +218,7 @@ export const MockServerView: React.FC = () => {
       case 'GET':
         return 'var(--success)';
       case 'POST':
-        return 'var(--accent)';
+        return 'var(--info)';
       case 'PUT':
       case 'PATCH':
         return 'var(--warning)';
@@ -247,72 +246,39 @@ export const MockServerView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '12px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
           gap: 12,
           flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 34,
-              height: 34,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(52, 152, 219, 0.15)',
-              color: 'var(--accent)',
-            }}
-          >
-            <Server size={18} />
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 16, fontWeight: 700 }}>Mock Server</span>
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Fake API responses that run inside this browser tab
-            </div>
-          </div>
+          <p className="page-subtitle">Fake API responses that run inside this browser tab</p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             onClick={handleCreateEndpoint}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '6px 12px',
-              backgroundColor: 'var(--accent-solid)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="btn btn-primary"
           >
-            <Plus size={14} /> New Endpoint
+            <Plus size={16} /> New Endpoint
           </button>
         </div>
       </div>
 
-      {/* Main 3-column Layout */}
+      {/* Routes on the left; the open route, and a place to try it, on the right */}
       <div
-          className="split-panels"
+          className="split-panels framed"
         style={{
           display: 'grid',
-          gridTemplateColumns: '260px 1fr 340px',
+          gridTemplateColumns: '240px minmax(0, 1fr)',
+          gridTemplateRows: 'minmax(0, 1fr) 270px',
           flex: 1,
           overflow: 'hidden',
         }}
       >
         {/* Left Column: Endpoints List */}
         <div
+          className="mock-routes"
           style={{
             display: 'flex',
             flexDirection: 'column',
@@ -325,7 +291,7 @@ export const MockServerView: React.FC = () => {
             style={{
               padding: '10px 12px',
               borderBottom: '1px solid var(--border-subtle)',
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 600,
               display: 'flex',
               justifyContent: 'space-between',
@@ -339,7 +305,9 @@ export const MockServerView: React.FC = () => {
             {mockEndpoints.map((ep) => {
               const isSelected = ep.id === selectedEndpointId;
               return (
-                <div
+                <button
+                  type="button"
+                  className="row-button"
                   key={ep.id}
                   onClick={() => {
                     setSelectedEndpointId(ep.id);
@@ -349,8 +317,7 @@ export const MockServerView: React.FC = () => {
                   style={{
                     padding: '8px 10px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: isSelected ? 'rgba(52, 152, 219, 0.15)' : 'var(--bg-input)',
-                    border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
+                    backgroundColor: isSelected ? 'var(--bg-surface-hover)' : 'transparent',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -361,15 +328,15 @@ export const MockServerView: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span
                         style={{
-                          fontSize: 10,
-                          fontWeight: 700,
+                          fontSize: 13,
+                          fontWeight: 600,
                           color: getMethodColor(ep.method),
                           fontFamily: 'var(--font-mono)',
                         }}
                       >
                         {ep.method}
                       </span>
-                      <strong style={{ fontSize: 12, color: 'var(--text-primary)' }}>{ep.name}</strong>
+                      <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>{ep.name}</strong>
                     </div>
                     <span
                       style={{
@@ -384,7 +351,7 @@ export const MockServerView: React.FC = () => {
 
                   <div
                     style={{
-                      fontSize: 11,
+                      fontSize: 13,
                       fontFamily: 'var(--font-mono)',
                       color: 'var(--text-secondary)',
                       overflow: 'hidden',
@@ -394,7 +361,7 @@ export const MockServerView: React.FC = () => {
                   >
                     {ep.path}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -405,8 +372,6 @@ export const MockServerView: React.FC = () => {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            backgroundColor: 'var(--bg-input)',
-            borderRight: '1px solid var(--border-subtle)',
             overflow: 'hidden',
           }}
         >
@@ -426,18 +391,18 @@ export const MockServerView: React.FC = () => {
                 }}
               >
                 <select
+                  aria-label="Method"
                   value={activeEndpoint.method}
                   onChange={(e) => updateMockEndpoint(activeEndpoint.id, { method: e.target.value as HttpMethod })}
                   style={{
                     padding: '6px 10px',
                     borderRadius: 'var(--radius-sm)',
                     backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
+                    border: '1px solid var(--border-input)',
                     color: getMethodColor(activeEndpoint.method),
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontFamily: 'var(--font-mono)',
-                    fontSize: 12,
-                    outline: 'none',
+                    fontSize: 13,
                   }}
                 >
                   <option value="GET">GET</option>
@@ -456,17 +421,16 @@ export const MockServerView: React.FC = () => {
                   style={{
                     flex: '1 1 200px',
                     backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
+                    border: '1px solid var(--border-input)',
                     borderRadius: 'var(--radius-sm)',
                     padding: '6px 10px',
                     fontFamily: 'var(--font-mono)',
                     fontSize: 13,
                     color: 'var(--text-primary)',
-                    outline: 'none',
                   }}
                 />
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer', marginRight: 'auto' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer', marginRight: 'auto' }}>
                   <input
                     type="checkbox"
                     checked={activeEndpoint.enabled}
@@ -477,17 +441,10 @@ export const MockServerView: React.FC = () => {
 
                 <button
                   onClick={() => duplicateMockEndpoint(activeEndpoint.id)}
-                  style={{
-                    padding: '6px 8px',
-                    backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-sm)',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                  }}
+                  className="btn btn-secondary"
                   title="Duplicate Endpoint"
                 >
-                  <Copy size={13} />
+                  <Copy size={16} />
                 </button>
 
                 {mockEndpoints.length > 1 && (
@@ -498,17 +455,10 @@ export const MockServerView: React.FC = () => {
                       const rem = mockEndpoints.filter((e) => e.id !== activeEndpoint.id);
                       if (rem.length > 0) setSelectedEndpointId(rem[0].id);
                     }}
-                    style={{
-                      padding: '6px 8px',
-                      backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                      border: '1px solid var(--danger)',
-                      borderRadius: 'var(--radius-sm)',
-                      color: 'var(--danger)',
-                      cursor: 'pointer',
-                    }}
+                    className="btn btn-danger"
                     title="Delete Endpoint"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={16} />
                   </button>
                 )}
               </div>
@@ -536,25 +486,14 @@ export const MockServerView: React.FC = () => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600 }}>
-                    <Sliders size={14} style={{ color: 'var(--accent)' }} />
+                    <Sliders size={16} style={{ color: 'var(--accent)' }} />
                     <span>Response Scenarios ({activeEndpoint.scenarios.length})</span>
                   </div>
                   <button
                     onClick={handleAddScenario}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '4px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-input)',
-                      border: '1px solid var(--border-subtle)',
-                      fontSize: 11,
-                      cursor: 'pointer',
-                      color: 'var(--text-primary)',
-                    }}
+                    className="btn btn-subtle btn-sm"
                   >
-                    <Plus size={12} /> Add Scenario
+                    <Plus size={16} /> Add Scenario
                   </button>
                 </div>
 
@@ -566,23 +505,11 @@ export const MockServerView: React.FC = () => {
                       <button
                         key={sc.id}
                         onClick={() => handleSelectScenario(sc.id)}
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: 11,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          backgroundColor: isActive ? 'var(--accent-solid)' : 'var(--bg-input)',
-                          color: isActive ? '#ffffff' : 'var(--text-secondary)',
-                          border: isActive ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
-                        }}
+                        className={`btn btn-sm ${isActive ? 'btn-on' : 'btn-subtle'}`}
                       >
                         <span>{sc.status}</span>
                         <span>{sc.name}</span>
-                        {isActive && <Check size={11} />}
+                        {isActive && <Check size={16} />}
                       </button>
                     );
                   })}
@@ -605,10 +532,11 @@ export const MockServerView: React.FC = () => {
                 >
                   <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 8 }}>
                     <div>
-                      <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                      <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                         Scenario Name
                       </label>
                       <input
+                        aria-label="Scenario name"
                         type="text"
                         value={activeScenario.name}
                         onChange={(e) => handleUpdateActiveScenario({ name: e.target.value })}
@@ -617,18 +545,18 @@ export const MockServerView: React.FC = () => {
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
                           backgroundColor: 'var(--bg-input)',
-                          border: '1px solid var(--border-subtle)',
+                          border: '1px solid var(--border-input)',
                           color: 'var(--text-primary)',
-                          fontSize: 12,
-                          outline: 'none',
+                          fontSize: 13,
                         }}
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                      <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                         Status Code
                       </label>
                       <input
+                        aria-label="Status code"
                         type="number"
                         value={activeScenario.status}
                         min={200}
@@ -639,18 +567,18 @@ export const MockServerView: React.FC = () => {
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
                           backgroundColor: 'var(--bg-input)',
-                          border: '1px solid var(--border-subtle)',
+                          border: '1px solid var(--border-input)',
                           color: 'var(--text-primary)',
-                          fontSize: 12,
-                          outline: 'none',
+                          fontSize: 13,
                         }}
                       />
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                      <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                         Delay (ms)
                       </label>
                       <input
+                        aria-label="Delay in milliseconds"
                         type="number"
                         value={activeScenario.delayMs}
                         onChange={(e) => handleUpdateActiveScenario({ delayMs: parseInt(e.target.value, 10) || 0 })}
@@ -659,10 +587,9 @@ export const MockServerView: React.FC = () => {
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
                           backgroundColor: 'var(--bg-input)',
-                          border: '1px solid var(--border-subtle)',
+                          border: '1px solid var(--border-input)',
                           color: 'var(--text-primary)',
-                          fontSize: 12,
-                          outline: 'none',
+                          fontSize: 13,
                         }}
                       />
                     </div>
@@ -671,58 +598,40 @@ export const MockServerView: React.FC = () => {
                   {/* Body Editor */}
                   <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
                         Response Body (JSON / Text)
                       </span>
                       <div style={{ display: 'flex', gap: 6 }}>
                         <button
                           onClick={handleFormatJson}
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--bg-input)',
-                            border: '1px solid var(--border-subtle)',
-                            fontSize: 11,
-                            cursor: 'pointer',
-                            color: 'var(--text-secondary)',
-                          }}
+                          className="btn btn-subtle btn-sm"
                         >
                           Format JSON
                         </button>
                         <button
                           onClick={handleCopyBody}
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--bg-input)',
-                            border: '1px solid var(--border-subtle)',
-                            fontSize: 11,
-                            cursor: 'pointer',
-                            color: 'var(--text-secondary)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
+                          className="btn btn-subtle btn-sm"
                         >
-                          {hasCopied ? <Check size={11} color="var(--success)" /> : <Copy size={11} />}
+                          {hasCopied ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
                           Copy
                         </button>
                       </div>
                     </div>
                     <textarea
+                      aria-label="Response body"
+                     
                       value={activeScenario.body}
                       onChange={(e) => handleUpdateActiveScenario({ body: e.target.value })}
                       style={{
                         flex: 1,
                         minHeight: 180,
                         backgroundColor: 'var(--bg-input)',
-                        border: '1px solid var(--border-subtle)',
+                        border: '1px solid var(--border-input)',
                         borderRadius: 'var(--radius-sm)',
-                        padding: 10,
+                        padding: 12,
                         fontFamily: 'var(--font-mono)',
-                        fontSize: 12,
+                        fontSize: 13,
                         color: 'var(--text-primary)',
-                        outline: 'none',
                         resize: 'vertical',
                       }}
                     />
@@ -737,39 +646,40 @@ export const MockServerView: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column: Interactive Sandbox & Request Log */}
+        {/* Below the editor: try the route, and what was called */}
         <div
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            backgroundColor: 'var(--bg-surface)',
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+            borderTop: '1px solid var(--border-subtle)',
             overflow: 'hidden',
           }}
         >
           {/* Top: Simulation Runner */}
           <div
             style={{
-              padding: 12,
-              borderBottom: '1px solid var(--border-subtle)',
+              padding: 16,
+              borderRight: '1px solid var(--border-subtle)',
+              overflowY: 'auto',
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 700 }}>Try a route</div>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>Try a route</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <select
+                aria-label="Method"
                 value={testMethod}
                 onChange={(e) => setTestMethod(e.target.value as HttpMethod)}
                 style={{
                   padding: '4px 6px',
                   backgroundColor: 'var(--bg-input)',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-input)',
                   borderRadius: 'var(--radius-sm)',
-                  fontSize: 11,
-                  fontWeight: 700,
+                  fontSize: 13,
+                  fontWeight: 600,
                   color: getMethodColor(testMethod),
-                  outline: 'none',
                 }}
               >
                 <option value="GET">GET</option>
@@ -782,46 +692,34 @@ export const MockServerView: React.FC = () => {
                 type="text"
                 value={testPath}
                 onChange={(e) => setTestPath(e.target.value)}
+                aria-label="/api/v1/users"
                 placeholder="/api/v1/users"
                 style={{
                   flex: 1,
                   padding: '4px 8px',
                   backgroundColor: 'var(--bg-input)',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-input)',
                   borderRadius: 'var(--radius-sm)',
-                  fontSize: 11,
+                  fontSize: 13,
                   fontFamily: 'var(--font-mono)',
                   color: 'var(--text-primary)',
-                  outline: 'none',
                 }}
               />
               <button
                 onClick={handleRunSimulation}
                 disabled={isSimulating}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: '4px 10px',
-                  backgroundColor: 'var(--accent-solid)',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: isSimulating ? 'not-allowed' : 'pointer',
-                }}
+                className="btn btn-primary btn-sm"
               >
-                {isSimulating ? <RefreshCw size={11} className="animate-spin" /> : <Play size={11} />}
+                {isSimulating ? <RefreshCw size={16} className="animate-spin" /> : <Play size={16} />}
                 Test
               </button>
             </div>
 
             <button className="btn btn-secondary btn-sm" onClick={handleOpenInClient}>
-              <Send size={12} />
+              <Send size={16} />
               <span>Open in API Client</span>
             </button>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.4 }}>
               The API Client and collection runs can call these routes at{' '}
               <code>mock://{testPath.replace(/^\/+/, '')}</code>. Other apps cannot reach them.
             </div>
@@ -833,7 +731,7 @@ export const MockServerView: React.FC = () => {
                   borderRadius: 'var(--radius-sm)',
                   backgroundColor: 'var(--bg-input)',
                   border: '1px solid var(--border-subtle)',
-                  fontSize: 11,
+                  fontSize: 13,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 4,
@@ -842,7 +740,7 @@ export const MockServerView: React.FC = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span
                     style={{
-                      fontWeight: 700,
+                      fontWeight: 600,
                       color: simulationResult.status < 400 ? 'var(--success)' : 'var(--danger)',
                     }}
                   >
@@ -850,7 +748,7 @@ export const MockServerView: React.FC = () => {
                   </span>
                   <span style={{ color: 'var(--text-muted)' }}>{simulationResult.delayMs}ms</span>
                 </div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+                <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
                   Matched: {simulationResult.matchedEndpointName}
                 </div>
               </div>
@@ -866,7 +764,7 @@ export const MockServerView: React.FC = () => {
                 justifyContent: 'space-between',
                 padding: '8px 12px',
                 borderBottom: '1px solid var(--border-subtle)',
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: 600,
                 gap: 6,
               }}
@@ -881,38 +779,33 @@ export const MockServerView: React.FC = () => {
                     backgroundColor: 'var(--bg-input)',
                     padding: '2px 6px',
                     borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border-subtle)',
+                    border: '1px solid var(--border-input)',
                   }}
                 >
-                  <Search size={11} style={{ color: 'var(--text-muted)' }} />
+                  <Search size={16} style={{ color: 'var(--text-muted)' }} />
                   <input
                     type="text"
+                    aria-label="Filter logs"
                     placeholder="Filter logs..."
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
                     style={{
                       border: 'none',
-                      outline: 'none',
-                      fontSize: 10,
+                      fontSize: 13,
                       backgroundColor: 'transparent',
                       color: 'var(--text-primary)',
-                      width: 70,
+                      width: 120,
+                      padding: '3px 2px',
                     }}
                   />
                 </div>
                 <button
                   onClick={clearMockLogs}
                   disabled={mockLogs.length === 0}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: mockLogs.length === 0 ? 'default' : 'pointer',
-                    padding: 2,
-                  }}
+                  className="btn-icon"
                   title="Clear Logs"
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={16} />
                 </button>
               </div>
             </div>
@@ -926,7 +819,7 @@ export const MockServerView: React.FC = () => {
                     justifyContent: 'center',
                     height: '100%',
                     color: 'var(--text-muted)',
-                    fontSize: 11,
+                    fontSize: 13,
                   }}
                 >
                   No calls yet
@@ -940,7 +833,7 @@ export const MockServerView: React.FC = () => {
                       borderRadius: 'var(--radius-sm)',
                       backgroundColor: 'var(--bg-input)',
                       border: '1px solid var(--border-subtle)',
-                      fontSize: 11,
+                      fontSize: 13,
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 2,
@@ -948,19 +841,19 @@ export const MockServerView: React.FC = () => {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <span style={{ fontWeight: 700, color: getMethodColor(log.method) }}>{log.method}</span>
+                        <span style={{ fontWeight: 600, color: getMethodColor(log.method) }}>{log.method}</span>
                         <span style={{ fontFamily: 'var(--font-mono)' }}>{log.path}</span>
                       </div>
                       <span
                         style={{
-                          fontWeight: 700,
+                          fontWeight: 600,
                           color: log.status >= 200 && log.status < 300 ? 'var(--success)' : 'var(--danger)',
                         }}
                       >
                         {log.status}
                       </span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 13 }}>
                       <span>{log.timeMs}ms</span>
                       <span>{log.timestamp.split('T')[1]?.substring(0, 8)}</span>
                     </div>

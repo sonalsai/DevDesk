@@ -21,8 +21,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
   const isObject = value !== null && typeof value === 'object';
   const isArray = Array.isArray(value);
 
-  const handleCopyPath = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCopyPath = () => {
     navigator.clipboard.writeText(currentPath);
     setCopied(true);
     showToast(`Copied path: ${currentPath}`, 'info', 1500);
@@ -31,11 +30,11 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
 
   const renderValuePreview = () => {
     if (value === null) return <span style={{ color: 'var(--danger)' }}>null</span>;
-    if (typeof value === 'boolean') return <span style={{ color: '#b5cea8' }}>{String(value)}</span>;
+    if (typeof value === 'boolean') return <span style={{ color: 'var(--warning)' }}>{String(value)}</span>;
     if (typeof value === 'number') return <span style={{ color: 'var(--info)' }}>{value}</span>;
     if (typeof value === 'string') {
       const truncated = value.length > 50 ? `${value.slice(0, 50)}...` : value;
-      return <span style={{ color: '#ce9178' }}>"{truncated}"</span>;
+      return <span style={{ color: 'var(--success)' }}>"{truncated}"</span>;
     }
     if (isArray) return <span style={{ color: 'var(--text-muted)' }}>[{value.length}]</span>;
     if (isObject) return <span style={{ color: 'var(--text-muted)' }}>{'{' + Object.keys(value).length + '}'}</span>;
@@ -43,28 +42,25 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
   };
 
   return (
-    <div style={{ marginLeft: 16, fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: '20px' }}>
+    <div style={{ marginLeft: 16, fontFamily: 'var(--font-mono)', fontSize: 13, lineHeight: '20px' }}>
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: 6,
           padding: '2px 4px',
-          borderRadius: 4,
-          cursor: 'pointer',
+          borderRadius: 'var(--radius-sm)',
         }}
         className="json-path-item"
-        onClick={() => isObject && setIsOpen(!isOpen)}
       >
         {isObject ? (
-          <span style={{ color: 'var(--text-muted)', display: 'inline-flex' }}>
-            {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          </span>
+          <button aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} style={{ fontWeight: 500 }}>
+            {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            {name}:
+          </button>
         ) : (
-          <span style={{ width: 13, display: 'inline-block' }} />
+          <span style={{ marginLeft: 19, fontWeight: 500 }}>{name}:</span>
         )}
-
-        <span style={{ color: 'var(--accent-hover)', fontWeight: 500 }}>{name}:</span>
         {renderValuePreview()}
 
         <button
@@ -81,11 +77,11 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
             display: 'flex',
             alignItems: 'center',
             gap: 4,
-            fontSize: 10,
+            fontSize: 13,
           }}
           className="btn-icon"
         >
-          {copied ? <Check size={11} /> : <Copy size={11} />}
+          {copied ? <Check size={16} /> : <Copy size={16} />}
           <span style={{ opacity: 0.6 }}>{currentPath}</span>
         </button>
       </div>
@@ -117,7 +113,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
 
 export const JsonPathExplorer: React.FC<JsonPathExplorerProps> = ({ data }) => {
   if (data === undefined) {
-    return <div style={{ padding: 12, color: 'var(--text-muted)', fontSize: 12 }}>No JSON data to inspect.</div>;
+    return <div style={{ padding: 12, color: 'var(--text-muted)', fontSize: 13 }}>No JSON data to inspect.</div>;
   }
 
   return (
@@ -131,7 +127,7 @@ export const JsonPathExplorer: React.FC<JsonPathExplorerProps> = ({ data }) => {
         overflowY: 'auto',
       }}
     >
-      <div style={{ padding: '4px 8px', fontSize: 11, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)', marginBottom: 6 }}>
+      <div style={{ padding: '4px 8px', fontSize: 13, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)', marginBottom: 6 }}>
         Click any property to toggle nodes. Click the copy icon to copy its full JSON path.
       </div>
       <TreeNode name="response" value={data} currentPath="response" />

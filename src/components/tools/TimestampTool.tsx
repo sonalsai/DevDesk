@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { Clock, Play, Pause, Copy, Check } from 'lucide-react';
+import { Play, Pause, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 export const TimestampTool: React.FC = () => {
@@ -77,15 +77,14 @@ export const TimestampTool: React.FC = () => {
     <ToolLayout
       toolId="timestamp"
       title="Timestamp Converter"
-      description="Convert Unix timestamps (seconds & milliseconds) to human dates, UTC, ISO 8601, and local time."
-      icon={Clock}
+      description="Convert Unix timestamps to dates and back."
       actions={
         <div className="toolbar-group">
           <button
             className={`btn btn-sm ${isLive ? 'btn-secondary' : 'btn-primary'}`}
             onClick={() => setIsLive(!isLive)}
           >
-            {isLive ? <Pause size={13} /> : <Play size={13} />}
+            {isLive ? <Pause size={16} /> : <Play size={16} />}
             <span>{isLive ? 'Pause Live Clock' : 'Resume Clock'}</span>
           </button>
           <button
@@ -113,41 +112,43 @@ export const TimestampTool: React.FC = () => {
         }}
       >
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
             Current Unix (Seconds)
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 700, color: 'var(--accent)' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 600, color: 'var(--accent)' }}>
               {currentSec}
             </span>
             <button
+              aria-label="Copy seconds"
               className="btn btn-subtle btn-sm"
               onClick={() => copyVal(currentSec.toString(), 'Current Seconds')}
             >
-              {copiedKey === 'Current Seconds' ? <Check size={12} /> : <Copy size={12} />}
+              {copiedKey === 'Current Seconds' ? <Check size={16} /> : <Copy size={16} />}
             </button>
           </div>
         </div>
 
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
             Current Unix (Milliseconds)
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>
               {currentNow}
             </span>
             <button
+              aria-label="Copy milliseconds"
               className="btn btn-subtle btn-sm"
               onClick={() => copyVal(currentNow.toString(), 'Current Milliseconds')}
             >
-              {copiedKey === 'Current Milliseconds' ? <Check size={12} /> : <Copy size={12} />}
+              {copiedKey === 'Current Milliseconds' ? <Check size={16} /> : <Copy size={16} />}
             </button>
           </div>
         </div>
 
         <div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>
             Current ISO 8601
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
@@ -155,10 +156,11 @@ export const TimestampTool: React.FC = () => {
               {new Date(currentNow).toISOString()}
             </span>
             <button
+              aria-label="Copy ISO 8601"
               className="btn btn-subtle btn-sm"
               onClick={() => copyVal(new Date(currentNow).toISOString(), 'ISO 8601')}
             >
-              {copiedKey === 'ISO 8601' ? <Check size={12} /> : <Copy size={12} />}
+              {copiedKey === 'ISO 8601' ? <Check size={16} /> : <Copy size={16} />}
             </button>
           </div>
         </div>
@@ -169,8 +171,8 @@ export const TimestampTool: React.FC = () => {
         {/* Timestamp -> Date Panel */}
         <div className="tool-panel">
           <div className="tool-panel-header">
-            <span>Timestamp → Human Date</span>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+            <span>Timestamp to date</span>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
               <input type="checkbox" checked={isMs} onChange={(e) => setIsMs(e.target.checked)} />
               <span>Milliseconds</span>
             </label>
@@ -178,10 +180,11 @@ export const TimestampTool: React.FC = () => {
 
           <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Enter Unix Timestamp ({isMs ? 'ms' : 'seconds'}):
               </label>
               <input
+                aria-label="Unix timestamp"
                 type="number"
                 value={timestampInput}
                 onChange={(e) => setTimestampInput(e.target.value)}
@@ -202,32 +205,32 @@ export const TimestampTool: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Local Time:</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Local Time:</span>
                   <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>
                     {tsDate.toLocaleString()}
                   </strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>UTC Time:</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>UTC Time:</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)' }}>
                     {tsDate.toUTCString()}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>ISO 8601:</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>ISO 8601:</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)' }}>
                     {tsDate.toISOString()}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Relative:</span>
-                  <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 500 }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Relative:</span>
+                  <span style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 500 }}>
                     {getRelativeTime(tsDate)}
                   </span>
                 </div>
               </div>
             ) : (
-              <div style={{ color: 'var(--danger)', fontSize: 12.5 }}>Invalid timestamp value.</div>
+              <div style={{ color: 'var(--danger)', fontSize: 13 }}>Invalid timestamp value.</div>
             )}
           </div>
         </div>
@@ -235,15 +238,16 @@ export const TimestampTool: React.FC = () => {
         {/* Date -> Timestamp Panel */}
         <div className="tool-panel">
           <div className="tool-panel-header">
-            <span>Date & Time → Timestamp</span>
+            <span>Date to timestamp</span>
           </div>
 
           <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Select Date & Time:
               </label>
               <input
+                aria-label="Date and time"
                 type="datetime-local"
                 value={dateInput}
                 onChange={(e) => setDateInput(e.target.value)}
@@ -264,46 +268,48 @@ export const TimestampTool: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Seconds:</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Seconds:</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <code style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 600 }}>
                       {Math.floor(dtDate.getTime() / 1000)}
                     </code>
                     <button
                       className="btn btn-subtle btn-sm"
+                      aria-label="Copy seconds"
                       onClick={() =>
                         copyVal(Math.floor(dtDate.getTime() / 1000).toString(), 'Seconds')
                       }
                     >
-                      <Copy size={12} />
+                      <Copy size={16} />
                     </button>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Milliseconds:</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Milliseconds:</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <code style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 600 }}>
                       {dtDate.getTime()}
                     </code>
                     <button
+                      aria-label="Copy milliseconds"
                       className="btn btn-subtle btn-sm"
                       onClick={() => copyVal(dtDate.getTime().toString(), 'Milliseconds')}
                     >
-                      <Copy size={12} />
+                      <Copy size={16} />
                     </button>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Relative:</span>
-                  <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 500 }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Relative:</span>
+                  <span style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 500 }}>
                     {getRelativeTime(dtDate)}
                   </span>
                 </div>
               </div>
             ) : (
-              <div style={{ color: 'var(--danger)', fontSize: 12.5 }}>Invalid date input.</div>
+              <div style={{ color: 'var(--danger)', fontSize: 13 }}>Invalid date input.</div>
             )}
           </div>
         </div>

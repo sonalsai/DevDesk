@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { Palette, Copy, Check } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 // Color conversions
@@ -130,7 +130,7 @@ export const ColorConverter: React.FC = () => {
       hsv: `hsv(${hsv.h}, ${hsv.s}%, ${hsv.v}%)`,
       contrastWhite: contrastWhite.toFixed(2),
       contrastBlack: contrastBlack.toFixed(2),
-      isDark: lum < 0.4,
+      isDark: contrastWhite > contrastBlack,
     };
   }, [hexColor, alpha]);
 
@@ -149,8 +149,7 @@ export const ColorConverter: React.FC = () => {
     <ToolLayout
       toolId="color-converter"
       title="Color Converter"
-      description="Convert colors between HEX, RGB, RGBA, HSL, and HSV with live preview and contrast scores."
-      icon={Palette}
+      description="Convert HEX, RGB and HSL colors, and check contrast."
     >
       <div className="split-panels" style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) 1fr', gap: 16 }}>
         {/* Color Picker & Preview Panel */}
@@ -172,11 +171,12 @@ export const ColorConverter: React.FC = () => {
 
           {/* Color Picker Input & Controls */}
           <div>
-            <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
               Visual Color Picker:
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <input
+                aria-label="Pick a color"
                 type="color"
                 value={parsed ? parsed.hex : '#3B82F6'}
                 onChange={(e) => handleHexChange(e.target.value)}
@@ -185,7 +185,7 @@ export const ColorConverter: React.FC = () => {
                   height: '36px',
                   padding: 2,
                   cursor: 'pointer',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-input)',
                   borderRadius: 'var(--radius-sm)',
                 }}
               />
@@ -193,6 +193,7 @@ export const ColorConverter: React.FC = () => {
                 type="text"
                 value={hexColor}
                 onChange={(e) => handleHexChange(e.target.value)}
+                aria-label="#3B82F6"
                 placeholder="#3B82F6"
                 style={{
                   flex: 1,
@@ -206,11 +207,12 @@ export const ColorConverter: React.FC = () => {
 
           {/* Alpha Slider */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
               <span style={{ color: 'var(--text-muted)' }}>Opacity (Alpha):</span>
               <strong style={{ color: 'var(--text-primary)' }}>{Math.round(alpha * 100)}%</strong>
             </div>
             <input
+              aria-label="Opacity"
               type="range"
               min={0}
               max={1}
@@ -232,7 +234,7 @@ export const ColorConverter: React.FC = () => {
                 backgroundColor: 'var(--bg-input)',
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border-subtle)',
-                fontSize: 11.5,
+                fontSize: 13,
               }}
             >
               <span>
@@ -277,7 +279,7 @@ export const ColorConverter: React.FC = () => {
                     style={{
                       width: 50,
                       fontWeight: 600,
-                      fontSize: 11.5,
+                      fontSize: 13,
                       color: 'var(--text-muted)',
                     }}
                   >
@@ -293,7 +295,7 @@ export const ColorConverter: React.FC = () => {
                   onClick={() => item.val && copyVal(item.val, item.label)}
                   disabled={!item.val}
                 >
-                  {copiedKey === item.label ? <Check size={12} /> : <Copy size={12} />}
+                  {copiedKey === item.label ? <Check size={16} /> : <Copy size={16} />}
                   <span>{copiedKey === item.label ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>

@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { ShieldCheck, RefreshCw, Copy, Check, Lock } from 'lucide-react';
+import { ShieldCheck, RefreshCw, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 function createSecurePassword(
@@ -89,11 +89,10 @@ export const PasswordGenerator: React.FC = () => {
     <ToolLayout
       toolId="password-generator"
       title="Password Generator"
-      description="Generate cryptographically strong passwords locally with browser randomness."
-      icon={Lock}
+      description="Make a strong random password and see its strength."
       actions={
         <button className="btn btn-primary btn-sm" onClick={handleRegenerate}>
-          <RefreshCw size={13} />
+          <RefreshCw size={16} />
           <span>Regenerate Password</span>
         </button>
       }
@@ -125,19 +124,19 @@ export const PasswordGenerator: React.FC = () => {
           </div>
 
           <button
-            className={`btn ${copied ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn ${copied ? 'btn-on' : 'btn-secondary'}`}
             onClick={handleCopy}
             disabled={!password}
             style={{ flexShrink: 0 }}
           >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            <span>{copied ? 'Copied ✓' : 'Copy'}</span>
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
 
         {/* Strength meter bar */}
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
             <span style={{ color: 'var(--text-muted)' }}>Strength:</span>
             <span style={{ fontWeight: 600, color: strength.color }}>
               {strength.label} ({strength.entropy} bits entropy)
@@ -147,7 +146,7 @@ export const PasswordGenerator: React.FC = () => {
             style={{
               height: 4,
               backgroundColor: 'var(--bg-input)',
-              borderRadius: 2,
+              borderRadius: 'var(--radius-sm)',
               overflow: 'hidden',
             }}
           >
@@ -176,6 +175,7 @@ export const PasswordGenerator: React.FC = () => {
             </label>
           </div>
           <input
+            aria-label="Password length"
             type="range"
             min={8}
             max={64}
@@ -247,14 +247,14 @@ export const PasswordGenerator: React.FC = () => {
             backgroundColor: 'var(--bg-input)',
             borderRadius: 'var(--radius-md)',
             border: '1px solid var(--border-subtle)',
-            fontSize: 12,
+            fontSize: 13,
             color: 'var(--text-muted)',
             display: 'flex',
             alignItems: 'center',
             gap: 6,
           }}
         >
-          <ShieldCheck size={14} style={{ color: 'var(--success)' }} />
+          <ShieldCheck size={16} style={{ color: 'var(--success)' }} />
           <span>Never saved or transmitted. Generated strictly within your browser's crypto memory.</span>
         </div>
       </div>

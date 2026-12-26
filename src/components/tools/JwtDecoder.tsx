@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { KeyRound, ShieldAlert, CheckCircle2, AlertTriangle, Copy, Check } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, AlertTriangle, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
+import { highlightJson } from '@/utils/highlightJson';
 
 // Sample valid JWT for easy developer testing
 const SAMPLE_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZXZlbG9wZXItMTI0NSIsIm5hbWUiOiJBbGV4IFJpdmVyYSIsImFkbWluIjp0cnVlLCJpc3MiOiJodHRwczovL2F1dGguZGV2ZGVzay5pbyIsImF1ZCI6ImRldmRlc2stYXBpIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE5MTYyMzkwMjJ9.4z7k_q7N8c8X-n8B7n4_5e9T-3x8w8r1Y7z8x9C0v1U';
@@ -99,8 +100,7 @@ export const JwtDecoder: React.FC = () => {
     <ToolLayout
       toolId="jwt-decoder"
       title="JWT Decoder"
-      description="Decode and inspect JSON Web Tokens (Header, Payload, Claims, and Expiration)."
-      icon={KeyRound}
+      description="Read a JSON Web Token: header, payload, claims and expiry."
       actions={
         <div className="toolbar-group">
           <button className="btn btn-secondary btn-sm" onClick={() => setToken(SAMPLE_JWT)}>
@@ -117,14 +117,15 @@ export const JwtDecoder: React.FC = () => {
         <div className="tool-panel">
           <div className="tool-panel-header">
             <span>Encoded Token</span>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              🔒 Processed locally in your browser. Never sent over the network.
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              Read in this browser. Never sent anywhere.
             </span>
           </div>
           <textarea
             className="tool-editor-area"
             value={token}
             onChange={(e) => setToken(e.target.value)}
+            aria-label="JSON Web Token"
             placeholder="Paste JWT here (e.g. eyJhbGci...)..."
             style={{ minHeight: '90px', height: '90px' }}
             spellCheck={false}
@@ -135,11 +136,10 @@ export const JwtDecoder: React.FC = () => {
           <div
             style={{
               backgroundColor: 'var(--danger-subtle)',
-              border: '1px solid var(--danger)',
               borderRadius: 'var(--radius-md)',
               padding: '10px 14px',
               color: 'var(--danger)',
-              fontSize: 12.5,
+              fontSize: 13,
               display: 'flex',
               alignItems: 'center',
               gap: 8,
@@ -173,7 +173,7 @@ export const JwtDecoder: React.FC = () => {
                       gap: 6,
                       color: 'var(--success)',
                       fontWeight: 600,
-                      fontSize: 12.5,
+                      fontSize: 13,
                     }}
                   >
                     <CheckCircle2 size={16} />
@@ -188,7 +188,7 @@ export const JwtDecoder: React.FC = () => {
                       gap: 6,
                       color: 'var(--danger)',
                       fontWeight: 600,
-                      fontSize: 12.5,
+                      fontSize: 13,
                     }}
                   >
                     <AlertTriangle size={16} />
@@ -196,17 +196,17 @@ export const JwtDecoder: React.FC = () => {
                   </span>
                 )}
                 {decoded.isExpired === null && (
-                  <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>
                     No expiration (`exp`) claim specified
                   </span>
                 )}
                 {decoded.expDate && (
-                  <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
                     Expires: {decoded.expDate.toLocaleString()}
                   </span>
                 )}
                 {decoded.iatDate && (
-                  <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>
                     Issued: {decoded.iatDate.toLocaleString()}
                   </span>
                 )}
@@ -214,14 +214,14 @@ export const JwtDecoder: React.FC = () => {
 
               <div
                 style={{
-                  fontSize: 11,
+                  fontSize: 13,
                   color: 'var(--warning)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 5,
                 }}
               >
-                <ShieldAlert size={13} />
+                <ShieldAlert size={16} />
                 <span>Signature decoded but not cryptographically verified against a public key</span>
               </div>
             </div>
@@ -231,14 +231,14 @@ export const JwtDecoder: React.FC = () => {
               {/* Header */}
               <div className="tool-panel">
                 <div className="tool-panel-header">
-                  <span style={{ color: 'var(--danger)' }}>Header (Algorithm & Type)</span>
+                  <span>Header (Algorithm & Type)</span>
                   <button
                     className="btn btn-subtle btn-sm"
                     onClick={() =>
                       copyToClipboard(JSON.stringify(decoded.header, null, 2), 'Header')
                     }
                   >
-                    {copiedPart === 'Header' ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedPart === 'Header' ? <Check size={16} /> : <Copy size={16} />}
                     <span>{copiedPart === 'Header' ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
@@ -246,21 +246,21 @@ export const JwtDecoder: React.FC = () => {
                   className="tool-editor-area"
                   style={{ color: 'var(--text-primary)', margin: 0 }}
                 >
-                  {JSON.stringify(decoded.header, null, 2)}
+                  {highlightJson(JSON.stringify(decoded.header, null, 2))}
                 </pre>
               </div>
 
               {/* Payload */}
               <div className="tool-panel">
                 <div className="tool-panel-header">
-                  <span style={{ color: 'var(--syn-boolean)' }}>Payload (Claims & Data)</span>
+                  <span>Payload (Claims & Data)</span>
                   <button
                     className="btn btn-subtle btn-sm"
                     onClick={() =>
                       copyToClipboard(JSON.stringify(decoded.payload, null, 2), 'Payload')
                     }
                   >
-                    {copiedPart === 'Payload' ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedPart === 'Payload' ? <Check size={16} /> : <Copy size={16} />}
                     <span>{copiedPart === 'Payload' ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
@@ -268,7 +268,7 @@ export const JwtDecoder: React.FC = () => {
                   className="tool-editor-area"
                   style={{ color: 'var(--text-primary)', margin: 0 }}
                 >
-                  {JSON.stringify(decoded.payload, null, 2)}
+                  {highlightJson(JSON.stringify(decoded.payload, null, 2))}
                 </pre>
               </div>
             </div>
@@ -276,12 +276,12 @@ export const JwtDecoder: React.FC = () => {
             {/* Signature Block */}
             <div className="tool-panel">
               <div className="tool-panel-header">
-                <span style={{ color: 'var(--info)' }}>Signature (Raw base64url)</span>
+                <span>Signature (Raw base64url)</span>
                 <button
                   className="btn btn-subtle btn-sm"
                   onClick={() => copyToClipboard(decoded.signature || '', 'Signature')}
                 >
-                  {copiedPart === 'Signature' ? <Check size={12} /> : <Copy size={12} />}
+                  {copiedPart === 'Signature' ? <Check size={16} /> : <Copy size={16} />}
                   <span>{copiedPart === 'Signature' ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
@@ -290,7 +290,7 @@ export const JwtDecoder: React.FC = () => {
                   padding: '10px 14px',
                   backgroundColor: 'var(--bg-code)',
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 12,
+                  fontSize: 13,
                   wordBreak: 'break-all',
                   color: 'var(--text-secondary)',
                 }}

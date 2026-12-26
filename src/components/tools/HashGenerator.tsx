@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
-import { Hash, Copy, Check, Info } from 'lucide-react';
+import { Copy, Check, Info } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 const ALGORITHMS = ['SHA-256', 'SHA-384', 'SHA-512', 'SHA-1'];
@@ -39,9 +39,8 @@ export const HashGenerator: React.FC = () => {
       toolId="hash-generator"
       title="Hash Generator"
       description="Create SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text."
-      icon={Hash}
       actions={
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
           <input type="checkbox" checked={uppercase} onChange={(e) => setUppercase(e.target.checked)} />
           <span>Uppercase</span>
         </label>
@@ -71,7 +70,7 @@ export const HashGenerator: React.FC = () => {
             <div className="tool-panel-header">
               <span>{algo === 'SHA-1' ? 'SHA-1 (old checksums only, not secure)' : algo}</span>
               <button className="btn btn-subtle btn-sm" onClick={() => copyHash(hash, algo)} disabled={!hash}>
-                {copiedAlgo === algo ? <Check size={12} /> : <Copy size={12} />}
+                {copiedAlgo === algo ? <Check size={16} /> : <Copy size={16} />}
                 <span>{copiedAlgo === algo ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
@@ -80,7 +79,7 @@ export const HashGenerator: React.FC = () => {
                 padding: '10px 14px',
                 backgroundColor: 'var(--bg-code)',
                 fontFamily: 'var(--font-mono)',
-                fontSize: 12,
+                fontSize: 13,
                 wordBreak: 'break-all',
               }}
             >
@@ -90,8 +89,8 @@ export const HashGenerator: React.FC = () => {
         );
       })}
 
-      <p style={{ display: 'flex', gap: 8, margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
-        <Info size={14} style={{ flexShrink: 0 }} />
+      <p style={{ display: 'flex', gap: 8, margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+        <Info size={16} style={{ flexShrink: 0 }} />
         A hash only works one way, so it can&apos;t be turned back into the text. For storing passwords use bcrypt or Argon2 instead.
       </p>
     </ToolLayout>

@@ -49,7 +49,7 @@ describe('Internationalization (i18n) Engine', () => {
   });
 
   it('interpolates parameters correctly', () => {
-    const res = t('dashboard.pendingTasks', { count: 5 });
+    const res = t('nav.tasks', { count: 5 });
     expect(typeof res).toBe('string');
   });
 

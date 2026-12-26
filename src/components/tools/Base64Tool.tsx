@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { CodeEditor } from '../common/CodeEditor';
-import { Binary, ArrowRightLeft, AlertTriangle } from 'lucide-react';
+import { ArrowRightLeft, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks';
 
 export const Base64Tool: React.FC = () => {
@@ -55,22 +55,19 @@ export const Base64Tool: React.FC = () => {
     <ToolLayout
       toolId="base64"
       title="Base64 Encoder / Decoder"
-      description="Encode and decode text strings to and from Base64 with standard or URL-safe encoding."
-      icon={Binary}
+      description="Encode text to Base64 and back, with a URL-safe option."
       actions={
         <>
           <div className="toolbar-group">
-            <div style={{ display: 'flex', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+            <div className="segmented">
               <button
-                className={`btn btn-sm ${mode === 'encode' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${mode === 'encode' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setMode('encode')}
               >
                 Encode
               </button>
               <button
-                className={`btn btn-sm ${mode === 'decode' ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ borderRadius: 0 }}
+                className={`btn btn-sm ${mode === 'decode' ? 'btn-on' : 'btn-secondary'}`}
                 onClick={() => setMode('decode')}
               >
                 Decode
@@ -78,11 +75,11 @@ export const Base64Tool: React.FC = () => {
             </div>
 
             <button className="btn btn-secondary btn-sm" onClick={handleSwap} disabled={!output}>
-              <ArrowRightLeft size={13} />
+              <ArrowRightLeft size={16} />
               <span>Swap</span>
             </button>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
               <input
                 type="checkbox"
                 checked={urlSafe}
@@ -98,11 +95,10 @@ export const Base64Tool: React.FC = () => {
         <div
           style={{
             backgroundColor: 'var(--danger-subtle)',
-            border: '1px solid var(--danger)',
             borderRadius: 'var(--radius-md)',
             padding: '8px 12px',
             color: 'var(--danger)',
-            fontSize: 12.5,
+            fontSize: 13,
             display: 'flex',
             alignItems: 'center',
             gap: 8,

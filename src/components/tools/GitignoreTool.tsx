@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { CodeEditor } from '../common/CodeEditor';
-import { FileX2 } from 'lucide-react';
 import { GITIGNORE_PRESETS, generateGitignoreContent } from '../../services/gitignorePresets';
 
 export const GitignoreTool: React.FC = () => {
@@ -16,7 +15,6 @@ export const GitignoreTool: React.FC = () => {
       toolId="gitignore"
       title=".gitignore Generator"
       description="Pick what your project uses and copy a ready .gitignore file."
-      icon={FileX2}
     >
       <div className="tool-split-container">
         <div className="tool-panel">
@@ -30,7 +28,7 @@ export const GitignoreTool: React.FC = () => {
                 <span>{preset.name}</span>
               </label>
             ))}
-            <label htmlFor="gitignore-custom" style={{ fontSize: 12, fontWeight: 600, marginTop: 6 }}>
+            <label htmlFor="gitignore-custom" style={{ fontSize: 13, fontWeight: 600, marginTop: 6 }}>
               Your own patterns (one per line)
             </label>
             <textarea
@@ -40,7 +38,7 @@ export const GitignoreTool: React.FC = () => {
               placeholder="coverage/"
               rows={3}
               spellCheck={false}
-              style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5 }}
+              style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}
             />
           </div>
         </div>

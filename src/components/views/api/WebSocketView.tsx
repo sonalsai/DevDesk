@@ -284,28 +284,12 @@ export const WebSocketView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '12px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
           gap: 12,
           flexWrap: 'wrap',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 34,
-              height: 34,
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'rgba(155, 89, 182, 0.15)',
-              color: '#9b59b6',
-            }}
-          >
-            <Radio size={18} />
-          </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input
@@ -318,7 +302,6 @@ export const WebSocketView: React.FC = () => {
                   color: 'var(--text-primary)',
                   backgroundColor: 'transparent',
                   border: 'none',
-                  outline: 'none',
                   borderBottom: '1px dashed transparent',
                   padding: '1px 2px',
                 }}
@@ -332,11 +315,10 @@ export const WebSocketView: React.FC = () => {
                   alignItems: 'center',
                   gap: 6,
                   padding: '2px 8px',
-                  borderRadius: 12,
-                  fontSize: 11,
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: 13,
                   fontWeight: 600,
-                  textTransform: 'uppercase',
-                  backgroundColor: 'rgba(0,0,0,0.2)',
+                  backgroundColor: 'var(--bg-sunken)',
                   border: `1px solid ${getStatusColor(status)}`,
                   color: getStatusColor(status),
                 }}
@@ -352,11 +334,8 @@ export const WebSocketView: React.FC = () => {
                 {status}
               </span>
               {latencyMs !== null && status === 'connected' && (
-                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{latencyMs}ms</span>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{latencyMs}ms</span>
               )}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Real-time bidirectional WebSocket client with native frame inspection
             </div>
           </div>
         </div>
@@ -364,16 +343,16 @@ export const WebSocketView: React.FC = () => {
         {/* Saved Connections Selector & Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <select
+            aria-label="Saved connection"
             value={selectedConnId}
             onChange={(e) => handleSelectConn(e.target.value)}
             style={{
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
               backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
+              border: '1px solid var(--border-input)',
               color: 'var(--text-primary)',
-              fontSize: 12,
-              outline: 'none',
+              fontSize: 13,
             }}
           >
             {webSocketConnections.map((c) => (
@@ -384,57 +363,23 @@ export const WebSocketView: React.FC = () => {
           </select>
           <button
             onClick={handleCreateNewConnection}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
-            title="Create New WebSocket Connection Preset"
+            className="btn btn-secondary"
           >
-            <Plus size={14} /> New
+            <Plus size={16} /> New
           </button>
           <button
             onClick={handleSaveConnection}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-input)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
-            title="Save connection configuration"
+            className="btn btn-secondary"
           >
-            <FolderPlus size={14} /> Save
+            <FolderPlus size={16} /> Save
           </button>
           {webSocketConnections.length > 1 && (
             <button
               onClick={(e) => handleDeleteConnection(selectedConnId, e)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                padding: '6px 8px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                border: '1px solid var(--danger)',
-                color: 'var(--danger)',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              className="btn btn-danger"
               title="Delete connection preset"
             >
-              <Trash2 size={13} />
+              <Trash2 size={16} />
             </button>
           )}
         </div>
@@ -446,9 +391,7 @@ export const WebSocketView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          padding: '10px 20px',
-          borderBottom: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-surface)',
+          paddingBottom: 14,
         }}
       >
         <div
@@ -457,14 +400,14 @@ export const WebSocketView: React.FC = () => {
             alignItems: 'center',
             flex: 1,
             backgroundColor: 'var(--bg-input)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '2px 10px',
+            border: '1px solid var(--border-input)',
+            borderRadius: 'var(--radius-md)',
+            padding: '2px 12px',
           }}
         >
           <span
             style={{
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 600,
               fontFamily: 'var(--font-mono)',
               color: 'var(--accent)',
@@ -477,12 +420,12 @@ export const WebSocketView: React.FC = () => {
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            aria-label="WebSocket URL"
             placeholder="wss://echo.websocket.org or {{ws_url}}"
             style={{
               flex: 1,
               backgroundColor: 'transparent',
               border: 'none',
-              outline: 'none',
               fontFamily: 'var(--font-mono)',
               fontSize: 13,
               color: 'var(--text-primary)',
@@ -497,48 +440,23 @@ export const WebSocketView: React.FC = () => {
         {status === 'connected' ? (
           <button
             onClick={handleConnect}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 16px',
-              backgroundColor: 'var(--danger)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            className="btn btn-danger"
           >
-            <Square size={14} /> Disconnect
+            <Square size={16} /> Disconnect
           </button>
         ) : (
           <button
             onClick={handleConnect}
             disabled={status === 'connecting'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 16px',
-              backgroundColor: 'var(--accent-solid)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: status === 'connecting' ? 'not-allowed' : 'pointer',
-              opacity: status === 'connecting' ? 0.7 : 1,
-            }}
+            className="btn btn-primary"
           >
             {status === 'connecting' ? (
               <>
-                <RefreshCw size={14} className="animate-spin" /> Connecting...
+                <RefreshCw size={16} className="animate-spin" /> Connecting...
               </>
             ) : (
               <>
-                <Play size={14} /> Connect
+                <Play size={16} /> Connect
               </>
             )}
           </button>
@@ -547,7 +465,7 @@ export const WebSocketView: React.FC = () => {
 
       {/* Main Workspace Split Panels */}
       <div
-          className="split-panels"
+          className="split-panels framed"
         style={{
           display: 'grid',
           gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
@@ -575,6 +493,7 @@ export const WebSocketView: React.FC = () => {
               borderBottom: '1px solid var(--border-subtle)',
               backgroundColor: 'var(--bg-surface)',
               gap: 8,
+              flexWrap: 'wrap',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -582,17 +501,7 @@ export const WebSocketView: React.FC = () => {
                 <button
                   key={tab}
                   onClick={() => setDirectionFilter(tab)}
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    textTransform: 'capitalize',
-                    border: 'none',
-                    cursor: 'pointer',
-                    backgroundColor: directionFilter === tab ? 'var(--accent-solid)' : 'transparent',
-                    color: directionFilter === tab ? '#ffffff' : 'var(--text-secondary)',
-                  }}
+                  className={`btn btn-sm ${directionFilter === tab ? 'btn-on' : 'btn-subtle'}`} style={{ textTransform: 'capitalize' }}
                 >
                   {tab === 'in' ? 'Incoming' : tab === 'out' ? 'Outgoing' : tab}
                 </button>
@@ -608,52 +517,41 @@ export const WebSocketView: React.FC = () => {
                   backgroundColor: 'var(--bg-input)',
                   padding: '2px 6px',
                   borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-input)',
                 }}
               >
-                <Search size={12} style={{ color: 'var(--text-muted)' }} />
+                <Search size={16} style={{ color: 'var(--text-muted)' }} />
                 <input
                   type="text"
+                  aria-label="Filter messages"
                   placeholder="Filter messages..."
                   value={messageSearch}
                   onChange={(e) => setMessageSearch(e.target.value)}
                   style={{
                     border: 'none',
-                    outline: 'none',
-                    fontSize: 11,
+                    fontSize: 13,
                     backgroundColor: 'transparent',
                     color: 'var(--text-primary)',
-                    width: 90,
+                    width: 120,
+                    padding: '3px 2px',
                   }}
                 />
               </div>
               <button
                 onClick={handleDownloadLog}
                 disabled={messages.length === 0}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: messages.length === 0 ? 'default' : 'pointer',
-                  padding: 4,
-                }}
+                className="btn-icon"
                 title="Download JSON Message Log"
               >
-                <Download size={14} />
+                <Download size={16} />
               </button>
               <button
                 onClick={handleClearMessages}
                 disabled={messages.length === 0}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: messages.length === 0 ? 'default' : 'pointer',
-                  padding: 4,
-                }}
+                className="btn-icon"
                 title="Clear Message Log"
               >
-                <Trash2 size={14} />
+                <Trash2 size={16} />
               </button>
             </div>
           </div>
@@ -685,33 +583,27 @@ export const WebSocketView: React.FC = () => {
               >
                 <Radio size={28} style={{ opacity: 0.4 }} />
                 <span>No messages received yet</span>
-                <span style={{ fontSize: 11 }}>Connect to start receiving real-time frames</span>
+                <span style={{ fontSize: 13 }}>Connect to start</span>
               </div>
             ) : (
               filteredMessages.map((msg) => {
                 const isSelected = msg.id === selectedMessageId;
                 const isIn = msg.direction === 'in';
                 const isOut = msg.direction === 'out';
-                const isSys = msg.direction === 'system';
                 const isErr = msg.direction === 'error';
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    className="row-button"
                     key={msg.id}
                     onClick={() => setSelectedMessageId(msg.id)}
                     style={{
                       padding: '8px 10px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: isSelected
-                        ? 'rgba(52, 152, 219, 0.15)'
-                        : isSys
-                        ? 'rgba(0,0,0,0.1)'
-                        : 'var(--bg-surface)',
-                      border: isSelected
-                        ? '1px solid var(--accent)'
-                        : '1px solid var(--border-subtle)',
+                      backgroundColor: isSelected ? 'var(--bg-surface-hover)' : 'transparent',
                       cursor: 'pointer',
-                      fontSize: 12,
+                      fontSize: 13,
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 4,
@@ -722,17 +614,17 @@ export const WebSocketView: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span
                           style={{
-                            fontSize: 10,
-                            fontWeight: 700,
+                            fontSize: 13,
+                            fontWeight: 600,
                             padding: '1px 5px',
-                            borderRadius: 3,
+                            borderRadius: 'var(--radius-sm)',
                             backgroundColor: isIn
-                              ? 'rgba(46, 204, 113, 0.15)'
+                              ? 'var(--success-subtle)'
                               : isOut
-                              ? 'rgba(52, 152, 219, 0.15)'
+                              ? 'var(--info-subtle)'
                               : isErr
-                              ? 'rgba(231, 76, 60, 0.15)'
-                              : 'rgba(241, 196, 15, 0.15)',
+                              ? 'var(--danger-subtle)'
+                              : 'var(--warning-subtle)',
                             color: isIn
                               ? 'var(--success)'
                               : isOut
@@ -745,24 +637,24 @@ export const WebSocketView: React.FC = () => {
                           {isIn ? '↓ IN' : isOut ? '↑ OUT' : isErr ? '! ERROR' : '⚡ SYS'}
                         </span>
                         {msg.sizeBytes !== undefined && (
-                          <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                          <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                             {msg.sizeBytes} B
                           </span>
                         )}
                         {msg.isBinary && (
                           <span
                             style={{
-                              fontSize: 9,
+                              fontSize: 13,
                               backgroundColor: 'var(--border-subtle)',
                               padding: '1px 4px',
-                              borderRadius: 2,
+                              borderRadius: 'var(--radius-sm)',
                             }}
                           >
                             BINARY
                           </span>
                         )}
                       </div>
-                      <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                         {msg.timestamp.split('T')[1]?.substring(0, 8)}
                       </span>
                     </div>
@@ -770,7 +662,7 @@ export const WebSocketView: React.FC = () => {
                     <div
                       style={{
                         fontFamily: 'var(--font-mono)',
-                        fontSize: 11,
+                        fontSize: 13,
                         color: isErr ? 'var(--danger)' : 'var(--text-primary)',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -779,7 +671,7 @@ export const WebSocketView: React.FC = () => {
                     >
                       {msg.data}
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}
@@ -815,11 +707,11 @@ export const WebSocketView: React.FC = () => {
                 backgroundColor: 'var(--bg-surface)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600 }}>
-                <Info size={14} style={{ color: 'var(--accent)' }} />
-                <span>Frame Details</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600 }}>
+                <Info size={16} style={{ color: 'var(--accent)' }} />
+                <span>Message</span>
                 {selectedMessage && (
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                     ({selectedMessage.direction})
                   </span>
                 )}
@@ -829,38 +721,16 @@ export const WebSocketView: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button
                     onClick={() => setJsonViewMode(jsonViewMode === 'pretty' ? 'raw' : 'pretty')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '3px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-input)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                      fontSize: 11,
-                      cursor: 'pointer',
-                    }}
+                    className="btn btn-subtle btn-sm"
                   >
-                    {jsonViewMode === 'pretty' ? <FileText size={12} /> : <Code size={12} />}
+                    {jsonViewMode === 'pretty' ? <FileText size={16} /> : <Code size={16} />}
                     {jsonViewMode === 'pretty' ? 'Raw View' : 'Pretty JSON'}
                   </button>
                   <button
                     onClick={handleCopySelected}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '3px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-input)',
-                      border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-secondary)',
-                      fontSize: 11,
-                      cursor: 'pointer',
-                    }}
+                    className="btn btn-subtle btn-sm"
                   >
-                    {hasCopied ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
+                    {hasCopied ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
                     {hasCopied ? 'Copied' : 'Copy'}
                   </button>
                 </div>
@@ -878,7 +748,7 @@ export const WebSocketView: React.FC = () => {
                       padding: '6px 8px',
                       backgroundColor: 'var(--bg-surface)',
                       borderRadius: 'var(--radius-sm)',
-                      fontSize: 11,
+                      fontSize: 13,
                     }}
                   >
                     <div>
@@ -896,15 +766,16 @@ export const WebSocketView: React.FC = () => {
                   </div>
 
                   <pre
+                   
                     style={{
                       flex: 1,
                       margin: 0,
-                      padding: 10,
+                      padding: 12,
                       borderRadius: 'var(--radius-sm)',
                       backgroundColor: 'var(--bg-surface)',
                       border: '1px solid var(--border-subtle)',
                       fontFamily: 'var(--font-mono)',
-                      fontSize: 12,
+                      fontSize: 13,
                       color: 'var(--text-primary)',
                       overflowX: 'auto',
                       whiteSpace: 'pre-wrap',
@@ -922,10 +793,10 @@ export const WebSocketView: React.FC = () => {
                     justifyContent: 'center',
                     height: '100%',
                     color: 'var(--text-muted)',
-                    fontSize: 12,
+                    fontSize: 13,
                   }}
                 >
-                  Select a frame from the stream on the left to inspect its raw payload
+                  Pick a message to see it in full
                 </div>
               )}
             </div>
@@ -951,33 +822,17 @@ export const WebSocketView: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600 }}>Compose Message</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Compose Message</span>
                 <div style={{ display: 'flex', gap: 4 }}>
                   <button
                     onClick={() => setComposerMode('json')}
-                    style={{
-                      padding: '2px 6px',
-                      fontSize: 10,
-                      borderRadius: 3,
-                      border: 'none',
-                      cursor: 'pointer',
-                      backgroundColor: composerMode === 'json' ? 'var(--accent-solid)' : 'var(--bg-input)',
-                      color: composerMode === 'json' ? '#ffffff' : 'var(--text-secondary)',
-                    }}
+                    className={`btn btn-sm ${composerMode === 'json' ? 'btn-on' : 'btn-subtle'}`}
                   >
                     JSON
                   </button>
                   <button
                     onClick={() => setComposerMode('text')}
-                    style={{
-                      padding: '2px 6px',
-                      fontSize: 10,
-                      borderRadius: 3,
-                      border: 'none',
-                      cursor: 'pointer',
-                      backgroundColor: composerMode === 'text' ? 'var(--accent-solid)' : 'var(--bg-input)',
-                      color: composerMode === 'text' ? '#ffffff' : 'var(--text-secondary)',
-                    }}
+                    className={`btn btn-sm ${composerMode === 'text' ? 'btn-on' : 'btn-subtle'}`}
                   >
                     Text
                   </button>
@@ -988,15 +843,7 @@ export const WebSocketView: React.FC = () => {
                 {composerMode === 'json' && (
                   <button
                     onClick={handleFormatJson}
-                    style={{
-                      padding: '3px 8px',
-                      fontSize: 11,
-                      backgroundColor: 'var(--bg-input)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-sm)',
-                      color: 'var(--text-secondary)',
-                      cursor: 'pointer',
-                    }}
+                    className="btn btn-subtle btn-sm"
                   >
                     Beautify
                   </button>
@@ -1004,43 +851,32 @@ export const WebSocketView: React.FC = () => {
                 <button
                   onClick={handleSendMessage}
                   disabled={status !== 'connected'}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '4px 12px',
-                    backgroundColor: status === 'connected' ? 'var(--accent-solid)' : 'var(--border-subtle)',
-                    color: status === 'connected' ? '#ffffff' : 'var(--text-muted)',
-                    border: 'none',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: status === 'connected' ? 'pointer' : 'not-allowed',
-                  }}
+                  className="btn btn-primary btn-sm"
                   title="Send frame (Ctrl+Enter)"
                 >
-                  <Send size={13} /> Send
+                  <Send size={16} /> Send
                 </button>
               </div>
             </div>
 
             <div style={{ flex: 1, padding: 8 }}>
               <textarea
+               
                 value={composerText}
                 onChange={(e) => setComposerText(e.target.value)}
                 onKeyDown={handleComposerKeyDown}
+                aria-label="Enter JSON or plain text payload"
                 placeholder="Enter JSON or plain text payload..."
                 style={{
                   width: '100%',
                   height: '100%',
                   backgroundColor: 'var(--bg-input)',
                   color: 'var(--text-primary)',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-input)',
                   borderRadius: 'var(--radius-sm)',
-                  padding: 8,
+                  padding: 12,
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 12,
-                  outline: 'none',
+                  fontSize: 13,
                   resize: 'none',
                 }}
               />
@@ -1051,7 +887,7 @@ export const WebSocketView: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '4px 12px 6px',
-                fontSize: 10,
+                fontSize: 13,
                 color: 'var(--text-muted)',
               }}
             >

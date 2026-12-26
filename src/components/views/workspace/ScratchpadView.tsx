@@ -1,19 +1,6 @@
 import React, { useState } from 'react';
 import { useWorkspace } from '@/hooks';
-import {
-  FileText,
-  Pin,
-  Trash2,
-  Columns,
-  Eye,
-  Edit3,
-  Copy,
-  Check,
-  Heading,
-  List,
-  CheckSquare,
-  Code,
-} from 'lucide-react';
+import { Pin, Trash2, Columns, Eye, Edit3, Copy, Check, Heading, List, CheckSquare, Code } from 'lucide-react';
 import { useToast } from '@/hooks';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 
@@ -77,7 +64,7 @@ export const ScratchpadView: React.FC = () => {
     return lines.map((line, idx) => {
       if (line.startsWith('# ')) {
         return (
-          <h1 key={idx} style={{ fontSize: 18, fontWeight: 700, margin: '14px 0 8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 4 }}>
+          <h1 key={idx} style={{ fontSize: 18, fontWeight: 600, margin: '14px 0 8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 4 }}>
             {line.replace('# ', '')}
           </h1>
         );
@@ -91,27 +78,27 @@ export const ScratchpadView: React.FC = () => {
       }
       if (line.startsWith('### ')) {
         return (
-          <h3 key={idx} style={{ fontSize: 13.5, fontWeight: 600, margin: '10px 0 4px' }}>
+          <h3 key={idx} style={{ fontSize: 13, fontWeight: 600, margin: '10px 0 4px' }}>
             {line.replace('### ', '')}
           </h3>
         );
       }
       if (line.startsWith('- [x] ') || line.startsWith('- [X] ')) {
         return (
-          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0' }}>
+          <label key={idx} style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0' }}>
             <input type="checkbox" checked readOnly style={{ accentColor: 'var(--accent)' }} />
             <span style={{ textDecoration: 'line-through', color: 'var(--text-muted)' }}>
               {line.replace(/- \[[xX]\] /, '')}
             </span>
-          </div>
+          </label>
         );
       }
       if (line.startsWith('- [ ] ')) {
         return (
-          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0' }}>
+          <label key={idx} style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0' }}>
             <input type="checkbox" readOnly />
             <span>{line.replace('- [ ] ', '')}</span>
-          </div>
+          </label>
         );
       }
       if (line.startsWith('- ') || line.startsWith('* ')) {
@@ -127,7 +114,7 @@ export const ScratchpadView: React.FC = () => {
             key={idx}
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: 11,
+              fontSize: 13,
               color: 'var(--accent)',
               margin: '6px 0 2px',
             }}
@@ -155,12 +142,8 @@ export const ScratchpadView: React.FC = () => {
     <div className="scratchpad-container">
       {/* Top Toolbar */}
       <div className="scratchpad-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <FileText size={18} style={{ color: 'var(--accent)' }} />
-            <span style={{ fontWeight: 600, fontSize: 14 }}>Scratchpad</span>
-          </div>
-
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <h1 className="page-title">Scratchpad</h1>
           {/* Auto-save indicator */}
           <div className="save-status-indicator">
             <span
@@ -177,28 +160,28 @@ export const ScratchpadView: React.FC = () => {
             onClick={() => insertSnippet('## ')}
             title="Heading"
           >
-            <Heading size={13} />
+            <Heading size={16} />
           </button>
           <button
             className="btn btn-subtle btn-sm"
             onClick={() => insertSnippet('- [ ] ')}
             title="Task checkbox"
           >
-            <CheckSquare size={13} />
+            <CheckSquare size={16} />
           </button>
           <button
             className="btn btn-subtle btn-sm"
             onClick={() => insertSnippet('- ')}
             title="List item"
           >
-            <List size={13} />
+            <List size={16} />
           </button>
           <button
             className="btn btn-subtle btn-sm"
             onClick={() => insertSnippet('```bash\n', '\n```')}
             title="Code block"
           >
-            <Code size={13} />
+            <Code size={16} />
           </button>
         </div>
 
@@ -206,36 +189,34 @@ export const ScratchpadView: React.FC = () => {
         <div className="toolbar-group">
           <input
             type="text"
+            aria-label="Filter text"
             placeholder="Filter text..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ padding: '3px 8px', fontSize: 11.5, width: 120 }}
+            style={{ padding: '3px 8px', fontSize: 13, width: 120 }}
           />
 
-          <div style={{ display: 'flex', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+          <div className="segmented">
             <button
-              className={`btn btn-sm ${viewMode === 'editor' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ borderRadius: 0 }}
+              className={`btn btn-sm ${viewMode === 'editor' ? 'btn-on' : 'btn-secondary'}`}
               onClick={() => setViewMode('editor')}
               title="Editor only"
             >
-              <Edit3 size={12} />
+              <Edit3 size={16} />
             </button>
             <button
-              className={`btn btn-sm ${viewMode === 'split' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ borderRadius: 0 }}
+              className={`btn btn-sm ${viewMode === 'split' ? 'btn-on' : 'btn-secondary'}`}
               onClick={() => setViewMode('split')}
               title="Split View"
             >
-              <Columns size={12} />
+              <Columns size={16} />
             </button>
             <button
-              className={`btn btn-sm ${viewMode === 'preview' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ borderRadius: 0 }}
+              className={`btn btn-sm ${viewMode === 'preview' ? 'btn-on' : 'btn-secondary'}`}
               onClick={() => setViewMode('preview')}
               title="Preview only"
             >
-              <Eye size={12} />
+              <Eye size={16} />
             </button>
           </div>
 
@@ -244,7 +225,7 @@ export const ScratchpadView: React.FC = () => {
             onClick={handleTogglePin}
             title={isPinned ? 'Pinned to top' : 'Pin to top'}
           >
-            <Pin size={13} />
+            <Pin size={16} />
           </button>
 
           <button
@@ -252,7 +233,7 @@ export const ScratchpadView: React.FC = () => {
             onClick={handleCopy}
             title="Copy all text"
           >
-            {copied ? <Check size={13} /> : <Copy size={13} />}
+            {copied ? <Check size={16} /> : <Copy size={16} />}
           </button>
 
           <button
@@ -260,7 +241,7 @@ export const ScratchpadView: React.FC = () => {
             onClick={() => setShowClearConfirm(true)}
             title="Clear scratchpad"
           >
-            <Trash2 size={13} />
+            <Trash2 size={16} />
           </button>
         </div>
       </div>
@@ -269,6 +250,7 @@ export const ScratchpadView: React.FC = () => {
       <div className="scratchpad-editor-wrap">
         {viewMode !== 'preview' && (
           <textarea
+            aria-label="Scratchpad"
             id="scratchpad-editor"
             className="scratchpad-textarea"
             value={content}
@@ -295,7 +277,7 @@ export const ScratchpadView: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          fontSize: 11.5,
+          fontSize: 13,
           color: 'var(--text-muted)',
           padding: '0 4px',
         }}

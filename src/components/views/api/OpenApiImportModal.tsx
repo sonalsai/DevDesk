@@ -165,7 +165,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
             Cancel
           </button>
           <button className="btn btn-primary btn-sm" onClick={handleConfirmImport} disabled={!parsedSpec}>
-            <FileCheck size={14} /> Import
+            <FileCheck size={16} /> Import
           </button>
         </>
       }
@@ -193,7 +193,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                 padding: '10px 16px',
                 border: 'none',
                 cursor: 'pointer',
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 600,
                 textTransform: 'capitalize',
                 backgroundColor: 'transparent',
@@ -201,9 +201,9 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                 borderBottom: activeTab === tab ? '2px solid var(--accent)' : '2px solid transparent',
               }}
             >
-              {tab === 'paste' && <FileCode size={13} />}
-              {tab === 'file' && <Upload size={13} />}
-              {tab === 'url' && <Globe size={13} />}
+              {tab === 'paste' && <FileCode size={16} />}
+              {tab === 'file' && <Upload size={16} />}
+              {tab === 'url' && <Globe size={16} />}
               {tab === 'paste' ? 'Paste Text' : tab === 'file' ? 'Local File' : 'From URL'}
             </button>
           ))}
@@ -213,7 +213,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
         <div style={{ flex: 1, overflowY: 'auto', padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {activeTab === 'paste' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>
                 Paste OpenAPI JSON or YAML
               </label>
               <textarea
@@ -222,18 +222,18 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                   setRawContent(e.target.value);
                   handleValidate(e.target.value);
                 }}
+                aria-label="OpenAPI text"
                 placeholder="openapi: 3.0.0&#10;info:&#10;  title: Sample Pet Store&#10;  version: 1.0.0&#10;paths:&#10;  /pets:&#10;    get: ..."
                 style={{
                   width: '100%',
                   height: 180,
                   backgroundColor: 'var(--bg-input)',
                   color: 'var(--text-primary)',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--border-input)',
                   borderRadius: 'var(--radius-sm)',
                   padding: 10,
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 12,
-                  outline: 'none',
+                  fontSize: 13,
                   resize: 'vertical',
                 }}
               />
@@ -241,7 +241,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
           )}
 
           {activeTab === 'file' && (
-            <div
+            <label
               style={{
                 border: '2px dashed var(--border-subtle)',
                 borderRadius: 'var(--radius-md)',
@@ -254,28 +254,24 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                 backgroundColor: 'var(--bg-input)',
                 cursor: 'pointer',
               }}
-              onClick={() => document.getElementById('openapi-file-input')?.click()}
             >
               <Upload size={32} style={{ color: 'var(--accent)' }} />
               <div style={{ fontSize: 13, fontWeight: 600 }}>
                 {fileName ? fileName : 'Choose an OpenAPI .json, .yaml, or .yml file'}
               </div>
-              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Click to browse files from your computer
-              </span>
               <input
                 id="openapi-file-input"
                 type="file"
                 accept=".json,.yaml,.yml"
-                style={{ display: 'none' }}
+                style={{ width: 'auto', maxWidth: '100%' }}
                 onChange={handleFileUpload}
               />
-            </div>
+            </label>
           )}
 
           {activeTab === 'url' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>
                 OpenAPI Specification URL
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -283,16 +279,16 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                   type="text"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
+                  aria-label="OpenAPI file URL"
                   placeholder="https://petstore.swagger.io/v2/swagger.json"
                   style={{
                     flex: 1,
                     backgroundColor: 'var(--bg-input)',
-                    border: '1px solid var(--border-subtle)',
+                    border: '1px solid var(--border-input)',
                     borderRadius: 'var(--radius-sm)',
                     padding: '8px 12px',
                     fontSize: 13,
                     color: 'var(--text-primary)',
-                    outline: 'none',
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleFetchUrl();
@@ -307,15 +303,15 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                     gap: 6,
                     padding: '8px 16px',
                     backgroundColor: 'var(--accent-solid)',
-                    color: '#ffffff',
+                    color: 'var(--on-accent)',
                     border: 'none',
                     borderRadius: 'var(--radius-sm)',
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: 600,
                     cursor: isValidating ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {isValidating ? <RefreshCw size={13} className="animate-spin" /> : <Globe size={13} />}
+                  {isValidating ? <RefreshCw size={16} className="animate-spin" /> : <Globe size={16} />}
                   Fetch
                 </button>
               </div>
@@ -328,12 +324,11 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
               style={{
                 padding: 12,
                 borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                border: '1px solid var(--danger)',
+                backgroundColor: 'var(--danger-subtle)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: 8,
-                fontSize: 12,
+                fontSize: 13,
                 color: 'var(--text-primary)',
               }}
             >
@@ -366,12 +361,12 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                 </div>
                 <span
                   style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    backgroundColor: 'rgba(46, 204, 113, 0.15)',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    backgroundColor: 'var(--success-subtle)',
                     color: 'var(--success)',
                     padding: '2px 8px',
-                    borderRadius: 12,
+                    borderRadius: 'var(--radius-sm)',
                   }}
                 >
                   OpenAPI {parsedSpec.openapiVersion}
@@ -379,14 +374,14 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
               </div>
 
               {parsedSpec.description && (
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                   {parsedSpec.description}
                 </div>
               )}
 
               {warnings.map((warning) => (
-                <div key={warning} style={{ display: 'flex', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
-                  <AlertTriangle size={14} color="var(--warning)" style={{ flexShrink: 0, marginTop: 1 }} />
+                <div key={warning} style={{ display: 'flex', gap: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
+                  <AlertTriangle size={16} color="var(--warning)" style={{ flexShrink: 0, marginTop: 1 }} />
                   {warning}
                 </div>
               ))}
@@ -399,7 +394,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                   padding: '8px 10px',
                   backgroundColor: 'var(--bg-surface)',
                   borderRadius: 'var(--radius-sm)',
-                  fontSize: 12,
+                  fontSize: 13,
                 }}
               >
                 <div>
@@ -418,7 +413,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
 
               {/* Import Options Checkboxes */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
                   <input
                     type="checkbox"
                     checked={createCollection}
@@ -427,7 +422,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                   <span>Create DevDesk Collection with all {parsedSpec.operations.length} requests</span>
                 </label>
                 {parsedSpec.servers.length > 0 && (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={mapEnvironments}

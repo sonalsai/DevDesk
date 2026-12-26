@@ -1,17 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useWorkspace, useConfirm } from '@/hooks';
 import type { Snippet } from '@/types';
-import {
-  Code2,
-  Plus,
-  Star,
-  Copy,
-  Check,
-  Trash2,
-  CopyPlus,
-  Edit2,
-  Search,
-} from 'lucide-react';
+import { Plus, Star, Copy, Check, Trash2, CopyPlus, Edit2, Search } from 'lucide-react';
 import { useToast } from '@/hooks';
 import { Modal } from '@/components/common/Modal';
 
@@ -144,19 +134,11 @@ export const SnippetsView: React.FC = () => {
     <div className="snippets-container">
       {/* Header */}
       <div className="page-header-row">
-        <div className="page-heading">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Code2 size={20} style={{ color: 'var(--accent)' }} />
-            <h1 className="page-title">Code Snippet Library</h1>
-          </div>
-          <p className="page-subtitle">
-            Curate, search, and reuse daily code snippets with instantaneous copy-paste.
-          </p>
-        </div>
+        <h1 className="page-title">Snippets</h1>
 
         <div className="page-actions">
           <button className="btn btn-primary" onClick={openCreateModal}>
-            <Plus size={14} />
+            <Plus size={16} />
             <span>New Snippet</span>
           </button>
         </div>
@@ -179,6 +161,7 @@ export const SnippetsView: React.FC = () => {
             />
             <input
               type="text"
+              aria-label="Search snippets by title, code, tag"
               placeholder="Search snippets by title, code, tag..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -190,10 +173,10 @@ export const SnippetsView: React.FC = () => {
         {/* Favorite toggle & Lang Pills */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button
-            className={`btn btn-sm ${onlyFavorites ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn btn-sm ${onlyFavorites ? 'btn-on' : 'btn-secondary'}`}
             onClick={() => setOnlyFavorites(!onlyFavorites)}
           >
-            <Star size={13} fill={onlyFavorites ? 'currentColor' : 'none'} />
+            <Star size={16} fill={onlyFavorites ? 'currentColor' : 'none'} />
             <span>Favorites</span>
           </button>
 
@@ -201,8 +184,8 @@ export const SnippetsView: React.FC = () => {
             {POPULAR_LANGUAGES.map((lang) => (
               <button
                 key={lang}
-                className={`btn btn-sm ${selectedLang.toLowerCase() === lang.toLowerCase() ? 'btn-primary' : 'btn-subtle'}`}
-                style={{ fontSize: 11.5, padding: '3px 8px' }}
+                className={`btn btn-sm ${selectedLang.toLowerCase() === lang.toLowerCase() ? 'btn-on' : 'btn-subtle'}`}
+                style={{ fontSize: 13, padding: '3px 8px' }}
                 onClick={() => setSelectedLang(lang)}
               >
                 {lang}
@@ -233,7 +216,7 @@ export const SnippetsView: React.FC = () => {
                     onClick={() => toggleFavoriteSnippet(snippet.id)}
                     title={snippet.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
                   >
-                    <Star size={14} fill={snippet.isFavorite ? 'currentColor' : 'none'} />
+                    <Star size={16} fill={snippet.isFavorite ? 'currentColor' : 'none'} />
                   </button>
                 </div>
 
@@ -245,7 +228,7 @@ export const SnippetsView: React.FC = () => {
                   <div className="snippet-tags-row">
                     <span
                       style={{
-                        fontSize: 11,
+                        fontSize: 13,
                         fontFamily: 'var(--font-mono)',
                         color: 'var(--accent)',
                         fontWeight: 600,
@@ -266,29 +249,29 @@ export const SnippetsView: React.FC = () => {
                       onClick={() => duplicateSnippet(snippet.id)}
                       title="Duplicate snippet"
                     >
-                      <CopyPlus size={13} />
+                      <CopyPlus size={16} />
                     </button>
                     <button
                       className="btn btn-subtle btn-sm btn-icon"
                       onClick={() => openEditModal(snippet)}
                       title="Edit snippet"
                     >
-                      <Edit2 size={13} />
+                      <Edit2 size={16} />
                     </button>
                     <button
                       className="btn btn-subtle btn-sm btn-icon"
                       onClick={() => confirm(`Delete snippet "${snippet.title}"?`) && deleteSnippet(snippet.id)}
                       title="Delete snippet"
                     >
-                      <Trash2 size={13} />
+                      <Trash2 size={16} />
                     </button>
                     <button
-                      className={`btn btn-sm ${isCopied ? 'btn-primary' : 'btn-secondary'}`}
+                      className={`btn btn-sm ${isCopied ? 'btn-on' : 'btn-secondary'}`}
                       onClick={() => handleCopyCode(snippet)}
                       style={{ marginLeft: 4 }}
                     >
-                      {isCopied ? <Check size={12} /> : <Copy size={12} />}
-                      <span>{isCopied ? 'Copied ✓' : 'Copy'}</span>
+                      {isCopied ? <Check size={16} /> : <Copy size={16} />}
+                      <span>{isCopied ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
                 </div>
@@ -331,11 +314,12 @@ export const SnippetsView: React.FC = () => {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Snippet Title:
               </label>
               <input
                 type="text"
+                aria-label="Snippet title"
                 placeholder="e.g. React Debounce Hook"
                 value={modalTitle}
                 onChange={(e) => setModalTitle(e.target.value)}
@@ -344,11 +328,12 @@ export const SnippetsView: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Description (optional):
               </label>
               <input
                 type="text"
+                aria-label="Brief description of what this does"
                 placeholder="Brief description of what this does"
                 value={modalDesc}
                 onChange={(e) => setModalDesc(e.target.value)}
@@ -358,10 +343,11 @@ export const SnippetsView: React.FC = () => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Language:
                 </label>
                 <select
+                  aria-label="Language"
                   value={modalLang}
                   onChange={(e) => setModalLang(e.target.value)}
                   style={{ width: '100%' }}
@@ -380,10 +366,11 @@ export const SnippetsView: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                   Project (optional):
                 </label>
                 <select
+                  aria-label="Project"
                   value={modalProjectId}
                   onChange={(e) => setModalProjectId(e.target.value)}
                   style={{ width: '100%' }}
@@ -399,11 +386,12 @@ export const SnippetsView: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Tags (comma separated):
               </label>
               <input
                 type="text"
+                aria-label="react, hooks, debounce"
                 placeholder="react, hooks, debounce"
                 value={modalTags}
                 onChange={(e) => setModalTags(e.target.value)}
@@ -412,17 +400,18 @@ export const SnippetsView: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 13, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
                 Code:
               </label>
               <textarea
                 value={modalCode}
                 onChange={(e) => setModalCode(e.target.value)}
+                aria-label="Paste code here"
                 placeholder="Paste code here..."
                 style={{
                   width: '100%',
                   fontFamily: 'var(--font-mono)',
-                  fontSize: 12.5,
+                  fontSize: 13,
                   minHeight: '160px',
                 }}
                 spellCheck={false}

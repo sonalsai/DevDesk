@@ -1,6 +1,6 @@
-import React, { useEffect, Suspense, lazy } from 'react';
+import React, { useEffect, useState, Suspense, lazy } from 'react';
+import { Menu, Search } from 'lucide-react';
 import { useWorkspace } from '@/hooks';
-import { TopBar } from './TopBar';
 import { Sidebar } from './Sidebar';
 import { CommandPalette } from './CommandPalette';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -15,10 +15,10 @@ import { TasksView } from '../views/workspace/TasksView';
 // Code-split extended workspace views for fast first-paint
 const ProjectsView = lazy(() => import('../views/workspace/ProjectsView').then((m) => ({ default: m.ProjectsView })));
 const SnippetsView = lazy(() => import('../views/workspace/SnippetsView').then((m) => ({ default: m.SnippetsView })));
-const AllToolsView = lazy(() => import('../views/workspace/AllToolsView').then((m) => ({ default: m.AllToolsView })));
 const FavoritesView = lazy(() => import('../views/workspace/FavoritesView').then((m) => ({ default: m.FavoritesView })));
 const RecentView = lazy(() => import('../views/workspace/RecentView').then((m) => ({ default: m.RecentView })));
 const SettingsView = lazy(() => import('../views/SettingsView').then((m) => ({ default: m.SettingsView })));
+const ApiLayout = lazy(() => import('../views/api/ApiLayout').then((m) => ({ default: m.ApiLayout })));
 const ApiClientView = lazy(() => import('../views/api/ApiClientView').then((m) => ({ default: m.ApiClientView })));
 const CollectionsManagerView = lazy(() => import('../views/api/CollectionsManagerView').then((m) => ({ default: m.CollectionsManagerView })));
 const EnvironmentsView = lazy(() => import('../views/api/EnvironmentsView').then((m) => ({ default: m.EnvironmentsView })));
@@ -29,7 +29,14 @@ const OpenApiExplorerView = lazy(() => import('../views/api/OpenApiExplorerView'
 const DocsGuideView = lazy(() => import('../views/DocsGuideView').then((m) => ({ default: m.DocsGuideView })));
 
 export const AppShell: React.FC = () => {
-  const { activeView, selectedToolId, setActiveView, isCommandPaletteOpen, setIsCommandPaletteOpen } = useWorkspace();
+  const { activeView, selectedToolId, selectedProjectId, setActiveView, isCommandPaletteOpen, setIsCommandPaletteOpen } = useWorkspace();
+  // Phones only: the menu opens over the page
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // A new page starts at its top, not where the last one was scrolled to
+  useEffect(() => {
+    document.getElementById('main-content')?.scrollTo(0, 0);
+  }, [activeView, selectedToolId, selectedProjectId]);
 
   // Listen for navigation fallback events from ErrorBoundary
   useEffect(() => {
@@ -58,8 +65,9 @@ export const AppShell: React.FC = () => {
         return;
       }
 
-      // Esc -> Close the palette
+      // Esc -> Close the palette or the phone menu
       if (e.key === 'Escape') {
+        setIsMenuOpen(false);
         if (isCommandPaletteOpen) setIsCommandPaletteOpen(false);
         return;
       }
@@ -112,14 +120,12 @@ export const AppShell: React.FC = () => {
         return <ProjectsView />;
       case 'snippets':
         return <SnippetsView />;
-      case 'all-tools':
-        return <AllToolsView />;
       case 'tool': {
         const tool = selectedToolId ? getToolById(selectedToolId) : null;
-        if (!tool) return <AllToolsView />;
+        if (!tool) return <HomeDashboard />;
         const ToolComponent = tool.component;
         return (
-          <ErrorBoundary componentName={tool.name} onReset={() => setActiveView('all-tools')}>
+          <ErrorBoundary componentName={tool.name} onReset={() => setActiveView('dashboard')}>
             <Suspense fallback={<LoadingFallback label={`Loading ${tool.name}...`} />}>
               <ToolComponent />
             </Suspense>
@@ -133,19 +139,19 @@ export const AppShell: React.FC = () => {
       case 'settings':
         return <SettingsView />;
       case 'api-client':
-        return <ApiClientView />;
+        return <ApiLayout><ApiClientView /></ApiLayout>;
       case 'collections':
-        return <CollectionsManagerView />;
+        return <ApiLayout><CollectionsManagerView /></ApiLayout>;
       case 'environments':
-        return <EnvironmentsView />;
+        return <ApiLayout><EnvironmentsView /></ApiLayout>;
       case 'graphql':
-        return <GraphqlView />;
+        return <ApiLayout><GraphqlView /></ApiLayout>;
       case 'realtime':
-        return <RealtimeView />;
+        return <ApiLayout><RealtimeView /></ApiLayout>;
       case 'mock-server':
-        return <MockServerView />;
+        return <ApiLayout><MockServerView /></ApiLayout>;
       case 'openapi-explorer':
-        return <OpenApiExplorerView />;
+        return <ApiLayout><OpenApiExplorerView /></ApiLayout>;
       default:
         return <HomeDashboard />;
     }
@@ -153,12 +159,19 @@ export const AppShell: React.FC = () => {
 
   return (
     <div className="app-container">
-      {/* Floating sidebar island */}
-      <Sidebar />
+      <Sidebar isOpen={isMenuOpen} onNavigate={() => setIsMenuOpen(false)} />
+      {isMenuOpen && <button className="menu-backdrop" aria-label="Close menu" onClick={() => setIsMenuOpen(false)} />}
 
-      {/* Content column: glass top bar + workspace */}
       <div className="app-column">
-        <TopBar />
+        <div className="phone-bar">
+          <button className="btn-icon" onClick={() => setIsMenuOpen(true)} aria-label="Open menu" aria-expanded={isMenuOpen}>
+            <Menu size={20} />
+          </button>
+          <span>DevDesk</span>
+          <button className="btn-icon" onClick={() => setIsCommandPaletteOpen(true)} aria-label="Search">
+            <Search size={20} />
+          </button>
+        </div>
 
         <main className="main-workspace" id="main-content">
           <ErrorBoundary onReset={() => setActiveView('dashboard')}>

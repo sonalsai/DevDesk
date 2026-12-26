@@ -114,11 +114,11 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           {summary && (
             <>
               <button className="btn btn-secondary btn-sm" onClick={downloadJsonReport}>
-                <Download size={13} />
+                <Download size={16} />
                 <span>JSON report</span>
               </button>
               <button className="btn btn-secondary btn-sm" onClick={downloadJUnitReport}>
-                <FileCode size={13} />
+                <FileCode size={16} />
                 <span>JUnit report</span>
               </button>
             </>
@@ -135,18 +135,18 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           {/* Progress Section */}
           <div style={{ marginBottom: 20 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>
                 Progress: {completedCount} / {totalCount} ({progressPct}%)
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
                 {!isRunning ? (
                   <button className="btn btn-primary btn-sm" onClick={handleStartRun} disabled={requests.length === 0}>
-                    <Play size={13} />
+                    <Play size={16} />
                     <span>Start</span>
                   </button>
                 ) : (
                   <button className="btn btn-danger btn-sm" onClick={handleStopRun}>
-                    <Square size={13} />
+                    <Square size={16} />
                     <span>Stop</span>
                   </button>
                 )}
@@ -158,7 +158,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               style={{
                 height: 8,
                 background: 'var(--bg-sunken)',
-                borderRadius: 999,
+                borderRadius: 'var(--radius-sm)',
                 overflow: 'hidden',
                 position: 'relative',
               }}
@@ -167,9 +167,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 style={{
                   height: '100%',
                   width: `${progressPct}%`,
-                  background: isRunning
-                    ? 'linear-gradient(90deg, var(--accent) 0%, var(--brand-sky) 100%)'
-                    : 'var(--success)',
+                  background: isRunning ? 'var(--accent)' : 'var(--success)',
                   transition: 'width 200ms ease',
                 }}
               />
@@ -195,8 +193,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   textAlign: 'center',
                 }}
               >
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Passed</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--success)' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Passed</div>
+                <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--success)' }}>
                   {summary.passedRequests} / {summary.totalRequests}
                 </div>
               </div>
@@ -210,11 +208,11 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   textAlign: 'center',
                 }}
               >
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Failed</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Failed</div>
                 <div
                   style={{
                     fontSize: 18,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     color: summary.failedRequests > 0 ? 'var(--danger)' : 'var(--text-muted)',
                   }}
                 >
@@ -231,8 +229,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   textAlign: 'center',
                 }}
               >
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Assertions</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--accent)' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Assertions</div>
+                <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--accent)' }}>
                   {summary.passedAssertions} / {summary.totalAssertions}
                 </div>
               </div>
@@ -246,8 +244,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   textAlign: 'center',
                 }}
               >
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Avg Latency</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Avg Latency</div>
+                <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>
                   {summary.avgLatencyMs} ms
                 </div>
               </div>
@@ -261,8 +259,8 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   textAlign: 'center',
                 }}
               >
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>P95 Latency</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>P95 Latency</div>
+                <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>
                   {summary.p95LatencyMs} ms
                 </div>
               </div>
@@ -284,7 +282,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 gridTemplateColumns: '70px 1fr 90px 90px 80px',
                 padding: '10px 14px',
                 background: 'var(--bg-sunken)',
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: 600,
                 color: 'var(--text-secondary)',
                 borderBottom: '1px solid var(--border-subtle)',
@@ -299,7 +297,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
 
             <div style={{ maxHeight: 300, overflowY: 'auto' }}>
               {results.length === 0 ? (
-                <div style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
+                <div style={{ padding: 30, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
                   Click &quot;Start Test Run&quot; to execute all {requests.length} requests sequentially.
                 </div>
               ) : (
@@ -311,20 +309,20 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       gridTemplateColumns: '70px 1fr 90px 90px 80px',
                       padding: '8px 14px',
                       alignItems: 'center',
-                      fontSize: 12,
+                      fontSize: 13,
                       borderBottom: '1px solid var(--border-subtle)',
                       background: !res.passed ? 'var(--danger-subtle)' : 'transparent',
                     }}
                   >
                     <span
                       style={{
-                        fontSize: 10,
-                        fontWeight: 700,
+                        fontSize: 13,
+                        fontWeight: 600,
                         color:
                           res.method === 'GET'
                             ? 'var(--success)'
                             : res.method === 'POST'
-                            ? 'var(--accent)'
+                            ? 'var(--info)'
                             : res.method === 'DELETE'
                             ? 'var(--danger)'
                             : 'var(--warning)',
@@ -336,24 +334,24 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{res.name}</span>
                       {res.error && (
-                        <div style={{ fontSize: 10, color: 'var(--danger)', marginTop: 2 }}>{res.error}</div>
+                        <div style={{ fontSize: 13, color: 'var(--danger)', marginTop: 2 }}>{res.error}</div>
                       )}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       {res.passed ? (
-                        <CheckCircle2 size={13} style={{ color: 'var(--success)' }} />
+                        <CheckCircle2 size={16} style={{ color: 'var(--success)' }} />
                       ) : (
-                        <XCircle size={13} style={{ color: 'var(--danger)' }} />
+                        <XCircle size={16} style={{ color: 'var(--danger)' }} />
                       )}
-                      <span style={{ fontSize: 11 }}>{res.status > 0 ? res.status : 'ERR'}</span>
+                      <span style={{ fontSize: 13 }}>{res.status > 0 ? res.status : 'ERR'}</span>
                     </div>
 
-                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                       {res.timeMs} ms
                     </span>
 
-                    <span style={{ fontSize: 11 }}>
+                    <span style={{ fontSize: 13 }}>
                       {res.assertionResults.length > 0 ? (
                         <span
                           style={{

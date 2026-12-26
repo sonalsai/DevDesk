@@ -186,15 +186,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const setActiveView = useCallback((view: ViewType, options?: { toolId?: string; projectId?: string }) => {
     const next = buildRoute(view, options?.toolId ?? options?.projectId);
     if (next === (window.location.hash || '#/')) return;
-    window.history.pushState({ inApp: true }, '', next);
+    window.history.pushState(null, '', next);
     setHash(next);
   }, []);
-
-  /** Goes back inside the app; a page opened directly from a link goes to the dashboard instead. */
-  const goBack = useCallback(() => {
-    if (window.history.state?.inApp) window.history.back();
-    else setActiveView('dashboard');
-  }, [setActiveView]);
 
   // History tracking
   const recordHistory = useCallback(
@@ -1049,7 +1043,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isCommandPaletteOpen,
         scratchpadSaveStatus,
         setActiveView,
-        goBack,
         setIsSidebarCollapsed,
         setIsCommandPaletteOpen,
         addTask,

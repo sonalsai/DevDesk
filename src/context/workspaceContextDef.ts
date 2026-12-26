@@ -31,7 +31,6 @@ export interface WorkspaceContextType {
   isCommandPaletteOpen: boolean;
   scratchpadSaveStatus: 'saved' | 'saving' | 'idle';
   setActiveView: (view: ViewType, options?: { toolId?: string; projectId?: string }) => void;
-  goBack: () => void;
   setIsSidebarCollapsed: (val: boolean | ((prev: boolean) => boolean)) => void;
   setIsCommandPaletteOpen: (open: boolean) => void;
 

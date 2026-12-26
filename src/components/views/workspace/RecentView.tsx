@@ -1,9 +1,10 @@
 import React from 'react';
-import { useWorkspace, useConfirm } from '@/hooks';
-import { TOOLS_REGISTRY } from '@/registry/toolsRegistry';
-import { Clock, Trash2, Sparkles, Code2, FolderKanban, ShieldCheck } from 'lucide-react';
-import { useToast } from '@/hooks';
+import { Trash2, Wrench, Code2, FolderKanban } from 'lucide-react';
+import { useWorkspace, useConfirm, useToast } from '@/hooks';
+import { getToolById } from '@/registry/toolsRegistry';
 import { formatRelativeTime } from '@/utils/date';
+
+const TYPE_ICON = { tool: Wrench, snippet: Code2, project: FolderKanban };
 
 export const RecentView: React.FC = () => {
   const { data, clearHistory, setActiveView, recordHistory } = useWorkspace();
@@ -12,7 +13,7 @@ export const RecentView: React.FC = () => {
 
   const handleOpenItem = (item: (typeof data.history)[0]) => {
     if (item.type === 'tool') {
-      const tool = TOOLS_REGISTRY.find((t) => t.id === item.targetId);
+      const tool = getToolById(item.targetId);
       if (tool) recordHistory('tool', tool.id, tool.name, tool.description);
       setActiveView('tool', { toolId: item.targetId });
     } else if (item.type === 'snippet') {
@@ -31,116 +32,39 @@ export const RecentView: React.FC = () => {
   return (
     <div className="workspace-page">
       <div className="page-header-row">
-        <div className="page-heading">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={20} style={{ color: 'var(--warning)' }} />
-            <h1 className="page-title">Recent History</h1>
-          </div>
+        <div>
+          <h1 className="page-title">Recent</h1>
           <p className="page-subtitle">
-            Local activity log of tools, snippets, and workspaces you visited recently.
+            Only the name, type and time are kept, in this browser. What you type into a tool is never stored here.
           </p>
         </div>
-
-        <div className="page-actions">
-          {data.history.length > 0 && (
-            <button className="btn btn-secondary btn-sm" onClick={handleClearHistory}>
-              <Trash2 size={13} />
-              <span>Clear History</span>
-            </button>
-          )}
-        </div>
+        {data.history.length > 0 && (
+          <button className="btn btn-secondary" onClick={handleClearHistory}>
+            <Trash2 size={16} />
+            Clear history
+          </button>
+        )}
       </div>
 
-      {/* Privacy Guarantee Note */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '10px 14px',
-          backgroundColor: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-md)',
-          fontSize: 12,
-          color: 'var(--text-secondary)',
-        }}
-      >
-        <ShieldCheck size={16} style={{ color: 'var(--success)', flexShrink: 0 }} />
-        <span>
-          <strong>Privacy Guaranteed:</strong> DevDesk stores only lightweight metadata (item name, type, and timestamp). Tool inputs, credentials, tokens, and code contents are never stored in history.
-        </span>
-      </div>
-
-      {/* History List */}
-      <div className="tool-panel">
-        <div className="tool-panel-header">
-          <span>Recent Activity ({data.history.length} items)</span>
-        </div>
-
-        <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {data.history.length > 0 ? (
-            data.history.map((item) => (
-              <div
-                key={item.id}
-                className="recent-mini-item"
-                onClick={() => handleOpenItem(item)}
-                style={{ padding: '10px 12px', borderBottom: '1px solid var(--border-subtle)' }}
-              >
-                <div className="recent-mini-left" style={{ gap: 12 }}>
-                  {item.type === 'tool' && (
-                    <div style={{ color: 'var(--accent)' }}>
-                      <Sparkles size={16} />
-                    </div>
-                  )}
-                  {item.type === 'snippet' && (
-                    <div style={{ color: 'var(--cat-snippet)' }}>
-                      <Code2 size={16} />
-                    </div>
-                  )}
-                  {item.type === 'project' && (
-                    <div style={{ color: 'var(--cat-project)' }}>
-                      <FolderKanban size={16} />
-                    </div>
-                  )}
-
-                  <div>
-                    <div style={{ fontWeight: 550, fontSize: 13, color: 'var(--text-primary)' }}>
-                      {item.title}
-                    </div>
-                    {item.subtitle && (
-                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                        {item.subtitle}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      fontFamily: 'var(--font-mono)',
-                      color: 'var(--text-muted)',
-                      backgroundColor: 'var(--bg-input)',
-                      padding: '2px 6px',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    {item.type}
-                  </span>
-                  <span className="recent-mini-time">{formatRelativeTime(item.timestamp)}</span>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              No history recorded yet. As you use tools and navigate workspaces, your visits will appear here.
-            </div>
-          )}
-        </div>
-      </div>
+      {data.history.length > 0 ? (
+        <ul className="listing">
+          {data.history.map((item) => {
+            const Icon = (item.type === 'tool' && getToolById(item.targetId)?.icon) || TYPE_ICON[item.type];
+            return (
+              <li key={item.id}>
+                <Icon size={16} aria-hidden="true" />
+                <button className="listing-open" onClick={() => handleOpenItem(item)}>
+                  {item.title}
+                </button>
+                <span className="listing-text">{item.subtitle}</span>
+                <span className="listing-meta">{formatRelativeTime(item.timestamp)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="listing-empty">Nothing here yet. Tools, snippets and projects you open will be listed.</p>
+      )}
     </div>
   );
 };
