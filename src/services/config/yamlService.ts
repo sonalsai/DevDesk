@@ -1,12 +1,19 @@
 import YAML from 'yaml';
 import type { YamlParseResult } from '../../types/config';
+import { writeBigInt } from '../../utils/json';
+
+/** Long numbers are not rounded, and `<<: *name` fills in the shared part. */
+const OPTIONS = { intAsBigInt: true, merge: true };
+
+const shortenInt = (_key: unknown, value: unknown) =>
+  typeof value === 'bigint' && Number.isSafeInteger(Number(value)) ? Number(value) : value;
 
 /** Parses YAML, throwing on errors. A file with several `---` documents gives an array. */
 function parseYaml(yamlStr: string): unknown {
-  const documents = YAML.parseAllDocuments(yamlStr);
+  const documents = YAML.parseAllDocuments(yamlStr, OPTIONS);
   const values = Array.from(documents, (doc) => {
     if (doc.errors.length > 0) throw doc.errors[0];
-    return doc.toJS();
+    return doc.toJS({ reviver: shortenInt });
   });
   return values.length > 1 ? values : (values[0] ?? null);
 }
@@ -28,7 +35,7 @@ export function validateYaml(yamlStr: string): YamlParseResult {
     return {
       isValid: true,
       data,
-      jsonString: JSON.stringify(data, null, 2),
+      jsonString: JSON.stringify(data, writeBigInt, 2),
     };
   } catch (err: unknown) {
     const errorObj = err as {
@@ -65,7 +72,7 @@ export function validateYaml(yamlStr: string): YamlParseResult {
 export function formatYaml(yamlStr: string, indent = 2): string {
   if (!yamlStr || !yamlStr.trim()) return '';
   parseYaml(yamlStr); // Throws on errors
-  return Array.from(YAML.parseAllDocuments(yamlStr), (doc) => doc.toString({ indent })).join('');
+  return Array.from(YAML.parseAllDocuments(yamlStr, OPTIONS), (doc) => doc.toString({ indent })).join('');
 }
 
 /**
@@ -73,7 +80,7 @@ export function formatYaml(yamlStr: string, indent = 2): string {
  */
 export function yamlToJson(yamlStr: string, indent = 2): string {
   if (!yamlStr || !yamlStr.trim()) return '{}';
-  return JSON.stringify(parseYaml(yamlStr), null, indent);
+  return JSON.stringify(parseYaml(yamlStr), writeBigInt, indent);
 }
 
 /**
@@ -81,8 +88,8 @@ export function yamlToJson(yamlStr: string, indent = 2): string {
  */
 export function jsonToYaml(jsonStr: string): string {
   if (!jsonStr || !jsonStr.trim()) return '';
-  const parsed = JSON.parse(jsonStr);
-  return YAML.stringify(parsed);
+  JSON.parse(jsonStr); // Throws on errors
+  return YAML.stringify(parseYaml(jsonStr)); // JSON is also valid YAML
 }
 
 export interface ConfigTreeNode {

@@ -18,7 +18,7 @@ const REGEX_PRESETS: RegexPreset[] = [
   },
   {
     name: 'HTTP / HTTPS URL',
-    pattern: 'https?:\\/\\/(?:www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b(?:[-a-zA-Z0-9()@:%_\\+.~#?&\\/=]*)',
+    pattern: 'https?:\\/\\/[^\\s<>"]+',
     flags: 'gi',
     sample: 'Visit https://github.com/developer/project or http://localhost:3000/api/v1',
   },
@@ -47,6 +47,9 @@ const REGEX_PRESETS: RegexPreset[] = [
     sample: 'Release scheduled for 2026-09-29 and deadline is 2026-12-31.',
   },
 ];
+
+/** More would make the page slow. */
+const MAX_MATCHES = 200;
 
 function escapeHtml(text: string): string {
   return text
@@ -84,33 +87,10 @@ export const RegexTester: React.FC = () => {
         groups: string[];
       }> = [];
 
-      if (flagG) {
-        let m: RegExpExecArray | null;
-        let lastIndex = -1;
-        while ((m = reg.exec(testString)) !== null) {
-          if (reg.lastIndex === lastIndex) {
-            // Prevent infinite loop on zero-width match
-            reg.lastIndex++;
-          }
-          lastIndex = reg.lastIndex;
-          allMatches.push({
-            match: m[0],
-            index: m.index,
-            length: m[0].length,
-            groups: m.slice(1),
-          });
-          if (allMatches.length >= 200) break; // Safeguard
-        }
-      } else {
-        const m = reg.exec(testString);
-        if (m) {
-          allMatches.push({
-            match: m[0],
-            index: m.index,
-            length: m[0].length,
-            groups: m.slice(1),
-          });
-        }
+      for (const m of flagG ? testString.matchAll(reg) : [reg.exec(testString)]) {
+        if (!m) break;
+        allMatches.push({ match: m[0], index: m.index, length: m[0].length, groups: m.slice(1) });
+        if (allMatches.length >= MAX_MATCHES) break;
       }
 
       // Generate highlighted HTML
@@ -252,7 +232,7 @@ export const RegexTester: React.FC = () => {
         >
           <CheckCircle2 size={16} />
           <span>
-            {matches.length} {matches.length === 1 ? 'match' : 'matches'} found
+            {matches.length}{matches.length === MAX_MATCHES && '+'} {matches.length === 1 ? 'match' : 'matches'} found
           </span>
         </div>
       ) : null}
@@ -281,7 +261,7 @@ export const RegexTester: React.FC = () => {
           <div className="tool-panel-header">
             <span>Live Highlighted Output</span>
             <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              {matches.length} matches
+              {matches.length}{matches.length === MAX_MATCHES && '+'} matches
             </span>
           </div>
 

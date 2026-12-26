@@ -1,37 +1,8 @@
-import React, { useState, useCallback } from 'react';
+import React, { useMemo, useReducer, useState } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { ShieldCheck, RefreshCw, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
-
-function createSecurePassword(
-  len: number,
-  upper: boolean,
-  lower: boolean,
-  nums: boolean,
-  syms: boolean,
-  noAmbiguous: boolean
-): string {
-  let charset = '';
-  if (upper) charset += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  if (lower) charset += 'abcdefghijklmnopqrstuvwxyz';
-  if (nums) charset += '0123456789';
-  if (syms) charset += '!@#$%^&*()_+-=[]{}|;:,.<>?';
-
-  if (noAmbiguous) {
-    charset = charset.replace(/[1lI0Oo`'"~,;:.<>{}[\]()/\\]/g, '');
-  }
-
-  if (!charset) return '';
-
-  const randomValues = new Uint32Array(len);
-  crypto.getRandomValues(randomValues);
-
-  let result = '';
-  for (let i = 0; i < len; i++) {
-    result += charset[randomValues[i] % charset.length];
-  }
-  return result;
-}
+import { createPassword } from '@/utils/password';
 
 export const PasswordGenerator: React.FC = () => {
   const { showToast } = useToast();
@@ -41,23 +12,24 @@ export const PasswordGenerator: React.FC = () => {
   const [includeNumbers, setIncludeNumbers] = useState<boolean>(true);
   const [includeSymbols, setIncludeSymbols] = useState<boolean>(true);
   const [excludeAmbiguous, setExcludeAmbiguous] = useState<boolean>(false);
-  const [password, setPassword] = useState<string>(() =>
-    createSecurePassword(20, true, true, true, true, false)
-  );
-  const [copied, setCopied] = useState<boolean>(false);
+  const [round, regenerate] = useReducer((n: number) => n + 1, 0);
 
-  const handleRegenerate = useCallback(() => {
-    setPassword(
-      createSecurePassword(
-        length,
-        includeUpper,
-        includeLower,
-        includeNumbers,
-        includeSymbols,
-        excludeAmbiguous
-      )
-    );
-  }, [length, includeUpper, includeLower, includeNumbers, includeSymbols, excludeAmbiguous]);
+  const kinds = useMemo(
+    () =>
+      [
+        includeUpper && 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        includeLower && 'abcdefghijklmnopqrstuvwxyz',
+        includeNumbers && '0123456789',
+        includeSymbols && '!@#$%^&*()_+-=[]{}|;:,.<>?',
+      ]
+        .filter((kind) => kind !== false)
+        .map((kind) => (excludeAmbiguous ? kind.replace(/[1lI0Oo`'"~,;:.<>{}[\]()/\\]/g, '') : kind)),
+    [includeUpper, includeLower, includeNumbers, includeSymbols, excludeAmbiguous]
+  );
+  // A new password after every change, so it always matches the options and strength shown
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `round` asks for another one with the same options
+  const password = useMemo(() => createPassword(length, kinds), [length, kinds, round]);
+  const [copied, setCopied] = useState<boolean>(false);
 
   const handleCopy = () => {
     if (!password) return;
@@ -69,13 +41,7 @@ export const PasswordGenerator: React.FC = () => {
 
   // Entropy calculation
   const calculateStrength = () => {
-    let poolSize = 0;
-    if (includeUpper) poolSize += 26;
-    if (includeLower) poolSize += 26;
-    if (includeNumbers) poolSize += 10;
-    if (includeSymbols) poolSize += 30;
-
-    const entropy = Math.round(length * Math.log2(poolSize || 1));
+    const entropy = Math.round(length * Math.log2(kinds.join('').length || 1));
 
     if (entropy < 36) return { label: 'Weak', color: 'var(--danger)', percent: 25, entropy };
     if (entropy < 60) return { label: 'Moderate', color: 'var(--warning)', percent: 55, entropy };
@@ -91,7 +57,7 @@ export const PasswordGenerator: React.FC = () => {
       title="Password Generator"
       description="Make a strong random password and see its strength."
       actions={
-        <button className="btn btn-primary btn-sm" onClick={handleRegenerate}>
+        <button className="btn btn-primary btn-sm" onClick={regenerate}>
           <RefreshCw size={16} />
           <span>Regenerate Password</span>
         </button>

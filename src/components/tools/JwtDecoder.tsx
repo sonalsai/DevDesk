@@ -3,6 +3,7 @@ import { ToolLayout } from '../common/ToolLayout';
 import { ShieldAlert, CheckCircle2, AlertTriangle, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks';
 import { highlightJson } from '@/utils/highlightJson';
+import { formatJson } from '@/utils/json';
 
 // Sample valid JWT for easy developer testing
 const SAMPLE_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZXZlbG9wZXItMTI0NSIsIm5hbWUiOiJBbGV4IFJpdmVyYSIsImFkbWluIjp0cnVlLCJpc3MiOiJodHRwczovL2F1dGguZGV2ZGVzay5pbyIsImF1ZCI6ImRldmRlc2stYXBpIiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE5MTYyMzkwMjJ9.4z7k_q7N8c8X-n8B7n4_5e9T-3x8w8r1Y7z8x9C0v1U';
@@ -49,7 +50,6 @@ function decodeJwt(token: string) {
     const payloadStr = base64UrlDecode(parts[1]);
     const signature = parts[2];
 
-    const header = JSON.parse(headerStr);
     const payload = JSON.parse(payloadStr);
 
     // Check expiration
@@ -57,7 +57,7 @@ function decodeJwt(token: string) {
     let expDate: Date | null = null;
     let iatDate: Date | null = null;
 
-    if (payload.exp) {
+    if (typeof payload.exp === 'number') {
       expDate = new Date(payload.exp * 1000);
       isExpired = expDate.getTime() < Date.now();
     }
@@ -67,8 +67,8 @@ function decodeJwt(token: string) {
     }
 
     return {
-      header,
-      payload,
+      header: formatJson(headerStr),
+      payload: formatJson(payloadStr),
       signature,
       isExpired,
       expDate,
@@ -148,7 +148,7 @@ export const JwtDecoder: React.FC = () => {
             <AlertTriangle size={16} />
             <span>{decoded.error}</span>
           </div>
-        ) : decoded && !decoded.error ? (
+        ) : decoded?.error === null ? (
           <>
             {/* Claims & Expiration Status Bar */}
             <div
@@ -235,7 +235,7 @@ export const JwtDecoder: React.FC = () => {
                   <button
                     className="btn btn-subtle btn-sm"
                     onClick={() =>
-                      copyToClipboard(JSON.stringify(decoded.header, null, 2), 'Header')
+                      copyToClipboard(decoded.header, 'Header')
                     }
                   >
                     {copiedPart === 'Header' ? <Check size={16} /> : <Copy size={16} />}
@@ -246,7 +246,7 @@ export const JwtDecoder: React.FC = () => {
                   className="tool-editor-area"
                   style={{ color: 'var(--text-primary)', margin: 0 }}
                 >
-                  {highlightJson(JSON.stringify(decoded.header, null, 2))}
+                  {highlightJson(decoded.header)}
                 </pre>
               </div>
 
@@ -257,7 +257,7 @@ export const JwtDecoder: React.FC = () => {
                   <button
                     className="btn btn-subtle btn-sm"
                     onClick={() =>
-                      copyToClipboard(JSON.stringify(decoded.payload, null, 2), 'Payload')
+                      copyToClipboard(decoded.payload, 'Payload')
                     }
                   >
                     {copiedPart === 'Payload' ? <Check size={16} /> : <Copy size={16} />}
@@ -268,7 +268,7 @@ export const JwtDecoder: React.FC = () => {
                   className="tool-editor-area"
                   style={{ color: 'var(--text-primary)', margin: 0 }}
                 >
-                  {highlightJson(JSON.stringify(decoded.payload, null, 2))}
+                  {highlightJson(decoded.payload)}
                 </pre>
               </div>
             </div>

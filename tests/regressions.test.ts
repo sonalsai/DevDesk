@@ -5,10 +5,13 @@ import { parseOpenApiDocument, generateCollectionFromOpenApi } from '../src/serv
 import { createSanitizedHistoryItem, executeApiRequest } from '../src/services/api/apiExecutor';
 import { evaluateAssertion } from '../src/services/api/assertionRunner';
 import { WebSocketManager } from '../src/services/api/webSocketManager';
-import { formatYaml, validateYaml } from '../src/services/config/yamlService';
+import { formatYaml, jsonToYaml, validateYaml } from '../src/services/config/yamlService';
 import { describeCron, nextRuns, parseCron } from '../src/services/cron';
+import { parseLogLine } from '../src/services/logs/logService';
 import { renderMarkdown } from '../src/services/markdown';
 import { buildRoute, parseRoute } from '../src/services/route';
+import { formatJson } from '../src/utils/json';
+import { createPassword } from '../src/utils/password';
 import {
   INITIAL_WORKSPACE,
   STORAGE_KEY,
@@ -266,6 +269,38 @@ describe('tools', () => {
     expect(formatYaml(text)).toContain('# note');
     expect(formatYaml(text)).toMatch(/a: 1[\s\S]*---[\s\S]*b: 2/);
     expect(validateYaml(text).isValid).toBe(true);
+  });
+
+  it('never rounds long numbers', () => {
+    const json = '{"id":1789012345678901234,"price":1.10,"n":5}';
+    expect(formatJson(json, 0)).toBe(json);
+    expect(jsonToYaml(json)).toContain('id: 1789012345678901234');
+    expect(formatYaml('id: 1789012345678901234')).toContain('1789012345678901234');
+    expect(validateYaml('id: 1789012345678901234\nn: 5').jsonString).toBe('{\n  "id": 1789012345678901234,\n  "n": 5\n}');
+    expect(validateYaml('n: 5').data).toEqual({ n: 5 });
+  });
+
+  it('fills in shared YAML parts (<<: *name)', () => {
+    expect(validateYaml('a: &b {x: 1, y: 1}\nc:\n  <<: *b\n  y: 2').data).toEqual({ a: { x: 1, y: 1 }, c: { x: 1, y: 2 } });
+  });
+
+  it('shows Markdown lists inside lists', () => {
+    expect(renderMarkdown('- Fruit\n  - Apple\n  - Pear\n    long line\n- Bread')).toBe(
+      '<ul><li>Fruit<ul><li>Apple</li><li>Pear\nlong line</li></ul></li><li>Bread</li></ul>'
+    );
+    expect(renderMarkdown('- a\n    \ntext')).toBe('<ul><li>a</li></ul>\n<p>text</p>');
+    expect(renderMarkdown('1. One\n   - a\n2. Two')).toBe('<ol><li>One<ul><li>a</li></ul></li><li>Two</li></ol>');
+  });
+
+  it('reads the number levels and times of pino logs', () => {
+    const entry = parseLogLine('{"level":50,"time":1798275607000,"name":"api","msg":"payment failed"}');
+    expect(entry).toMatchObject({ level: 'ERROR', timestamp: '2026-12-26T09:00:07.000Z', source: 'api', message: 'payment failed' });
+    expect(parseLogLine('{"level":"warn","time":"2026-12-26T09:00:00Z","msg":"x"}')).toMatchObject({ level: 'WARN', timestamp: '2026-12-26T09:00:00Z' });
+  });
+
+  it('puts every chosen kind of character in a password', () => {
+    for (let i = 0; i < 300; i++) expect(createPassword(8, ['ABC', 'abc', '123', '!@#'])).toMatch(/^(?=.*[A-C])(?=.*[a-c])(?=.*[1-3])(?=.*[!@#]).{8}$/);
+    expect(createPassword(8, [])).toBe('');
   });
 });
 

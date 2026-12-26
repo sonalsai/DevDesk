@@ -15,8 +15,8 @@ function computeLineDiff(originalText: string, modifiedText: string): {
   lines: DiffLine[];
   stats: { added: number; removed: number; unchanged: number };
 } {
-  const origLines = originalText.split('\n');
-  const modLines = modifiedText.split('\n');
+  const origLines = originalText ? originalText.split('\n') : [];
+  const modLines = modifiedText ? modifiedText.split('\n') : [];
 
   const m = origLines.length;
   const n = modLines.length;

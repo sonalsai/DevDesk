@@ -3,6 +3,7 @@ import { ToolLayout } from '../common/ToolLayout';
 import { CodeEditor } from '../common/CodeEditor';
 import { CheckCircle, AlertTriangle, ArrowUpDown, ListTree, Code2 } from 'lucide-react';
 import { useToast } from '@/hooks';
+import { isExactNumber, parseJsonExact } from '@/utils/json';
 
 export const JsonFormatter: React.FC = () => {
   const { showToast } = useToast();
@@ -22,13 +23,13 @@ export const JsonFormatter: React.FC = () => {
       return { output: '', error: null };
     }
     try {
-      let parsed = JSON.parse(input);
+      let parsed = parseJsonExact(input);
 
       if (sortKeys && typeof parsed === 'object' && parsed !== null) {
         const sortObject = (obj: any): any => {
           if (Array.isArray(obj)) {
             return obj.map(sortObject);
-          } else if (obj !== null && typeof obj === 'object') {
+          } else if (obj !== null && typeof obj === 'object' && !isExactNumber(obj)) {
             return Object.keys(obj)
               .sort()
               .reduce((result: any, key: string) => {
@@ -91,11 +92,11 @@ export const JsonFormatter: React.FC = () => {
       );
     }
 
-    if (typeof data === 'number') {
+    if (typeof data === 'number' || isExactNumber(data)) {
       return (
         <div className="json-tree-item">
           {name && <span className="json-key">"{name}": </span>}
-          <span className="json-number">{data}</span>
+          <span className="json-number">{isExactNumber(data) ? data.rawJSON : data}</span>
         </div>
       );
     }
@@ -148,7 +149,7 @@ export const JsonFormatter: React.FC = () => {
   let parsedForTree: any = null;
   if (viewMode === 'tree') {
     try {
-      parsedForTree = JSON.parse(input);
+      parsedForTree = parseJsonExact(input);
     } catch {
       parsedForTree = null;
     }

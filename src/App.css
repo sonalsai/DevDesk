@@ -1206,6 +1206,9 @@
 .markdown-rendered :is(ul, ol) {
   padding-left: 20px;
 }
+.markdown-rendered li > :is(ul, ol) {
+  margin-bottom: 0;
+}
 .markdown-rendered .task-item {
   list-style: none;
   margin-left: -18px;

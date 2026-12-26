@@ -29,12 +29,14 @@ function renderInline(text: string): string {
 const tableCells = (line: string) =>
   line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
 
+/** -1 for a blank line. */
+const indentOf = (line: string) => line.search(/\S/);
 const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 const BLOCK_START = /^(#{1,6}\s|```|>|\s*([-*+]|\d+[.)])\s|\|)|^\s*([-*_])(\s*\3){2,}\s*$/;
 
 /**
  * Turns Markdown into safe HTML: headings, lists, task lists, tables, quotes, code and links.
- * ponytail: nested lists are shown as one flat list; add a real Markdown parser if they matter.
+ * ponytail: a blank line ends a list; add a real Markdown parser if that matters.
  */
 export function renderMarkdown(markdown: string): string {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
@@ -66,13 +68,19 @@ export function renderMarkdown(markdown: string): string {
       const tag = /^\s*\d/.test(line) ? 'ol' : 'ul';
       const start = tag === 'ol' ? Number(line.match(/\d+/)![0]) : 1;
       const items: string[] = [];
-      for (; i < lines.length && LIST_ITEM.test(lines[i]) && /^\s*\d/.test(lines[i]) === (tag === 'ol'); i++) {
-        const text = lines[i].match(LIST_ITEM)![3];
-        const task = text.match(/^\[([ xX])\]\s+(.*)$/);
+      while (i < lines.length && LIST_ITEM.test(lines[i]) && /^\s*\d/.test(lines[i]) === (tag === 'ol')) {
+        const indent = indentOf(lines[i]);
+        let text = lines[i++].match(LIST_ITEM)![3];
+        // Lines further in belong to this item: first the rest of its text, then lists or code inside it
+        while (i < lines.length && indentOf(lines[i]) > indent && !BLOCK_START.test(lines[i].trim())) text += `\n${lines[i++].trim()}`;
+        const inner: string[] = [];
+        while (i < lines.length && indentOf(lines[i]) > indent) inner.push(lines[i++]);
+        const nested = inner.length ? renderMarkdown(inner.map((l) => l.slice(Math.min(indentOf(l), indentOf(inner[0])))).join('\n')) : '';
+        const task = text.match(/^\[([ xX])\]\s+([^]*)$/);
         items.push(
           task
-            ? `<li class="task-item"><input type="checkbox" disabled${task[1] === ' ' ? '' : ' checked'}/> ${renderInline(task[2])}</li>`
-            : `<li>${renderInline(text)}</li>`
+            ? `<li class="task-item"><input type="checkbox" disabled${task[1] === ' ' ? '' : ' checked'}/> ${renderInline(task[2])}${nested}</li>`
+            : `<li>${renderInline(text)}${nested}</li>`
         );
       }
       out.push(`<${tag}${start !== 1 ? ` start="${start}"` : ''}>${items.join('')}</${tag}>`);

@@ -1,35 +1,23 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { ToolLayout } from '../common/ToolLayout';
 import { RefreshCw, Copy, Check, Download } from 'lucide-react';
 import { useToast } from '@/hooks';
 
-function createUuidList(total: number, upper: boolean, hyphens: boolean): string[] {
-  const list: string[] = [];
-  for (let i = 0; i < total; i++) {
-    let id: string = crypto.randomUUID();
-    if (!hyphens) {
-      id = id.replace(/-/g, '');
-    }
-    if (upper) {
-      id = id.toUpperCase();
-    }
-    list.push(id);
-  }
-  return list;
-}
+const createIds = (count: number) => Array.from({ length: count }, () => crypto.randomUUID() as string);
 
 export const UuidGenerator: React.FC = () => {
   const { showToast } = useToast();
   const [count, setCount] = useState<number>(5);
   const [uppercase, setUppercase] = useState<boolean>(false);
   const [hyphenated, setHyphenated] = useState<boolean>(true);
-  const [uuids, setUuids] = useState<string[]>(() => createUuidList(5, false, true));
+  const [ids, setIds] = useState<string[]>(() => createIds(5));
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [copiedAll, setCopiedAll] = useState<boolean>(false);
 
-  const generateUuids = useCallback(() => {
-    setUuids(createUuidList(count, uppercase, hyphenated));
-  }, [count, uppercase, hyphenated]);
+  const uuids = ids.map((id) => {
+    const text = hyphenated ? id : id.replaceAll('-', '');
+    return uppercase ? text.toUpperCase() : text;
+  });
 
   const copyIndividual = (uuid: string, index: number) => {
     navigator.clipboard.writeText(uuid);
@@ -66,7 +54,7 @@ export const UuidGenerator: React.FC = () => {
       actions={
         <>
           <div className="toolbar-group">
-            <button className="btn btn-primary btn-sm" onClick={generateUuids}>
+            <button className="btn btn-primary btn-sm" onClick={() => setIds(createIds(count))}>
               <RefreshCw size={16} />
               <span>Regenerate</span>
             </button>
@@ -75,7 +63,10 @@ export const UuidGenerator: React.FC = () => {
               <span>Count:</span>
               <select
                 value={count}
-                onChange={(e) => setCount(Number(e.target.value))}
+                onChange={(e) => {
+                  setCount(Number(e.target.value));
+                  setIds(createIds(Number(e.target.value)));
+                }}
                 style={{ padding: '3px 8px', fontSize: 13 }}
               >
                 <option value={1}>1</option>

@@ -1,6 +1,6 @@
 import type { LogEntry, LogLevel, LogFilterOptions } from '../../types/logs';
 
-const LEVEL_REGEX = /\b(DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|TRACE)\b/i;
+const LEVEL_REGEX = /\b(DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|CRITICAL|TRACE)\b/i;
 const ISO_DATE_REGEX = /\b(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\b/;
 
 /**
@@ -8,11 +8,13 @@ const ISO_DATE_REGEX = /\b(\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z
  */
 export function normalizeLogLevel(str: string): LogLevel {
   const upper = str.toUpperCase();
+  // pino and bunyan write 10 (trace) to 60 (fatal)
+  if (Number(upper) >= 10) return (['DEBUG', 'DEBUG', 'INFO', 'WARN', 'ERROR'] as const)[Math.floor(Number(upper) / 10) - 1] ?? 'FATAL';
   if (upper === 'DEBUG' || upper === 'TRACE') return 'DEBUG';
   if (upper === 'INFO') return 'INFO';
   if (upper === 'WARN' || upper === 'WARNING') return 'WARN';
   if (upper === 'ERROR') return 'ERROR';
-  if (upper === 'FATAL') return 'FATAL';
+  if (upper === 'FATAL' || upper === 'CRITICAL') return 'FATAL';
   return 'INFO';
 }
 
@@ -32,11 +34,11 @@ export function parseLogLine(raw: string, defaultSource = 'system'): LogEntry {
       const levelStr = String(parsed.level || parsed.severity || parsed.lvl || 'INFO');
       const level = normalizeLogLevel(levelStr);
 
-      const timestamp = String(
-        parsed.timestamp || parsed.time || parsed['@timestamp'] || new Date().toISOString()
-      );
+      const time = parsed.timestamp || parsed.time || parsed['@timestamp'] || Date.now();
+      // Below 1e11 it is in seconds
+      const timestamp = typeof time === 'number' ? new Date(time < 1e11 ? time * 1000 : time).toISOString() : String(time);
 
-      const source = String(parsed.service || parsed.source || parsed.app || defaultSource);
+      const source = String(parsed.service || parsed.source || parsed.app || parsed.name || defaultSource);
       const message = String(parsed.message || parsed.msg || parsed.log || trimmed);
 
       return {

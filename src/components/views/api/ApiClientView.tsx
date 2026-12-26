@@ -44,6 +44,7 @@ import { CurlToolkitModal } from './CurlToolkitModal';
 import { CodeGenerationModal } from './CodeGenerationModal';
 import { JsonPathExplorer } from './JsonPathExplorer';
 import { highlightJson } from '@/utils/highlightJson';
+import { formatJson } from '@/utils/json';
 
 const HTTP_METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -349,11 +350,10 @@ export const ApiClientView: React.FC = () => {
   const handleFormatJsonBody = () => {
     if (!activeRequest || activeRequest.body.type !== 'json') return;
     try {
-      const parsed = JSON.parse(activeRequest.body.jsonContent);
       updateCurrentRequest({
         body: {
           ...activeRequest.body,
-          jsonContent: JSON.stringify(parsed, null, 2),
+          jsonContent: formatJson(activeRequest.body.jsonContent),
         },
       });
       showToast('JSON formatted', 'info', 1000);
@@ -365,11 +365,10 @@ export const ApiClientView: React.FC = () => {
   const handleMinifyJsonBody = () => {
     if (!activeRequest || activeRequest.body.type !== 'json') return;
     try {
-      const parsed = JSON.parse(activeRequest.body.jsonContent);
       updateCurrentRequest({
         body: {
           ...activeRequest.body,
-          jsonContent: JSON.stringify(parsed),
+          jsonContent: formatJson(activeRequest.body.jsonContent, 0),
         },
       });
       showToast('JSON minified', 'info', 1000);
@@ -1792,7 +1791,7 @@ export const ApiClientView: React.FC = () => {
                   wordBreak: 'break-all',
                 }}
               >
-                <JsonText text={parsedJsonData ? JSON.stringify(parsedJsonData, null, 2) : response.data} />
+                <JsonText text={parsedJsonData ? formatJson(response.data) : response.data} />
               </pre>
             )}
 

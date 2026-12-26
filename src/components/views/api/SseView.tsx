@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { sseManager } from '@/services/api/sseManager';
 import { interpolateVariables } from '@/services/api/environmentService';
+import { formatJson } from '@/utils/json';
 import type { SseConnection, SseEventItem, SseConnectionStatus } from '@/types/api';
 
 export const SseView: React.FC = () => {
@@ -186,8 +187,7 @@ export const SseView: React.FC = () => {
   const prettyEventData = useMemo(() => {
     if (!selectedEvent) return '';
     try {
-      const parsed = JSON.parse(selectedEvent.data);
-      return JSON.stringify(parsed, null, 2);
+      return formatJson(selectedEvent.data);
     } catch {
       return selectedEvent.data;
     }

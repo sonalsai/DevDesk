@@ -14,6 +14,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { executeMockSimulation } from '@/services/api/mockServer';
+import { formatJson } from '@/utils/json';
 import type { HttpMethod, MockScenario } from '@/types/api';
 
 export const MockServerView: React.FC = () => {
@@ -143,8 +144,7 @@ export const MockServerView: React.FC = () => {
   const handleFormatJson = () => {
     if (!activeScenario) return;
     try {
-      const parsed = JSON.parse(activeScenario.body);
-      handleUpdateActiveScenario({ body: JSON.stringify(parsed, null, 2) });
+      handleUpdateActiveScenario({ body: formatJson(activeScenario.body) });
       showToast('JSON beautified', 'success', 1500);
     } catch {
       showToast('Invalid JSON syntax', 'warning', 2000);

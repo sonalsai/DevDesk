@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/useToast';
 import { useConfirm } from '@/hooks/useConfirm';
 import { webSocketManager } from '@/services/api/webSocketManager';
 import { interpolateVariables } from '@/services/api/environmentService';
+import { formatJson } from '@/utils/json';
 import type { WebSocketConnection, WsMessage, WsConnectionStatus } from '@/types/api';
 
 export const WebSocketView: React.FC = () => {
@@ -194,8 +195,7 @@ export const WebSocketView: React.FC = () => {
 
   const handleFormatJson = () => {
     try {
-      const parsed = JSON.parse(composerText);
-      setComposerText(JSON.stringify(parsed, null, 2));
+      setComposerText(formatJson(composerText));
       showToast('JSON formatted', 'success', 1500);
     } catch {
       showToast('Invalid JSON syntax', 'warning', 2000);
@@ -224,8 +224,7 @@ export const WebSocketView: React.FC = () => {
   const prettySelectedData = useMemo(() => {
     if (!selectedMessage) return '';
     try {
-      const parsed = JSON.parse(selectedMessage.data);
-      return JSON.stringify(parsed, null, 2);
+      return formatJson(selectedMessage.data);
     } catch {
       return selectedMessage.data;
     }

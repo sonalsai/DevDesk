@@ -6,7 +6,7 @@ import { useToast } from '@/hooks';
 // Color conversions
 function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   const cleanHex = hex.replace(/^#/, '');
-  if (![3, 6].includes(cleanHex.length)) return null;
+  if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleanHex)) return null;
 
   let r = 0, g = 0, b = 0;
   if (cleanHex.length === 3) {
@@ -19,7 +19,6 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
     b = parseInt(cleanHex.substring(4, 6), 16);
   }
 
-  if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
   return { r, g, b };
 }
 
