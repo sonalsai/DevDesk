@@ -3,8 +3,7 @@ import {
   normalizePath,
   matchMockRoute,
   executeMockSimulation,
-  createMockRequestLog,
-} from '../src/services/mockServer';
+} from '../src/services/api/mockServer';
 import type { MockEndpoint } from '../src/types/api';
 
 describe('Unit Test: Local Mock Server & Route Matcher', () => {
@@ -154,7 +153,7 @@ describe('Unit Test: Local Mock Server & Route Matcher', () => {
 
   describe('executeMockSimulation()', () => {
     it('executes matched route simulation in-browser with mock headers', async () => {
-      const result = await executeMockSimulation('GET', '/api/v1/users', {}, '', testEndpoints);
+      const result = await executeMockSimulation('GET', '/api/v1/users', testEndpoints);
       expect(result.status).toBe(200);
       expect(result.matchedEndpoint?.id).toBe('ep-users');
       expect(result.headers['x-devdesk-mock']).toBe('true');
@@ -162,32 +161,11 @@ describe('Unit Test: Local Mock Server & Route Matcher', () => {
     });
 
     it('returns a clean 404 response for unmatched simulation routes', async () => {
-      const result = await executeMockSimulation('DELETE', '/api/v1/missing', {}, '', testEndpoints);
+      const result = await executeMockSimulation('DELETE', '/api/v1/missing', testEndpoints);
       expect(result.status).toBe(404);
       expect(result.statusText).toBe('Not Found');
       expect(result.matchedEndpoint).toBeNull();
       expect(result.body).toContain('Route not matched');
-    });
-  });
-
-  describe('createMockRequestLog()', () => {
-    it('creates structured, safe request audit log records', () => {
-      const log = createMockRequestLog(
-        'GET',
-        '/api/v1/users',
-        200,
-        18,
-        { 'content-type': 'application/json' },
-        { page: '1' },
-        '{}',
-        'ep-users'
-      );
-      expect(log.id).toBeDefined();
-      expect(log.method).toBe('GET');
-      expect(log.path).toBe('/api/v1/users');
-      expect(log.status).toBe(200);
-      expect(log.timeMs).toBe(18);
-      expect(log.endpointId).toBe('ep-users');
     });
   });
 });

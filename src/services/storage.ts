@@ -5,30 +5,27 @@ import type {
   ApiCollection,
   ApiRequest,
   Environment,
-  WebhookSession,
   MockEndpoint,
   GraphQLRequest,
   WebSocketConnection,
   SseConnection,
-  OpenApiDocumentRecord,
-  GitSettings,
 } from '../types';
-import { createDemoRepository } from './git';
-import { INITIAL_DEMO_SSH_PROFILES } from './ssh/sshService';
 import { INITIAL_DEMO_LOGS } from './logs/logService';
 import { INITIAL_DEMO_ENV_FILES } from './config/envFileService';
-import { saveSnapshotToDb } from './storage/indexedDbStorage';
-import { pruneApiHistoryIfExceeded } from './storage/storageQuotaService';
+import { redactWorkspace } from './redact';
+import { saveSnapshot, clearSnapshots } from './snapshots';
 
-const STORAGE_KEY = 'devdesk_workspace_v3';
+const WORKSPACE_VERSION = 6;
+export const STORAGE_KEY = 'devdesk_workspace_v3';
+export const TABS_KEY = 'devdesk_api_tabs';
+const DAMAGED_KEY = 'devdesk_workspace_damaged';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   theme: 'light',
   fontSize: 13,
   tabSize: 2,
-  wordWrap: true,
+  wordWrap: false,
   lineNumbers: true,
-  autoSave: true,
   confirmDestructive: true,
   trackHistory: true,
   locale: 'en',
@@ -40,7 +37,7 @@ const EMPTY_SCRATCHPAD: ScratchpadData = {
   lastSaved: new Date().toISOString(),
 };
 
-// Default Environments for Phase 2
+// Default Environments
 export const DEFAULT_ENVIRONMENTS: Environment[] = [
   {
     id: 'env-dev',
@@ -60,7 +57,7 @@ export const DEFAULT_ENVIRONMENTS: Environment[] = [
       {
         id: 'var-2',
         key: 'api_key',
-        value: 'dev_desk_secret_key_8829',
+        value: 'demo-dev-key',
         isSecret: true,
         enabled: true,
       },
@@ -91,7 +88,7 @@ export const DEFAULT_ENVIRONMENTS: Environment[] = [
       {
         id: 'var-5',
         key: 'api_key',
-        value: 'stage_secret_key_991823',
+        value: 'demo-staging-key',
         isSecret: true,
         enabled: true,
       },
@@ -106,7 +103,7 @@ export const DEFAULT_ENVIRONMENTS: Environment[] = [
   },
 ];
 
-// Default Collections for Phase 2
+// Default Collections
 export const DEFAULT_COLLECTIONS: ApiCollection[] = [
   {
     id: 'col-jsonplaceholder',
@@ -128,7 +125,7 @@ export const DEFAULT_COLLECTIONS: ApiCollection[] = [
   },
 ];
 
-// Default API Requests for Phase 2
+// Default API Requests
 export const DEFAULT_API_REQUESTS: ApiRequest[] = [
   {
     id: 'req-get-posts',
@@ -173,8 +170,8 @@ export const DEFAULT_API_REQUESTS: ApiRequest[] = [
       rawText: '',
       jsonContent: JSON.stringify(
         {
-          title: 'DevDesk Phase 2 Launch',
-          body: 'All-in-one developer workspace with full API client and developer tools.',
+          title: 'Hello from DevDesk',
+          body: 'A sample request body.',
           userId: 1,
         },
         null,
@@ -199,7 +196,7 @@ export const DEFAULT_API_REQUESTS: ApiRequest[] = [
     url: 'https://httpbin.org/headers',
     params: [],
     headers: [
-      { id: 'h-3', key: 'X-DevDesk-Client', value: 'Phase-2', enabled: true },
+      { id: 'h-3', key: 'X-DevDesk-Client', value: 'demo', enabled: true },
     ],
     body: {
       type: 'none',
@@ -216,18 +213,7 @@ export const DEFAULT_API_REQUESTS: ApiRequest[] = [
   },
 ];
 
-// Default Webhook Session
-export const DEFAULT_WEBHOOK_SESSIONS: WebhookSession[] = [
-  {
-    id: 'wh-session-default',
-    name: 'Local Inspection Session',
-    token: 'wh_local_' + Math.random().toString(36).substring(2, 8),
-    events: [],
-    createdAt: new Date().toISOString(),
-  },
-];
-
-// Phase 3: Default Mock Endpoints
+// Default Mock Endpoints
 export const DEFAULT_MOCK_ENDPOINTS: MockEndpoint[] = [
   {
     id: 'mock-users',
@@ -319,7 +305,7 @@ export const DEFAULT_MOCK_ENDPOINTS: MockEndpoint[] = [
   },
 ];
 
-// Phase 3: Default GraphQL Requests
+// Default GraphQL Requests
 export const DEFAULT_GRAPHQL_REQUESTS: GraphQLRequest[] = [
   {
     id: 'gql-countries-demo',
@@ -349,7 +335,7 @@ export const DEFAULT_GRAPHQL_REQUESTS: GraphQLRequest[] = [
   },
 ];
 
-// Phase 3: Default WebSocket Connections
+// Default WebSocket Connections
 export const DEFAULT_WEBSOCKET_CONNECTIONS: WebSocketConnection[] = [
   {
     id: 'ws-echo-demo',
@@ -363,31 +349,18 @@ export const DEFAULT_WEBSOCKET_CONNECTIONS: WebSocketConnection[] = [
   },
 ];
 
-// Phase 3: Default SSE Connections
+// Default SSE Connections
 export const DEFAULT_SSE_CONNECTIONS: SseConnection[] = [
   {
-    id: 'sse-httpbin-stream',
-    name: 'HTTPBin Stream (5 Events)',
-    url: 'https://httpbin.org/stream/5',
-    headers: [{ id: 'sseh-1', key: 'Accept', value: 'text/event-stream', enabled: true }],
+    id: 'sse-wikimedia',
+    name: 'Wikipedia new pages',
+    url: 'https://stream.wikimedia.org/v2/stream/page-create',
+    headers: [],
     events: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
 ];
-
-// Phase 3: Default OpenAPI Documents
-export const DEFAULT_OPENAPI_DOCUMENTS: OpenApiDocumentRecord[] = [];
-
-// Phase 4: Default Git Settings
-export const DEFAULT_GIT_SETTINGS: GitSettings = {
-  defaultBranch: 'main',
-  defaultDiffMode: 'unified',
-  confirmDestructive: true,
-  authorName: 'Developer',
-  authorEmail: 'developer@devdesk.local',
-  autoFetchIntervalMinutes: 0,
-};
 
 export const INITIAL_WORKSPACE: WorkspaceData = {
   tasks: [],
@@ -397,237 +370,172 @@ export const INITIAL_WORKSPACE: WorkspaceData = {
   favorites: [],
   history: [],
   settings: DEFAULT_SETTINGS,
-  version: 5,
+  version: WORKSPACE_VERSION,
 
-  // Phase 2
   apiCollections: DEFAULT_COLLECTIONS,
   apiRequests: DEFAULT_API_REQUESTS,
   apiHistory: [],
   environments: DEFAULT_ENVIRONMENTS,
   activeEnvironmentId: 'env-dev',
-  webhookSessions: DEFAULT_WEBHOOK_SESSIONS,
-  activeWebhookSessionId: 'wh-session-default',
 
-  // Phase 3
   graphqlQueries: DEFAULT_GRAPHQL_REQUESTS,
   webSocketConnections: DEFAULT_WEBSOCKET_CONNECTIONS,
   sseConnections: DEFAULT_SSE_CONNECTIONS,
   mockEndpoints: DEFAULT_MOCK_ENDPOINTS,
   mockLogs: [],
-  openApiDocuments: DEFAULT_OPENAPI_DOCUMENTS,
+  openApiDocuments: [],
 
-  // Phase 4: Git & Version Control
-  gitRepositories: [createDemoRepository()],
-  activeGitRepoId: 'repo-demo-devdesk',
-  gitSettings: DEFAULT_GIT_SETTINGS,
-
-  // Phase 5: Essential Developer Integrations
-  sshProfiles: INITIAL_DEMO_SSH_PROFILES,
   logEntries: INITIAL_DEMO_LOGS,
   envFiles: INITIAL_DEMO_ENV_FILES,
 };
 
-export function migrateWorkspaceData(parsed: any): WorkspaceData {
-  if (!parsed || typeof parsed !== 'object') {
-    return INITIAL_WORKSPACE;
-  }
+/** Keeps a saved list even when it is empty, so deleted demo data stays deleted. */
+function list<T>(value: unknown, fallback: T[]): T[] {
+  return Array.isArray(value) ? value.filter((v) => v && typeof v === 'object') : fallback;
+}
 
-  const settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+const MERGED_TOOLS: Record<string, { targetId: string; title: string }> = {
+  'json-minifier': { targetId: 'json-formatter', title: 'JSON Formatter' },
+  'json-yaml': { targetId: 'yaml-toolkit', title: 'YAML Toolkit' },
+};
+
+/** Points favorites and history at the tool that replaced a merged one. */
+function remapTools<T extends { type: string; targetId: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items
+    .map((item) => (item.type === 'tool' ? { ...item, ...MERGED_TOOLS[item.targetId] } : item))
+    .filter((item) => {
+      const key = `${item.type}:${item.targetId}`;
+      return !seen.has(key) && seen.add(key);
+    });
+}
+
+export function migrateWorkspaceData(parsed: any): WorkspaceData {
+  const d = INITIAL_WORKSPACE;
+  if (!parsed || typeof parsed !== 'object') return d;
 
   return {
-    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-    snippets: Array.isArray(parsed.snippets) ? parsed.snippets : [],
-    projects: Array.isArray(parsed.projects) ? parsed.projects : [],
-    scratchpad:
-      parsed.scratchpad && typeof parsed.scratchpad.content === 'string'
-        ? parsed.scratchpad
-        : EMPTY_SCRATCHPAD,
-    favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
-    history: Array.isArray(parsed.history) ? parsed.history : [],
-    settings,
-    version: 5,
+    tasks: list(parsed.tasks, d.tasks),
+    snippets: list(parsed.snippets, d.snippets),
+    projects: list(parsed.projects, d.projects),
+    scratchpad: typeof parsed.scratchpad?.content === 'string' ? parsed.scratchpad : d.scratchpad,
+    favorites: remapTools(list(parsed.favorites, d.favorites)),
+    history: remapTools(list(parsed.history, d.history)),
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...parsed.settings,
+      // Word wrap did nothing before version 6, so an older saved value is not a choice
+      ...(parsed.version >= WORKSPACE_VERSION ? {} : { wordWrap: DEFAULT_SETTINGS.wordWrap }),
+    },
+    version: WORKSPACE_VERSION,
 
-    // Phase 2 items
-    apiCollections: Array.isArray(parsed.apiCollections) && parsed.apiCollections.length > 0
-      ? parsed.apiCollections
-      : DEFAULT_COLLECTIONS,
-    apiRequests: Array.isArray(parsed.apiRequests) && parsed.apiRequests.length > 0
-      ? parsed.apiRequests
-      : DEFAULT_API_REQUESTS,
-    apiHistory: Array.isArray(parsed.apiHistory) ? parsed.apiHistory : [],
-    environments: Array.isArray(parsed.environments) && parsed.environments.length > 0
-      ? parsed.environments
-      : DEFAULT_ENVIRONMENTS,
-    activeEnvironmentId: parsed.activeEnvironmentId || 'env-dev',
-    webhookSessions: Array.isArray(parsed.webhookSessions) && parsed.webhookSessions.length > 0
-      ? parsed.webhookSessions
-      : DEFAULT_WEBHOOK_SESSIONS,
-    activeWebhookSessionId: parsed.activeWebhookSessionId || 'wh-session-default',
+    apiCollections: list(parsed.apiCollections, d.apiCollections),
+    apiRequests: list(parsed.apiRequests, d.apiRequests),
+    apiHistory: list(parsed.apiHistory, d.apiHistory),
+    environments: list(parsed.environments, d.environments),
+    // An empty string is a real choice: "No Environment"
+    activeEnvironmentId: parsed.activeEnvironmentId ?? d.activeEnvironmentId,
 
-    // Phase 3 items
-    graphqlQueries: Array.isArray(parsed.graphqlQueries) && parsed.graphqlQueries.length > 0
-      ? parsed.graphqlQueries
-      : DEFAULT_GRAPHQL_REQUESTS,
-    webSocketConnections: Array.isArray(parsed.webSocketConnections) && parsed.webSocketConnections.length > 0
-      ? parsed.webSocketConnections
-      : DEFAULT_WEBSOCKET_CONNECTIONS,
-    sseConnections: Array.isArray(parsed.sseConnections) && parsed.sseConnections.length > 0
-      ? parsed.sseConnections
-      : DEFAULT_SSE_CONNECTIONS,
-    mockEndpoints: Array.isArray(parsed.mockEndpoints) && parsed.mockEndpoints.length > 0
-      ? parsed.mockEndpoints
-      : DEFAULT_MOCK_ENDPOINTS,
-    mockLogs: Array.isArray(parsed.mockLogs) ? parsed.mockLogs : [],
-    openApiDocuments: Array.isArray(parsed.openApiDocuments) ? parsed.openApiDocuments : [],
+    graphqlQueries: list(parsed.graphqlQueries, d.graphqlQueries!),
+    webSocketConnections: list(parsed.webSocketConnections, d.webSocketConnections!),
+    sseConnections: list(parsed.sseConnections, d.sseConnections!),
+    mockEndpoints: list(parsed.mockEndpoints, d.mockEndpoints!),
+    mockLogs: list(parsed.mockLogs, d.mockLogs!),
+    openApiDocuments: list(parsed.openApiDocuments, d.openApiDocuments!),
 
-    // Phase 4: Git & Version Control
-    gitRepositories: Array.isArray(parsed.gitRepositories) && parsed.gitRepositories.length > 0
-      ? parsed.gitRepositories
-      : [createDemoRepository()],
-    activeGitRepoId: parsed.activeGitRepoId || 'repo-demo-devdesk',
-    gitSettings: { ...DEFAULT_GIT_SETTINGS, ...(parsed.gitSettings || {}) },
-
-    // Phase 5: Essential Developer Integrations
-    sshProfiles: Array.isArray(parsed.sshProfiles) && parsed.sshProfiles.length > 0
-      ? parsed.sshProfiles
-      : INITIAL_DEMO_SSH_PROFILES,
-    logEntries: Array.isArray(parsed.logEntries) && parsed.logEntries.length > 0
-      ? parsed.logEntries
-      : INITIAL_DEMO_LOGS,
-    envFiles: Array.isArray(parsed.envFiles) && parsed.envFiles.length > 0
-      ? parsed.envFiles
-      : INITIAL_DEMO_ENV_FILES,
+    logEntries: list(parsed.logEntries, d.logEntries!),
+    envFiles: list(parsed.envFiles, d.envFiles!),
   };
 }
 
 export function loadWorkspaceData(): WorkspaceData {
+  let raw: string | null = null;
   try {
-    // Try v3 storage key first, then fallback to v2 and v1 for migration
-    let raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      raw = localStorage.getItem('devdesk_workspace_v2');
-    }
-    if (!raw) {
-      raw = localStorage.getItem('devdesk_workspace_v1');
-    }
-
-    if (!raw) {
-      saveWorkspaceData(INITIAL_WORKSPACE);
-      return INITIAL_WORKSPACE;
-    }
+    raw =
+      localStorage.getItem(STORAGE_KEY) ??
+      localStorage.getItem('devdesk_workspace_v2') ??
+      localStorage.getItem('devdesk_workspace_v1');
+    if (!raw) return INITIAL_WORKSPACE;
 
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Saved workspace is not an object');
+    }
+    if (!(parsed.version >= WORKSPACE_VERSION)) {
+      // Version 6 removed the SSH, Git and Webhook screens; keep what they had stored.
+      void saveSnapshot('Before the version 6 update', parsed, 'snap-before-v6');
+    }
     return migrateWorkspaceData(parsed);
   } catch (err) {
-    console.error('Error loading DevDesk workspace data from localStorage:', err);
+    console.error('Could not read the saved DevDesk workspace:', err);
+    if (raw) keepDamagedCopy(raw);
     return INITIAL_WORKSPACE;
   }
 }
 
-export function saveWorkspaceData(data: WorkspaceData): void {
+/** The next save overwrites the workspace, so put unreadable data aside first. */
+function keepDamagedCopy(raw: string): void {
+  try {
+    localStorage.setItem(DAMAGED_KEY, raw);
+  } catch {
+    void saveSnapshot('Unreadable saved data', raw, 'snap-damaged');
+  }
+}
+
+export function getDamagedCopy(): string | null {
+  try {
+    return localStorage.getItem(DAMAGED_KEY);
+  } catch {
+    return null; // Storage blocked by the browser
+  }
+}
+
+export const removeDamagedCopy = (): void => localStorage.removeItem(DAMAGED_KEY);
+
+/** Returns false when the browser refused to store the workspace. */
+export function saveWorkspaceData(data: WorkspaceData): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  } catch (err) {
-    console.warn('LocalStorage quota limit reached, attempting automatic LRU history pruning...', err);
+    return true;
+  } catch {
     try {
-      const pruned = pruneApiHistoryIfExceeded(data, 25);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(pruned));
+      // Out of space: keep only the newest request history.
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, apiHistory: data.apiHistory.slice(0, 25) }));
+      return true;
     } catch {
-      saveSnapshotToDb('Emergency Quota Recovery Checkpoint', data).catch(() => {});
-      console.error('Critical storage quota exceeded: saved emergency snapshot to IndexedDB.');
+      void saveSnapshot('Browser storage was full', data, 'snap-storage-full');
+      return false;
     }
   }
 }
 
-export function exportWorkspaceJSON(data: WorkspaceData, includeSecrets = false): string {
-  // If secrets should not be exported, sanitize environment secret values
-  if (!includeSecrets) {
-    const sanitizedEnvironments = data.environments.map((env) => ({
-      ...env,
-      variables: env.variables.map((v) =>
-        v.isSecret ? { ...v, value: '••••••••••••' } : v
-      ),
-    }));
-
-    const sanitizedData = {
-      ...data,
-      environments: sanitizedEnvironments,
-    };
-    return JSON.stringify(sanitizedData, null, 2);
-  }
-
-  return JSON.stringify(data, null, 2);
+/** Browsers allow about 5 million characters of localStorage per site. */
+export function getStorageUsage(data: WorkspaceData): { usedBytes: number; quotaBytes: number; percentage: number } {
+  const quotaBytes = 5 * 1024 * 1024;
+  const usedBytes = JSON.stringify(data).length;
+  return { usedBytes, quotaBytes, percentage: Math.min(100, Math.round((usedBytes / quotaBytes) * 1000) / 10) };
 }
 
-export function downloadWorkspaceBackup(data: WorkspaceData, includeSecrets = false): void {
-  const json = exportWorkspaceJSON(data, includeSecrets);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const date = new Date().toISOString().split('T')[0];
-  a.href = url;
-  a.download = `devdesk-workspace-backup-${date}${includeSecrets ? '-with-secrets' : ''}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+export function exportWorkspaceJSON(data: WorkspaceData, includeSecrets = false): string {
+  return JSON.stringify(includeSecrets ? data : redactWorkspace(data), null, 2);
 }
 
 export function parseImportedWorkspace(jsonStr: string): WorkspaceData {
   let parsed = JSON.parse(jsonStr);
-  // Support verified export envelope format
-  if (parsed && parsed.format === 'devdesk-workspace' && parsed.payload) {
-    parsed = parsed.payload;
-  }
+  // Older "verified" exports wrap the workspace in an envelope
+  if (parsed?.format === 'devdesk-workspace') parsed = parsed.payload;
 
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Invalid JSON format for DevDesk workspace.');
-  }
+  const isBackup =
+    parsed && typeof parsed === 'object' && Array.isArray(parsed.tasks) && Array.isArray(parsed.snippets);
+  if (!isBackup) throw new Error('This file is not a DevDesk backup.');
 
-  return {
-    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-    snippets: Array.isArray(parsed.snippets) ? parsed.snippets : [],
-    projects: Array.isArray(parsed.projects) ? parsed.projects : [],
-    scratchpad:
-      parsed.scratchpad && typeof parsed.scratchpad.content === 'string'
-        ? parsed.scratchpad
-        : EMPTY_SCRATCHPAD,
-    favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
-    history: Array.isArray(parsed.history) ? parsed.history : [],
-    settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
-    version: 5,
-
-    // Phase 2 items
-    apiCollections: Array.isArray(parsed.apiCollections) ? parsed.apiCollections : DEFAULT_COLLECTIONS,
-    apiRequests: Array.isArray(parsed.apiRequests) ? parsed.apiRequests : DEFAULT_API_REQUESTS,
-    apiHistory: Array.isArray(parsed.apiHistory) ? parsed.apiHistory : [],
-    environments: Array.isArray(parsed.environments) ? parsed.environments : DEFAULT_ENVIRONMENTS,
-    activeEnvironmentId: parsed.activeEnvironmentId || 'env-dev',
-    webhookSessions: Array.isArray(parsed.webhookSessions) ? parsed.webhookSessions : DEFAULT_WEBHOOK_SESSIONS,
-    activeWebhookSessionId: parsed.activeWebhookSessionId || 'wh-session-default',
-
-    // Phase 3 items
-    graphqlQueries: Array.isArray(parsed.graphqlQueries) ? parsed.graphqlQueries : DEFAULT_GRAPHQL_REQUESTS,
-    webSocketConnections: Array.isArray(parsed.webSocketConnections) ? parsed.webSocketConnections : DEFAULT_WEBSOCKET_CONNECTIONS,
-    sseConnections: Array.isArray(parsed.sseConnections) ? parsed.sseConnections : DEFAULT_SSE_CONNECTIONS,
-    mockEndpoints: Array.isArray(parsed.mockEndpoints) ? parsed.mockEndpoints : DEFAULT_MOCK_ENDPOINTS,
-    mockLogs: Array.isArray(parsed.mockLogs) ? parsed.mockLogs : [],
-    openApiDocuments: Array.isArray(parsed.openApiDocuments) ? parsed.openApiDocuments : [],
-
-    // Phase 4 items
-    gitRepositories: Array.isArray(parsed.gitRepositories) ? parsed.gitRepositories : [createDemoRepository()],
-    activeGitRepoId: parsed.activeGitRepoId || 'repo-demo-devdesk',
-    gitSettings: { ...DEFAULT_GIT_SETTINGS, ...(parsed.gitSettings || {}) },
-
-    // Phase 5 items
-    sshProfiles: Array.isArray(parsed.sshProfiles) ? parsed.sshProfiles : INITIAL_DEMO_SSH_PROFILES,
-    logEntries: Array.isArray(parsed.logEntries) ? parsed.logEntries : INITIAL_DEMO_LOGS,
-    envFiles: Array.isArray(parsed.envFiles) ? parsed.envFiles : INITIAL_DEMO_ENV_FILES,
-  };
+  return migrateWorkspaceData(parsed);
 }
 
 export function clearWorkspaceStorage(): void {
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem('devdesk_workspace_v2');
-  localStorage.removeItem('devdesk_workspace_v1');
+  for (const key of [STORAGE_KEY, 'devdesk_workspace_v2', 'devdesk_workspace_v1', DAMAGED_KEY]) {
+    localStorage.removeItem(key);
+  }
+  sessionStorage.removeItem(TABS_KEY);
+  void clearSnapshots();
 }

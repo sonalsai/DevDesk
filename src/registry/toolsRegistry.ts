@@ -2,8 +2,6 @@ import { lazy } from 'react';
 import type { ToolDefinition } from '../types/tools';
 import {
   Braces,
-  Minimize2,
-  ArrowRightLeft,
   KeyRound,
   Binary,
   Link2,
@@ -16,12 +14,15 @@ import {
   FileText,
   Palette,
   Calendar,
+  FileCode,
+  FileX2,
+  Globe,
+  ScrollText,
 } from 'lucide-react';
 
 // Code-split developer tools to minimize initial bundle size and isolate runtime dependencies
 const JsonFormatter = lazy(() => import('../components/tools/JsonFormatter').then((m) => ({ default: m.JsonFormatter })));
-const JsonMinifier = lazy(() => import('../components/tools/JsonMinifier').then((m) => ({ default: m.JsonMinifier })));
-const JsonYamlConverter = lazy(() => import('../components/tools/JsonYamlConverter').then((m) => ({ default: m.JsonYamlConverter })));
+const YamlTool = lazy(() => import('../components/tools/YamlTool').then((m) => ({ default: m.YamlTool })));
 const JwtDecoder = lazy(() => import('../components/tools/JwtDecoder').then((m) => ({ default: m.JwtDecoder })));
 const Base64Tool = lazy(() => import('../components/tools/Base64Tool').then((m) => ({ default: m.Base64Tool })));
 const UrlEncoderTool = lazy(() => import('../components/tools/UrlEncoderTool').then((m) => ({ default: m.UrlEncoderTool })));
@@ -34,37 +35,30 @@ const TextDiffTool = lazy(() => import('../components/tools/TextDiffTool').then(
 const MarkdownPreviewTool = lazy(() => import('../components/tools/MarkdownPreviewTool').then((m) => ({ default: m.MarkdownPreviewTool })));
 const ColorConverter = lazy(() => import('../components/tools/ColorConverter').then((m) => ({ default: m.ColorConverter })));
 const CronHelper = lazy(() => import('../components/tools/CronHelper').then((m) => ({ default: m.CronHelper })));
+const GitignoreTool = lazy(() => import('../components/tools/GitignoreTool').then((m) => ({ default: m.GitignoreTool })));
+const HttpStatusTool = lazy(() => import('../components/tools/HttpStatusTool').then((m) => ({ default: m.HttpStatusTool })));
+const LogViewer = lazy(() => import('../components/tools/LogViewer').then((m) => ({ default: m.LogViewer })));
 
 export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'json-formatter',
     name: 'JSON Formatter',
-    description: 'Format, validate, minify, sort keys, and inspect JSON in code or tree view.',
+    description: 'Check, format, minify and sort JSON, or browse it as a tree.',
     category: 'Formatters & Parsers',
     icon: Braces,
-    keywords: ['json', 'format', 'prettify', 'beautify', 'validate', 'tree', 'sort'],
+    keywords: ['json', 'format', 'prettify', 'beautify', 'validate', 'minify', 'compress', 'tree', 'sort'],
     component: JsonFormatter,
     isPopular: true,
   },
   {
-    id: 'json-minifier',
-    name: 'JSON Minifier',
-    description: 'Compress JSON by stripping all unnecessary whitespace and indentation.',
+    id: 'yaml-toolkit',
+    name: 'YAML ↔ JSON',
+    description: 'Check YAML, tidy it, or convert between YAML and JSON.',
     category: 'Formatters & Parsers',
-    icon: Minimize2,
-    keywords: ['json', 'minify', 'compress', 'shrink', 'reduction'],
-    component: JsonMinifier,
+    icon: FileCode,
+    keywords: ['json', 'yaml', 'yml', 'convert', 'validate', 'format', 'config', 'kubernetes'],
+    component: YamlTool,
     isPopular: true,
-  },
-  {
-    id: 'json-yaml',
-    name: 'JSON ↔ YAML',
-    description: 'Two-way conversion between JSON and YAML configuration files.',
-    category: 'Formatters & Parsers',
-    icon: ArrowRightLeft,
-    keywords: ['json', 'yaml', 'yml', 'convert', 'parser', 'config'],
-    component: JsonYamlConverter,
-    isPopular: false,
   },
   {
     id: 'jwt-decoder',
@@ -129,10 +123,10 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'hash-generator',
     name: 'Hash Generator',
-    description: 'Compute cryptographic hashes (MD5, SHA-1, SHA-256, SHA-512) for text strings.',
+    description: 'Create SHA-1, SHA-256, SHA-384 and SHA-512 hashes of text.',
     category: 'Encoding & Security',
     icon: Hash,
-    keywords: ['hash', 'sha256', 'sha512', 'md5', 'crypto', 'digest'],
+    keywords: ['hash', 'sha', 'sha1', 'sha256', 'sha512', 'checksum', 'digest'],
     component: HashGenerator,
     isPopular: false,
   },
@@ -159,7 +153,7 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   {
     id: 'markdown-preview',
     name: 'Markdown Preview',
-    description: 'Live interactive markdown editor and HTML renderer with real-time word count.',
+    description: 'Write Markdown and see it rendered as you type.',
     category: 'Inspectors & Helpers',
     icon: FileText,
     keywords: ['markdown', 'md', 'preview', 'editor', 'render'],
@@ -178,39 +172,46 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
   },
   {
     id: 'cron-helper',
-    name: 'Cron Expression Helper',
-    description: 'Parse standard 5-part cron expressions into human-readable schedules with upcoming run times.',
+    name: 'Cron Helper',
+    description: 'See what a cron schedule means and when it runs next.',
     category: 'Inspectors & Helpers',
     icon: Calendar,
     keywords: ['cron', 'schedule', 'cronjob', 'timer', 'parse', 'interval'],
     component: CronHelper,
+    isPopular: true,
+  },
+  {
+    id: 'http-status',
+    name: 'HTTP Status Codes',
+    description: 'Look up what a status code means, or check the headers a URL returns.',
+    category: 'Inspectors & Helpers',
+    icon: Globe,
+    keywords: ['http', 'status', 'code', '404', '500', 'headers', 'cors', 'inspect'],
+    component: HttpStatusTool,
+    isPopular: false,
+  },
+  {
+    id: 'log-viewer',
+    name: 'Log Viewer',
+    description: 'Open a log file, then search and filter it by level, source or time.',
+    category: 'Inspectors & Helpers',
+    icon: ScrollText,
+    keywords: ['log', 'logs', 'viewer', 'search', 'filter', 'error', 'json lines'],
+    component: LogViewer,
+    isPopular: false,
+  },
+  {
+    id: 'gitignore',
+    name: '.gitignore Generator',
+    description: 'Pick what your project uses and copy a ready .gitignore file.',
+    category: 'Generators',
+    icon: FileX2,
+    keywords: ['git', 'gitignore', 'ignore', 'template'],
+    component: GitignoreTool,
     isPopular: false,
   },
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
   return TOOLS_REGISTRY.find((t) => t.id === id);
-}
-
-export function searchTools(query: string): ToolDefinition[] {
-  if (!query.trim()) return TOOLS_REGISTRY;
-  const q = query.toLowerCase().trim();
-  return TOOLS_REGISTRY.filter((t) => {
-    const matchName = t.name.toLowerCase().includes(q);
-    const matchDesc = t.description.toLowerCase().includes(q);
-    const matchCat = t.category.toLowerCase().includes(q);
-    const matchKeywords = t.keywords.some((k) => k.toLowerCase().includes(q));
-    return matchName || matchDesc || matchCat || matchKeywords;
-  });
-}
-
-export function getToolsByCategory(): Record<string, ToolDefinition[]> {
-  const groups: Record<string, ToolDefinition[]> = {};
-  TOOLS_REGISTRY.forEach((tool) => {
-    if (!groups[tool.category]) {
-      groups[tool.category] = [];
-    }
-    groups[tool.category].push(tool);
-  });
-  return groups;
 }

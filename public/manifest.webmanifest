@@ -1,7 +1,7 @@
 {
-  "name": "DevDesk — Developer Workspace & API Desk",
+  "name": "DevDesk",
   "short_name": "DevDesk",
-  "description": "Fast, private, local-first developer cockpit with REST, GraphQL, WebSocket, SSE, Local Mock Server, and utilities.",
+  "description": "Developer tools, an API client and a workspace that run in your browser.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0c1c",

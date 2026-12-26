@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildQueryForField, STANDARD_INTROSPECTION_QUERY } from '../src/services/graphqlExecutor';
+import { buildQueryForField, STANDARD_INTROSPECTION_QUERY } from '../src/services/api/graphqlExecutor';
 import type { GraphQLSchemaField, GraphQLSchemaType } from '../src/types/api';
 
 describe('Unit Test: GraphQL Query Builder & Introspection Utilities', () => {

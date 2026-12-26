@@ -3,8 +3,9 @@ import type {
   AssertionResult,
   ApiResponse,
   RequestExtractionRule,
-  Environment,
+  EnvironmentVariable,
 } from '../../types/api';
+import { isSensitiveName } from '../redact';
 
 /**
  * Safely extracts a value from a JSON object using simple dot/bracket JSONPath notation.
@@ -163,7 +164,7 @@ export function evaluateAssertion(
     case 'body_contains': {
       const expectedText = expected;
       const bodyStr = typeof response.data === 'string' ? response.data : JSON.stringify(response.data || '');
-      const passed = bodyStr.includes(expectedText);
+      const passed = expectedText !== '' && bodyStr.includes(expectedText);
       return {
         assertionId: assertion.id,
         type: assertion.type,
@@ -172,6 +173,8 @@ export function evaluateAssertion(
         expected: `Contains: "${expectedText}"`,
         message: passed
           ? `Response body contains string "${expectedText}"`
+          : expectedText === ''
+          ? 'Enter the text to look for'
           : `String "${expectedText}" was not found in response body`,
       };
     }
@@ -248,8 +251,8 @@ export function evaluateAssertion(
       return {
         assertionId: assertion.id,
         type: assertion.type,
-        passed: true,
-        message: 'Unknown assertion type',
+        passed: false,
+        message: `Unknown assertion type "${assertion.type}"`,
       };
   }
 }
@@ -267,13 +270,11 @@ export function evaluateAllAssertions(
 }
 
 /**
- * Executes response variable extraction rules (Request Chaining Foundation).
- * Extracts tokens/IDs from response JSON and returns updated variable mappings.
+ * Reads the values named by the extraction rules out of a JSON response.
  */
 export function executeExtractions(
   rules: RequestExtractionRule[] | undefined,
-  response: ApiResponse,
-  activeEnv?: Environment
+  response: ApiResponse
 ): Record<string, string> {
   if (!rules || rules.length === 0) return {};
 
@@ -285,27 +286,27 @@ export function executeExtractions(
   }
 
   const extracted: Record<string, string> = {};
-
   for (const rule of rules) {
     if (!rule.enabled || !rule.variableName || !rule.jsonPath) continue;
 
     const val = extractValueByJsonPath(parsed, rule.jsonPath);
     if (val !== undefined && val !== null) {
-      const strVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
-      extracted[rule.variableName] = strVal;
-
-      // Update in active environment if matching variable exists
-      if (activeEnv) {
-        const targetVar = activeEnv.variables.find((v) => v.key === rule.variableName);
-        if (targetVar) {
-          targetVar.value = strVal;
-        }
-      }
+      extracted[rule.variableName] = typeof val === 'object' ? JSON.stringify(val) : String(val);
     }
   }
-
   return extracted;
 }
 
-export const evaluateAssertions = evaluateAllAssertions;
-export const executeRequestExtractions = executeExtractions;
+/** Copy of the variables with the extracted values set, adding the ones that don't exist yet. */
+export function mergeExtracted(
+  variables: EnvironmentVariable[],
+  extracted: Record<string, string>
+): EnvironmentVariable[] {
+  const known = new Set(variables.map((v) => v.key));
+  return [
+    ...variables.map((v) => (v.key in extracted ? { ...v, value: extracted[v.key], enabled: true } : v)),
+    ...Object.entries(extracted)
+      .filter(([key]) => !known.has(key))
+      .map(([key, value]) => ({ id: `var-${key}`, key, value, isSecret: isSensitiveName(key), enabled: true })),
+  ];
+}

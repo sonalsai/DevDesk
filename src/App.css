@@ -247,14 +247,6 @@ h3 {
   color: var(--on-accent);
 }
 
-.sidebar-footer {
-  padding: 10px;
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 /* Collapsed rail */
 .app-sidebar.collapsed {
   width: var(--sidebar-collapsed-width);
@@ -320,9 +312,9 @@ h3 {
 }
 
 .top-bar-back-btn:hover {
-  background-color: var(--bg-hover);
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent);
+  color: var(--accent);
   transform: translateX(-2px);
 }
 
@@ -403,25 +395,6 @@ h3 {
 
 .top-bar-btn:hover svg {
   transform: rotate(-14deg) scale(1.1);
-}
-
-.user-avatar-badge {
-  width: 34px;
-  height: 34px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--gradient-brand);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  box-shadow:
-    0 0 0 2px var(--bg-surface),
-    0 0 0 3.5px var(--accent-border);
-}
-
-.user-avatar-badge:hover {
-  transform: scale(1.06);
 }
 
 /* ---------- Workspace ---------- */
@@ -575,6 +548,14 @@ h3 {
   padding: 6px 10px;
   font-size: 12.5px;
   border-radius: 8px;
+}
+
+.btn-ghost {
+  color: var(--text-secondary);
+}
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
 }
 
 .btn-icon {
@@ -1395,7 +1376,7 @@ h3 {
    ========================================================================== */
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 14px;
 }
 
@@ -1548,6 +1529,11 @@ h3 {
   overflow-y: auto;
 }
 
+/* The page scrolls, so nothing in it needs to be squashed to fit */
+.tool-workspace > * {
+  flex-shrink: 0;
+}
+
 .tool-header-card {
   position: relative;
   overflow: hidden;
@@ -1576,29 +1562,6 @@ h3 {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.tool-back-nav-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-sunken);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  flex-shrink: 0;
-}
-
-.tool-back-nav-btn:hover {
-  background-color: var(--bg-hover);
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
-  transform: translateX(-2px);
 }
 
 .tool-header-icon {
@@ -1642,30 +1605,6 @@ h3 {
   color: var(--text-secondary);
 }
 
-.tool-header-right {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.privacy-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
-  background-color: var(--success-subtle);
-  border: 1px solid transparent;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--success);
-  cursor: pointer;
-}
-.privacy-badge:hover {
-  border-color: var(--success);
-}
-
 /* Tool Action Bar */
 .tool-toolbar {
   display: flex;
@@ -1698,7 +1637,8 @@ h3 {
 
 @media (max-width: 860px) {
   .tool-split-container {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
   }
 }
 
@@ -1745,7 +1685,7 @@ h3 {
   background-color: var(--bg-code);
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--editor-font-size, 13px);
   line-height: 1.6;
   border: none;
   border-radius: 0;
@@ -1755,6 +1695,9 @@ h3 {
   tab-size: 2;
   white-space: pre;
   overflow: auto;
+}
+.tool-editor-area[wrap='soft'] {
+  white-space: pre-wrap;
 }
 
 /* The panel shows focus (see .tool-panel:focus-within) */
@@ -1843,12 +1786,6 @@ h3 {
 .scratchpad-editor-wrap:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
-}
-
-.scratchpad-split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 100%;
 }
 
 .scratchpad-textarea {
@@ -2387,17 +2324,6 @@ h3 {
   text-overflow: ellipsis;
 }
 
-.palette-footer {
-  padding: 10px 18px;
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--text-muted);
-  background-color: var(--bg-sunken);
-}
-
 /* ==========================================================================
    SETTINGS VIEW
    ========================================================================== */
@@ -2427,6 +2353,11 @@ h3 {
 .settings-section-card:nth-of-type(4) { animation-delay: 120ms; }
 .settings-section-card:nth-of-type(n + 5) { animation-delay: 180ms; }
 
+.settings-heading {
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .settings-row {
   display: flex;
   align-items: center;
@@ -2442,6 +2373,8 @@ h3 {
 }
 
 .settings-label-group {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2493,6 +2426,17 @@ h3 {
 .markdown-rendered ol {
   padding-left: 20px;
   margin-bottom: 10px;
+}
+
+.markdown-rendered .task-item {
+  list-style: none;
+  margin-left: -18px;
+}
+
+.markdown-rendered hr {
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  margin: 16px 0;
 }
 
 .markdown-rendered li {
@@ -2663,24 +2607,52 @@ h3 {
   :root {
     --shell-gap: 8px;
   }
-  /* Shortcuts & privacy stay reachable from the sidebar footer */
   .search-placeholder-group span,
-  .kbd-group,
-  .top-bar-right [aria-label='Keyboard shortcuts'],
-  .top-bar-right [aria-label='Privacy information'] {
+  .kbd-group {
     display: none;
-  }
-  .top-bar-left {
-    flex-shrink: 0;
   }
   .top-bar {
     gap: 8px;
+    padding: 0 6px 0 10px;
   }
-  .top-bar {
-    padding-left: 14px;
+  .top-bar-center {
+    flex: 0 0 auto;
+  }
+  .top-bar-center .global-search-trigger {
+    width: 38px;
+    justify-content: center;
+  }
+  .top-bar-right {
+    gap: 0;
+  }
+  /* Also in Settings */
+  .theme-toggle {
+    display: none;
+  }
+  .page-actions,
+  .tool-panel-header {
+    flex-wrap: wrap;
+  }
+  /* ponytail: most rows are styled inline, so they are matched by their style text. Move them
+     to classes if this ever wraps something it should not. */
+  .main-workspace [style*='display: flex']:not(label, [style*='column'], [style*='overflow-x'], [style*='wrap']) {
+    flex-wrap: wrap;
+  }
+  /* Rows with fixed columns scroll sideways instead of being cut off */
+  .row-table {
+    overflow-x: auto !important;
+  }
+  .row-table > * {
+    min-width: 560px;
   }
   .page-title {
     font-size: 24px;
+  }
+  .settings-row {
+    flex-wrap: wrap;
+  }
+  .settings-label-group {
+    flex-basis: 100%;
   }
   .greeting-text {
     font-size: 28px;
@@ -2688,7 +2660,7 @@ h3 {
 }
 
 /* ==========================================================================
-   PHASE 2: API CLIENT & DEVELOPER WORKBENCH
+   API SCREENS
    ========================================================================== */
 .api-split-layout {
   display: grid;
@@ -2730,93 +2702,56 @@ h3 {
   color: var(--text-primary) !important;
 }
 
-/* ==========================================================================
-   GLOBAL PRODUCTION STANDARDS UI: BEACONS, PILLS, LOCALE & ACCESSIBILITY
-   ========================================================================== */
-.network-status-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  user-select: none;
-  transition: all var(--transition-fast);
+/* Lets a column be narrower than its content, so nothing is pushed out of view */
+.split-panels > * {
+  min-width: 0;
 }
 
-.network-status-indicator.online {
-  color: var(--success);
-  border-color: var(--success-subtle);
-  background: var(--success-subtle);
-}
-
-.network-status-indicator.offline {
-  color: var(--warning);
-  border-color: var(--warning-subtle);
-  background: var(--warning-subtle);
-}
-
-.status-beacon-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  position: relative;
-}
-
-.network-status-indicator.online .status-beacon-dot::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  opacity: 0.7;
-  animation: beaconPulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-}
-
-@keyframes beaconPulse {
-  0% {
-    transform: scale(0.8);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(2.2);
-    opacity: 0;
+/* Two or three panels side by side; stacked on small screens (the columns are set inline) */
+@media (max-width: 900px) {
+  .split-panels {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: minmax(300px, auto);
+    overflow-y: auto !important;
   }
 }
 
-.top-bar-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 11px;
-  font-weight: 500;
-  font-family: var(--font-mono);
-  background: var(--bg-surface);
+.view-container {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.card {
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
-.top-bar-status-pill:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--accent);
-  color: var(--text-primary);
+.input-field {
+  width: 100%;
 }
 
+.spinner {
+  border: 3px solid var(--border-subtle);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Used by the link in index.html */
 .skip-to-content:focus {
   left: 16px !important;
   top: 16px !important;
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

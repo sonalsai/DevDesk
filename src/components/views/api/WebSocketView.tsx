@@ -18,9 +18,10 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
-import { webSocketManager } from '@/services/webSocketManager';
-import { interpolateVariables } from '@/services/environmentService';
-import type { WsMessage, WsConnectionStatus } from '@/types/api';
+import { useConfirm } from '@/hooks/useConfirm';
+import { webSocketManager } from '@/services/api/webSocketManager';
+import { interpolateVariables } from '@/services/api/environmentService';
+import type { WebSocketConnection, WsMessage, WsConnectionStatus } from '@/types/api';
 
 export const WebSocketView: React.FC = () => {
   const {
@@ -31,6 +32,7 @@ export const WebSocketView: React.FC = () => {
     activeEnvironment,
   } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   // Active connection selection
   const [selectedConnId, setSelectedConnId] = useState<string>(() => {
@@ -57,17 +59,20 @@ export const WebSocketView: React.FC = () => {
   const [jsonViewMode, setJsonViewMode] = useState<'pretty' | 'raw'>('pretty');
   const [hasCopied, setHasCopied] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+
+  const loadConn = (target: WebSocketConnection) => {
+    webSocketManager.disconnect();
+    setSelectedConnId(target.id);
+    setUrl(target.url);
+    setName(target.name);
+    setMessages(target.messages || []);
+    setSelectedMessageId(null);
+  };
 
   const handleSelectConn = (id: string) => {
-    setSelectedConnId(id);
     const target = webSocketConnections.find((c) => c.id === id);
-    if (target) {
-      setUrl(target.url);
-      setName(target.name);
-      setMessages(target.messages || []);
-      setSelectedMessageId(null);
-    }
+    if (target) loadConn(target);
   };
 
   // WebSocket Manager Event Subscriptions
@@ -89,12 +94,14 @@ export const WebSocketView: React.FC = () => {
     return () => {
       unsubMsg();
       unsubStatus();
+      webSocketManager.disconnect(); // Leaving the page closes the connection
     };
   }, []);
 
   // Auto-scroll messages to bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const list = messageListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages.length]);
 
   // Connect / Disconnect handlers
@@ -160,7 +167,7 @@ export const WebSocketView: React.FC = () => {
       headers: [],
       messages: [],
     });
-    handleSelectConn(created.id);
+    loadConn(created);
     showToast('New WebSocket connection created', 'info', 2000);
   };
 
@@ -170,6 +177,7 @@ export const WebSocketView: React.FC = () => {
       showToast('Cannot delete the only connection', 'warning', 2000);
       return;
     }
+    if (!confirm('Delete this WebSocket connection?')) return;
     deleteWebSocketConnection(id);
     const remaining = webSocketConnections.filter((c) => c.id !== id);
     if (remaining.length > 0) {
@@ -179,7 +187,6 @@ export const WebSocketView: React.FC = () => {
   };
 
   const handleClearMessages = () => {
-    webSocketManager.clearHistory();
     setMessages([]);
     setSelectedMessageId(null);
     showToast('Message stream cleared', 'info', 1500);
@@ -362,7 +369,7 @@ export const WebSocketView: React.FC = () => {
             style={{
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -383,7 +390,7 @@ export const WebSocketView: React.FC = () => {
               gap: 4,
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -401,7 +408,7 @@ export const WebSocketView: React.FC = () => {
               gap: 4,
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -449,7 +456,7 @@ export const WebSocketView: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             flex: 1,
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-sm)',
             padding: '2px 10px',
@@ -515,7 +522,7 @@ export const WebSocketView: React.FC = () => {
               alignItems: 'center',
               gap: 6,
               padding: '8px 16px',
-              backgroundColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-solid)',
               color: '#ffffff',
               border: 'none',
               borderRadius: 'var(--radius-sm)',
@@ -540,9 +547,10 @@ export const WebSocketView: React.FC = () => {
 
       {/* Main Workspace Split Panels */}
       <div
+          className="split-panels"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(340px, 1fr) minmax(380px, 1fr)',
+          gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
           flex: 1,
           overflow: 'hidden',
         }}
@@ -553,7 +561,7 @@ export const WebSocketView: React.FC = () => {
             display: 'flex',
             flexDirection: 'column',
             borderRight: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             overflow: 'hidden',
           }}
         >
@@ -582,7 +590,7 @@ export const WebSocketView: React.FC = () => {
                     textTransform: 'capitalize',
                     border: 'none',
                     cursor: 'pointer',
-                    backgroundColor: directionFilter === tab ? 'var(--accent)' : 'transparent',
+                    backgroundColor: directionFilter === tab ? 'var(--accent-solid)' : 'transparent',
                     color: directionFilter === tab ? '#ffffff' : 'var(--text-secondary)',
                   }}
                 >
@@ -597,7 +605,7 @@ export const WebSocketView: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 4,
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   padding: '2px 6px',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-subtle)',
@@ -652,6 +660,7 @@ export const WebSocketView: React.FC = () => {
 
           {/* Messages List */}
           <div
+            ref={messageListRef}
             style={{
               flex: 1,
               overflowY: 'auto',
@@ -774,7 +783,6 @@ export const WebSocketView: React.FC = () => {
                 );
               })
             )}
-            <div ref={messagesEndRef} />
           </div>
         </div>
 
@@ -827,7 +835,7 @@ export const WebSocketView: React.FC = () => {
                       gap: 4,
                       padding: '3px 8px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-input)',
                       border: '1px solid var(--border-subtle)',
                       color: 'var(--text-secondary)',
                       fontSize: 11,
@@ -845,7 +853,7 @@ export const WebSocketView: React.FC = () => {
                       gap: 4,
                       padding: '3px 8px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-input)',
                       border: '1px solid var(--border-subtle)',
                       color: 'var(--text-secondary)',
                       fontSize: 11,
@@ -859,7 +867,7 @@ export const WebSocketView: React.FC = () => {
               )}
             </div>
 
-            <div style={{ flex: 1, overflowY: 'auto', padding: 12, backgroundColor: 'var(--bg-card)' }}>
+            <div style={{ flex: 1, overflowY: 'auto', padding: 12, backgroundColor: 'var(--bg-input)' }}>
               {selectedMessage ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
                   <div
@@ -953,7 +961,7 @@ export const WebSocketView: React.FC = () => {
                       borderRadius: 3,
                       border: 'none',
                       cursor: 'pointer',
-                      backgroundColor: composerMode === 'json' ? 'var(--accent)' : 'var(--bg-card)',
+                      backgroundColor: composerMode === 'json' ? 'var(--accent-solid)' : 'var(--bg-input)',
                       color: composerMode === 'json' ? '#ffffff' : 'var(--text-secondary)',
                     }}
                   >
@@ -967,7 +975,7 @@ export const WebSocketView: React.FC = () => {
                       borderRadius: 3,
                       border: 'none',
                       cursor: 'pointer',
-                      backgroundColor: composerMode === 'text' ? 'var(--accent)' : 'var(--bg-card)',
+                      backgroundColor: composerMode === 'text' ? 'var(--accent-solid)' : 'var(--bg-input)',
                       color: composerMode === 'text' ? '#ffffff' : 'var(--text-secondary)',
                     }}
                   >
@@ -983,7 +991,7 @@ export const WebSocketView: React.FC = () => {
                     style={{
                       padding: '3px 8px',
                       fontSize: 11,
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-input)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 'var(--radius-sm)',
                       color: 'var(--text-secondary)',
@@ -1001,7 +1009,7 @@ export const WebSocketView: React.FC = () => {
                     alignItems: 'center',
                     gap: 6,
                     padding: '4px 12px',
-                    backgroundColor: status === 'connected' ? 'var(--accent)' : 'var(--border-subtle)',
+                    backgroundColor: status === 'connected' ? 'var(--accent-solid)' : 'var(--border-subtle)',
                     color: status === 'connected' ? '#ffffff' : 'var(--text-muted)',
                     border: 'none',
                     borderRadius: 'var(--radius-sm)',
@@ -1025,7 +1033,7 @@ export const WebSocketView: React.FC = () => {
                 style={{
                   width: '100%',
                   height: '100%',
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   color: 'var(--text-primary)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: 'var(--radius-sm)',

@@ -15,9 +15,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks';
-import { useToast } from '@/hooks';
+import { useToast, useConfirm } from '@/hooks';
 import type { Environment, EnvironmentVariable } from '../../../types/api';
-import { compareEnvironments, exportDotEnvExample } from '../../../services/environmentService';
+import { compareEnvironments, exportDotEnvExample } from '../../../services/api/environmentService';
 import {
   generateEnvExample,
   compareEnvFiles,
@@ -40,6 +40,7 @@ export const EnvironmentsView: React.FC = () => {
   } = useWorkspace();
 
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const environments = data.environments || [];
 
   const [selectedEnvId, setSelectedEnvId] = useState<string>(
@@ -223,7 +224,7 @@ export const EnvironmentsView: React.FC = () => {
             display: 'flex',
             flexDirection: 'column',
             gap: 12,
-            backgroundColor: 'var(--bg-elevated)',
+            backgroundColor: 'var(--bg-sunken)',
             border: '1px solid var(--accent)',
           }}
         >
@@ -269,7 +270,7 @@ export const EnvironmentsView: React.FC = () => {
 
       {/* TAB 1: VARIABLES MANAGER */}
       {viewTab === 'variables' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 16, minHeight: '520px' }}>
+        <div className="split-panels" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 16, minHeight: '520px' }}>
           {/* Environments Sidebar */}
           <div
             className="card"
@@ -281,7 +282,7 @@ export const EnvironmentsView: React.FC = () => {
               background: 'var(--bg-surface)',
             }}
           >
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase', paddingLeft: 4 }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', paddingLeft: 4 }}>
               Environments ({environments.length})
             </span>
 
@@ -301,7 +302,7 @@ export const EnvironmentsView: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      backgroundColor: isSelected ? 'var(--bg-elevated)' : 'transparent',
+                      backgroundColor: isSelected ? 'var(--bg-sunken)' : 'transparent',
                       border: isSelected ? '1px solid var(--border-subtle)' : '1px solid transparent',
                     }}
                   >
@@ -311,7 +312,7 @@ export const EnvironmentsView: React.FC = () => {
                           width: 8,
                           height: 8,
                           borderRadius: '50%',
-                          backgroundColor: isActive ? 'var(--success)' : 'var(--text-tertiary)',
+                          backgroundColor: isActive ? 'var(--success)' : 'var(--text-muted)',
                         }}
                       />
                       <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -319,7 +320,7 @@ export const EnvironmentsView: React.FC = () => {
                       </span>
                     </div>
 
-                    <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                       {env.variables.length} vars
                     </span>
                   </div>
@@ -327,7 +328,7 @@ export const EnvironmentsView: React.FC = () => {
               })}
 
               {environments.length === 0 && (
-                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 12 }}>
+                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                   No environments. Create Development to get started.
                 </div>
               )}
@@ -445,22 +446,22 @@ export const EnvironmentsView: React.FC = () => {
                       onChange={(e) => setSearchFilter(e.target.value)}
                       style={{ height: 26, fontSize: 11, paddingLeft: 24 }}
                     />
-                    <Search size={11} style={{ position: 'absolute', left: 7, top: 7, color: 'var(--text-tertiary)' }} />
+                    <Search size={11} style={{ position: 'absolute', left: 7, top: 7, color: 'var(--text-muted)' }} />
                   </div>
-                  <span style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                     Referenced as: <code>{'{{variable_name}}'}</code>
                   </span>
                 </div>
 
                 {/* Variables Grid */}
-                <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
+                <div className="row-table" style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
                   <div
                     style={{
                       display: 'grid',
                       gridTemplateColumns: '32px 180px 1fr 90px 40px',
                       gap: 8,
                       padding: '6px 10px',
-                      background: 'var(--bg-elevated)',
+                      background: 'var(--bg-sunken)',
                       borderBottom: '1px solid var(--border-subtle)',
                       fontSize: 11,
                       fontWeight: 600,
@@ -519,7 +520,7 @@ export const EnvironmentsView: React.FC = () => {
                               type="button"
                               className="btn-icon"
                               onClick={() => toggleSecretReveal(v.id)}
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)' }}
+                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                               title={isRevealed ? 'Hide Secret' : 'Reveal Secret'}
                             >
                               {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -549,7 +550,7 @@ export const EnvironmentsView: React.FC = () => {
                           type="button"
                           className="btn-icon"
                           onClick={() => handleDeleteVariable(v.id)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)' }}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
                           title="Delete Variable"
                         >
                           <Trash2 size={13} />
@@ -559,14 +560,14 @@ export const EnvironmentsView: React.FC = () => {
                   })}
 
                   {filteredVariables.length === 0 && (
-                    <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 12 }}>
+                    <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                       No variables defined in this environment. Click "+ Add Variable" to define keys.
                     </div>
                   )}
                 </div>
               </>
             ) : (
-              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)' }}>
+              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
                 Select an environment from the list.
               </div>
             )}
@@ -592,7 +593,7 @@ export const EnvironmentsView: React.FC = () => {
                   </option>
                 ))}
               </select>
-              <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>vs</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>vs</span>
               <select
                 className="input-select"
                 value={compareEnvBId}
@@ -617,14 +618,14 @@ export const EnvironmentsView: React.FC = () => {
             </label>
           </div>
 
-          <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
+          <div className="row-table" style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
             <div
               style={{
                 display: 'grid',
                 gridTemplateColumns: '180px 1fr 1fr 120px',
                 gap: 8,
                 padding: '8px 12px',
-                background: 'var(--bg-elevated)',
+                background: 'var(--bg-sunken)',
                 borderBottom: '1px solid var(--border-subtle)',
                 fontSize: 12,
                 fontWeight: 600,
@@ -656,10 +657,10 @@ export const EnvironmentsView: React.FC = () => {
                   }}
                 >
                   <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.key}</span>
-                  <span style={{ color: item.valA !== undefined ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>
+                  <span style={{ color: item.valA !== undefined ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                     {displayValA}
                   </span>
-                  <span style={{ color: item.valB !== undefined ? 'var(--text-primary)' : 'var(--text-tertiary)' }}>
+                  <span style={{ color: item.valB !== undefined ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                     {displayValB}
                   </span>
                   <div>
@@ -681,7 +682,7 @@ export const EnvironmentsView: React.FC = () => {
             })}
 
             {diffItems.length === 0 && (
-              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 12 }}>
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                 No variables to compare.
               </div>
             )}
@@ -691,7 +692,7 @@ export const EnvironmentsView: React.FC = () => {
 
       {/* TAB 3: .ENV FILE TOOLS */}
       {viewTab === 'dotenv' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 16, minHeight: '520px' }}>
+        <div className="split-panels" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 16, minHeight: '520px' }}>
           {/* Files Sidebar */}
           <div
             className="card"
@@ -704,7 +705,7 @@ export const EnvironmentsView: React.FC = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
-              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-tertiary)', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
                 .env Files ({envFiles.length})
               </span>
               <button
@@ -733,7 +734,7 @@ export const EnvironmentsView: React.FC = () => {
                     style={{
                       padding: '8px 10px',
                       borderRadius: 6,
-                      background: isSelected ? 'var(--bg-elevated)' : 'transparent',
+                      background: isSelected ? 'var(--bg-sunken)' : 'transparent',
                       border: isSelected ? '1px solid var(--accent)' : '1px solid transparent',
                       cursor: 'pointer',
                       display: 'flex',
@@ -773,7 +774,7 @@ export const EnvironmentsView: React.FC = () => {
             const activeFile = envFiles.find((f) => f.id === (selectedEnvFileId || envFiles[0]?.id)) || envFiles[0];
             if (!activeFile) {
               return (
-                <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)' }}>
+                <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
                   No .env files available.
                 </div>
               );
@@ -879,9 +880,9 @@ export const EnvironmentsView: React.FC = () => {
                       display: 'flex',
                       gap: 8,
                       padding: 10,
-                      background: 'var(--bg-elevated)',
+                      background: 'var(--bg-sunken)',
                       borderRadius: 6,
-                      border: '1px solid var(--border-color)',
+                      border: '1px solid var(--border-subtle)',
                       alignItems: 'center',
                     }}
                   >
@@ -950,7 +951,7 @@ export const EnvironmentsView: React.FC = () => {
                           padding: '8px 12px',
                           background: 'var(--bg-surface)',
                           borderRadius: 6,
-                          border: '1px solid var(--border-color)',
+                          border: '1px solid var(--border-subtle)',
                           gap: 10,
                         }}
                       >
@@ -1015,14 +1016,14 @@ export const EnvironmentsView: React.FC = () => {
                   })}
 
                   {activeVars.length === 0 && (
-                    <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 12 }}>
+                    <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                       No variables match your filter in this file.
                     </div>
                   )}
                 </div>
 
                 {/* Compare .env section */}
-                <div style={{ marginTop: 12, borderTop: '1px solid var(--border-color)', paddingTop: 14 }}>
+                <div style={{ marginTop: 12, borderTop: '1px solid var(--border-subtle)', paddingTop: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 13 }}>
                       <GitCompare size={14} color="var(--accent)" />
@@ -1058,7 +1059,7 @@ export const EnvironmentsView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 180, overflowY: 'auto' }}>
+                  <div className="row-table" style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 180, overflowY: 'auto' }}>
                     {comparedResults.map((item) => (
                       <div
                         key={item.key}

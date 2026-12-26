@@ -47,14 +47,18 @@ export const AllToolsView: React.FC = () => {
         <div className="page-heading">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Wrench size={20} style={{ color: 'var(--accent)' }} />
-            <h1 className="page-title">Developer Utilities ({TOOLS_REGISTRY.length})</h1>
+            <h1 className="page-title">Tools</h1>
           </div>
           <p className="page-subtitle">
-            Curated daily developer utilities. Fast, local-first, zero telemetry.
+            {TOOLS_REGISTRY.length} small tools that work inside your browser.
           </p>
         </div>
 
         <div className="page-actions">
+          <button className="btn btn-secondary btn-sm" onClick={() => setActiveView('favorites')}>
+            <Star size={13} />
+            <span>Favorites</span>
+          </button>
           <div style={{ position: 'relative', width: 260 }}>
             <Search
               size={14}

@@ -1,6 +1,6 @@
 import React, { useRef, useState, useCallback } from 'react';
 import { Copy, Check, Trash2, Download } from 'lucide-react';
-import { useToast } from '@/hooks';
+import { useToast, useWorkspace } from '@/hooks';
 
 interface CodeEditorProps {
   label: string;
@@ -8,8 +8,6 @@ interface CodeEditorProps {
   onChange?: (val: string) => void;
   placeholder?: string;
   readOnly?: boolean;
-  tabSize?: number;
-  showLineNumbers?: boolean;
   onClear?: () => void;
   downloadFilename?: string;
   actions?: React.ReactNode;
@@ -22,16 +20,16 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   onChange,
   placeholder,
   readOnly = false,
-  tabSize = 2,
-  showLineNumbers = true,
   onClear,
   downloadFilename,
   actions,
   height,
 }) => {
   const { showToast } = useToast();
+  const { tabSize, lineNumbers, wordWrap } = useWorkspace().data.settings;
   const [copied, setCopied] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
 
   const handleCopy = useCallback(() => {
     if (!value) return;
@@ -57,7 +55,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (readOnly) return;
-    if (e.key === 'Tab') {
+    // Shift+Tab still moves focus, so keyboard users are not trapped in the editor
+    if (e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault();
       const textarea = textareaRef.current;
       if (!textarea) return;
@@ -120,14 +119,17 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       </div>
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden' }}>
-        {showLineNumbers && (
+        {/* Wrapped lines would no longer sit next to their number */}
+        {lineNumbers && !wordWrap && (
           <div
+            ref={gutterRef}
+            aria-hidden="true"
             style={{
               padding: '12px 8px 12px 10px',
               backgroundColor: 'var(--bg-surface)',
               borderRight: '1px solid var(--border-subtle)',
               fontFamily: 'var(--font-mono)',
-              fontSize: '11.5px',
+              fontSize: 'var(--editor-font-size)',
               lineHeight: '1.6',
               color: 'var(--text-muted)',
               textAlign: 'right',
@@ -151,7 +153,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           placeholder={placeholder}
           readOnly={readOnly}
           spellCheck={false}
-          style={{ flex: 1 }}
+          aria-label={label}
+          wrap={wordWrap ? 'soft' : 'off'}
+          onScroll={(e) => {
+            if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+          }}
+          style={{ flex: 1, tabSize }}
         />
       </div>
 

@@ -14,7 +14,8 @@ export const TimestampTool: React.FC = () => {
   );
   const [isMs, setIsMs] = useState<boolean>(false);
   const [dateInput, setDateInput] = useState<string>(() =>
-    new Date().toISOString().slice(0, 16)
+    // datetime-local works in local time, while toISOString() gives UTC
+    new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
   );
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);

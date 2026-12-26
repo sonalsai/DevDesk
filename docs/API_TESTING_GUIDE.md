@@ -1,89 +1,48 @@
-# DevDesk API Testing & Assertions Guide
+# API testing and collections
 
-> **Declarative, synchronous, zero-`eval` test runner, automated batch execution, and request chaining engine.**
+## Checks
 
----
+Open the **Tests** tab of a request and add checks. They run after every send.
 
-## 🎯 Design Philosophy
+| Check | Passes when |
+| :--- | :--- |
+| `status_code` | The status is exactly the expected one |
+| `status_2xx` | The status is 200 to 299 |
+| `response_time` | The reply arrives within the given milliseconds |
+| `header_exists` | The header is present (upper and lower case do not matter) |
+| `header_equals` | The header has the expected value |
+| `body_contains` | The reply contains the text |
+| `json_path_exists` | The path exists in the JSON reply |
+| `json_path_equals` | The value at the path equals the expected value |
 
-Traditional API clients often rely on JavaScript code sandboxes (e.g. `pm.test(...)` or `eval()`) to evaluate response tests. While flexible, this introduces:
-- Potential security vulnerabilities (arbitrary script injection).
-- Performance overhead and memory leaks.
-- Fragile scripts across workspace sharing.
+Browsers hide most headers of other sites unless the server lists them in `Access-Control-Expose-Headers`, so a header check can fail even though the server sent the header.
 
-DevDesk utilizes a **pure declarative assertion model** evaluated by an internal recursive AST interpreter (`src/services/api/assertionRunner.ts`). Assertions execute deterministically with sub-millisecond execution times and zero security risks.
+### JSON paths
 
----
+Use dots for objects and brackets for lists: `$.users[0].email`. The leading `$.` is optional.
 
-## 📋 Supported Assertion Types
+## Use a value from one reply in the next request
 
-DevDesk natively supports 8 assertion types:
+Open the **Chaining** tab and add a rule, for example path `$.auth.token` and variable `token`. After the request succeeds, the value is saved in the active environment and `{{token}}` works in other requests.
 
-| Assertion Type | Target | Description | Example Configuration |
-| :--- | :--- | :--- | :--- |
-| `status_code` | Status Code | Exact HTTP status match | `ASSERT status == 200` |
-| `status_2xx` | Status Range | Matches any HTTP 200..299 status code | `ASSERT status in 2xx` |
-| `response_time` | Latency SLA | Maximum roundtrip latency in milliseconds | `ASSERT response_time < 300` |
-| `json_path_exists` | Response Body | Verifies nested JSONPath property exists | `ASSERT $.data.user.id exists` |
-| `json_path_equals` | Response Body | Validates exact property value (string/number/bool) | `ASSERT $.data.user.role == "admin"` |
-| `header_exists` | Headers | Case-insensitive header existence check | `ASSERT header "x-ratelimit-remaining" exists` |
-| `header_equals` | Headers | Validates exact header value or substring match | `ASSERT header "content-type" equals "application/json"` |
-| `body_contains` | Raw Body | Substring match against raw text response | `ASSERT body contains "success"` |
+## Run a collection
 
----
+**Run** on the Collections page sends every request in order. Values from earlier replies are available to later requests. A request without checks passes when its status is below 400. When it is done you can download a JUnit XML or JSON report.
 
-## 🔍 JSONPath Syntax & Resolution
+## Variables
 
-DevDesk's JSONPath engine handles nested property exploration with support for:
+`{{name}}` is replaced with the value from the active environment. These are filled in for you:
 
-- **Root Prefix**: Both `$.data.user` and `data.user` are valid.
-- **Nested Objects**: Dot notation (`$.company.address.city`).
-- **Array Indexing**: Numeric bracket notation (`$.items[0].id` or `$.users[2].email`).
-- **Mixed Navigation**: `$.organizations[0].members[1].profile.name`.
+| Variable | Value |
+| :--- | :--- |
+| `{{$guid}}`, `{{$uuid}}` | A random UUID |
+| `{{$timestamp}}` | Current time in seconds |
+| `{{$isoTimestamp}}` | Current time as ISO 8601 |
+| `{{$randomInt}}` | A number from 1 to 1000 |
+| `{{$randomEmail}}`, `{{$randomIp}}`, `{{$randomString}}`, `{{$randomBoolean}}` | Random test values |
 
-### Value Comparison Rules
-When using `json_path_equals`:
-- Numbers: Compared numerically (e.g., `42 == 42`).
-- Booleans: Compared as strict booleans (`true == true`, `false == false`).
-- Strings: Compared with exact casing or trimmed strings.
-- Objects/Arrays: Serialized to stable JSON for equality matching.
+## Import and export
 
----
-
-## 🔗 Request Chaining (Variable Extraction)
-
-Request chaining allows you to extract dynamic values from a response and immediately write them into active Environment variables for downstream API calls.
-
-### Workflow:
-1. Open the **Tests & Chaining** tab in the API Client.
-2. Under **Request Chaining**, specify:
-   - **Source JSONPath**: e.g., `$.auth.access_token`
-   - **Target Variable Name**: e.g., `AUTH_TOKEN`
-3. Execute the request (`⌘ + Enter`).
-4. Upon successful response:
-   - The token is extracted via recursive JSONPath lookup.
-   - The value is persisted directly into the active environment.
-   - Downstream requests referencing `Bearer {{AUTH_TOKEN}}` will immediately resolve the newly acquired token.
-
----
-
-## 🚀 Automated Batch Collection Runner & CI/CD Reports
-
-DevDesk includes a built-in batch test runner (`src/services/api/collectionRunner.ts`) accessible directly from Collections Manager:
-
-1. **Batch Execution**: Runs all requests in a collection in sequential order.
-2. **Variable Chaining**: Applies extractions dynamically so downstream requests in the batch receive extracted tokens from earlier requests.
-3. **Statistical Metrics**: Real-time pass/fail rates, minimum latency, maximum latency, average latency, and **P95 Latency**.
-4. **CI/CD Integration**:
-   - **JUnit XML Report**: 1-click export of `junit.xml` conforming to standard CI/CD test reporting formats (GitHub Actions, GitLab CI, Jenkins).
-   - **JSON Summary**: Structured JSON test run results for archival or dashboard ingestion.
-
----
-
-## 🧪 Testing in CI or Unit Tests
-
-The test runner engine is thoroughly verified with unit tests in `tests/assertions.test.ts` and `tests/interop.test.ts`. You can run the entire assertion test suite locally with:
-
-```bash
-npm run test tests/assertions.test.ts
-```
+- **Postman v2.1**: collections in both directions.
+- **HAR 1.2**: import a recording from the browser's developer tools, or export a collection. A HAR file contains full requests, tokens included, so be careful who you share it with.
+- **cURL**: paste a command into the API Client, or copy a request as cURL.

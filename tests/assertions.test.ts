@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   evaluateAssertion,
   evaluateAllAssertions,
-  executeRequestExtractions,
+  executeExtractions,
+  mergeExtracted,
   extractValueByJsonPath,
-} from '../src/services/assertionRunner';
+} from '../src/services/api/assertionRunner';
 import type {
   ApiResponse,
   ApiAssertion,
@@ -246,9 +247,11 @@ describe('Unit Test: API Assertions & Evaluator', () => {
         updatedAt: '',
       };
 
-      const extracted = executeRequestExtractions(rules, response, activeEnv);
+      const extracted = executeExtractions(rules, response);
       expect(extracted['AUTH_BEARER']).toBe('sec_token_99182');
-      expect(activeEnv.variables[0].value).toBe('sec_token_99182');
+      const updated = mergeExtracted(activeEnv.variables, extracted);
+      expect(updated[0].value).toBe('sec_token_99182');
+      expect(activeEnv.variables[0].value).not.toBe('sec_token_99182'); // the original is left alone
     });
 
     it('extractValueByJsonPath handles array bracket notation and object properties', () => {

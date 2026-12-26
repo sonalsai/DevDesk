@@ -152,7 +152,7 @@ export const ColorConverter: React.FC = () => {
       description="Convert colors between HEX, RGB, RGBA, HSL, and HSV with live preview and contrast scores."
       icon={Palette}
     >
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) 1fr', gap: 16 }}>
+      <div className="split-panels" style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) 1fr', gap: 16 }}>
         {/* Color Picker & Preview Panel */}
         <div
           className="tool-panel"

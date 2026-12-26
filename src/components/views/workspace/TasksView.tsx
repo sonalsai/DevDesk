@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useWorkspace } from '@/hooks';
+import { useWorkspace, useConfirm } from '@/hooks';
 import type { Task, TaskPriority, TaskStatus } from '@/types';
 import {
   CheckSquare,
@@ -18,6 +18,7 @@ type FilterTab = 'today' | 'upcoming' | 'completed' | 'all';
 export const TasksView: React.FC = () => {
   const { data, addTask, updateTask, deleteTask, toggleTaskStatus } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const [activeTab, setActiveTab] = useState<FilterTab>('today');
   const [quickTitle, setQuickTitle] = useState<string>('');
@@ -285,7 +286,7 @@ export const TasksView: React.FC = () => {
                   </button>
                   <button
                     className="btn btn-subtle btn-sm btn-icon"
-                    onClick={() => deleteTask(task.id)}
+                    onClick={() => confirm(`Delete task "${task.title}"?`) && deleteTask(task.id)}
                     title="Delete task"
                   >
                     <Trash2 size={13} />

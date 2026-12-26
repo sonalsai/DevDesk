@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   interpolateVariables,
-  extractReferencedVariables,
   compareEnvironments,
   exportDotEnvExample,
-} from '../src/services/environmentService';
-import { parseCurlToRequest, generateCurlCommand } from '../src/services/curlParser';
-import { createSanitizedHistoryItem, buildResolvedUrl, buildResolvedHeaders } from '../src/services/apiExecutor';
-import { generateCodeSnippet } from '../src/services/codeGenerator';
+} from '../src/services/api/environmentService';
+import { parseCurlToRequest, generateCurlCommand } from '../src/services/api/curlParser';
+import { createSanitizedHistoryItem, buildResolvedUrl, buildResolvedHeaders } from '../src/services/api/apiExecutor';
+import { generateCodeSnippet } from '../src/services/api/codeGenerator';
 import { migrateWorkspaceData } from '../src/services/storage';
 import type { Environment, ApiRequest, ApiResponse } from '../src/types/api';
 
@@ -35,12 +34,6 @@ describe('Environment Service & Variable Interpolation', () => {
     const input = '{{base_url}}/items/{{undefined_id}}?foo={{disabled_var}}';
     const result = interpolateVariables(input, sampleEnv);
     expect(result).toBe('https://api.example.com/items/{{undefined_id}}?foo={{disabled_var}}');
-  });
-
-  it('extracts unique variable names from text', () => {
-    const text = '{{base_url}}/users/{{user_id}}?role={{role}}&env={{base_url}}';
-    const vars = extractReferencedVariables(text);
-    expect(vars).toEqual(['base_url', 'user_id', 'role']);
   });
 
   it('compares two environments side-by-side correctly', () => {
@@ -121,9 +114,9 @@ describe('cURL Parser and Generator', () => {
     };
 
     const curl = generateCurlCommand(request);
-    expect(curl).toContain('curl -X POST "https://api.example.com/login?ref=web"');
-    expect(curl).toContain('-H "Content-Type: application/json"');
-    expect(curl).toContain("-d '{\"user\":\"test\"}'");
+    expect(curl).toContain("curl -X POST 'https://api.example.com/login?ref=web'");
+    expect(curl).toContain("-H 'Content-Type: application/json'");
+    expect(curl).toContain(`--data-raw '{"user":"test"}'`);
   });
 });
 
@@ -167,9 +160,9 @@ describe('Security & Sensitive Data History Sanitization', () => {
     // Auth object MUST be completely omitted
     expect((historyItem.requestSnapshot as any).auth).toBeUndefined();
 
-    // Authorization headers MUST be masked
+    // Authorization headers MUST be blanked
     const authHeader = historyItem.requestSnapshot.headers.find((h) => h.key === 'Authorization');
-    expect(authHeader?.value).toBe('••••••••••••');
+    expect(authHeader?.value).toBe('');
     expect(authHeader?.value).not.toContain('super_secret_jwt_token');
 
     // Safe headers remain intact
@@ -237,13 +230,13 @@ describe('Multi-language Code Generation', () => {
   it('generates JavaScript Fetch snippet', () => {
     const code = generateCodeSnippet('javascript-fetch', sampleRequest);
     expect(code).toContain('fetch("https://api.example.com/users?limit=10"');
-    expect(code).toContain('"method": "GET"');
+    expect(code).toMatch(/method"?: "GET"/);
   });
 
   it('generates Python Requests snippet', () => {
     const code = generateCodeSnippet('python-requests', sampleRequest);
     expect(code).toContain('import requests');
-    expect(code).toContain('requests.get(');
+    expect(code).toMatch(/requests\.(get\(|request\(\s*"GET")/);
   });
 
   it('generates Go snippet', () => {
@@ -254,7 +247,7 @@ describe('Multi-language Code Generation', () => {
 });
 
 describe('Storage Migrations', () => {
-  it('migrates legacy workspace schema to version 4 with Phase 2 collections and environments', () => {
+  it('fills in everything missing from a version 1 workspace', () => {
     const legacyData: any = {
       tasks: [],
       snippets: [],
@@ -267,11 +260,10 @@ describe('Storage Migrations', () => {
     };
 
     const migrated = migrateWorkspaceData(legacyData);
-    expect(migrated.version).toBe(5);
+    expect(migrated.version).toBe(6);
     expect(Array.isArray(migrated.apiCollections)).toBe(true);
     expect(Array.isArray(migrated.apiRequests)).toBe(true);
     expect(Array.isArray(migrated.environments)).toBe(true);
-    expect(Array.isArray(migrated.webhookSessions)).toBe(true);
     expect(Array.isArray(migrated.mockEndpoints)).toBe(true);
     expect(Array.isArray(migrated.webSocketConnections)).toBe(true);
     expect(Array.isArray(migrated.sseConnections)).toBe(true);

@@ -1,21 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { resolveDynamicVariable, DYNAMIC_SYSTEM_VARIABLES } from '../src/services/dynamicVariables';
-import { interpolateVariables } from '../src/services/environmentService';
+import { resolveDynamicVariable } from '../src/services/api/dynamicVariables';
+import { interpolateVariables } from '../src/services/api/environmentService';
 import { importPostmanCollection, exportToPostmanCollection } from '../src/services/interop/postmanConverter';
 import { importHarArchive, exportToHarArchive } from '../src/services/interop/harConverter';
 import type { ApiCollection, ApiRequest } from '../src/types/api';
 
 describe('Global API Interoperability & Dynamic Variables', () => {
   describe('Dynamic System Variables Engine', () => {
-    it('defines standard system macros', () => {
-      expect(DYNAMIC_SYSTEM_VARIABLES.length).toBeGreaterThanOrEqual(8);
-      const keys = DYNAMIC_SYSTEM_VARIABLES.map((v) => v.key);
-      expect(keys).toContain('$guid');
-      expect(keys).toContain('$timestamp');
-      expect(keys).toContain('$isoTimestamp');
-      expect(keys).toContain('$randomEmail');
-    });
-
     it('resolves $guid to a valid UUID v4 format', () => {
       const guid = resolveDynamicVariable('$guid');
       expect(guid).not.toBeNull();

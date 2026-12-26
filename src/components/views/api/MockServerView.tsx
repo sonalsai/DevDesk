@@ -9,11 +9,12 @@ import {
   Search,
   Sliders,
   RefreshCw,
-  Shield,
+  Send,
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
-import { executeMockSimulation } from '@/services/mockServer';
+import { useConfirm } from '@/hooks/useConfirm';
+import { executeMockSimulation } from '@/services/api/mockServer';
 import type { HttpMethod, MockScenario } from '@/types/api';
 
 export const MockServerView: React.FC = () => {
@@ -26,8 +27,11 @@ export const MockServerView: React.FC = () => {
     duplicateMockEndpoint,
     addMockLog,
     clearMockLogs,
+    createNewTab,
+    setActiveView,
   } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   // Selected endpoint
   const [selectedEndpointId, setSelectedEndpointId] = useState<string>(() => {
@@ -50,7 +54,6 @@ export const MockServerView: React.FC = () => {
   // Simulation test runner state
   const [testMethod, setTestMethod] = useState<HttpMethod>('GET');
   const [testPath, setTestPath] = useState('/api/v1/users');
-  const [testBody, setTestBody] = useState('');
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulationResult, setSimulationResult] = useState<{
     status: number;
@@ -153,13 +156,7 @@ export const MockServerView: React.FC = () => {
   const handleRunSimulation = async () => {
     setIsSimulating(true);
     try {
-      const res = await executeMockSimulation(
-        testMethod,
-        testPath,
-        {},
-        testBody,
-        mockEndpoints
-      );
+      const res = await executeMockSimulation(testMethod, testPath, mockEndpoints);
 
       setSimulationResult({
         status: res.status,
@@ -190,6 +187,15 @@ export const MockServerView: React.FC = () => {
     } finally {
       setIsSimulating(false);
     }
+  };
+
+  const handleOpenInClient = () => {
+    createNewTab({
+      name: activeEndpoint?.path === testPath ? activeEndpoint.name : `${testMethod} ${testPath}`,
+      method: testMethod,
+      url: `mock://${testPath.replace(/^\/+/, '')}`,
+    });
+    setActiveView('api-client');
   };
 
   // Copy body
@@ -265,26 +271,10 @@ export const MockServerView: React.FC = () => {
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 16, fontWeight: 700 }}>Local Mock Server</span>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: 10,
-                  fontWeight: 600,
-                  backgroundColor: 'rgba(46, 204, 113, 0.15)',
-                  color: 'var(--success)',
-                  padding: '2px 8px',
-                  borderRadius: 12,
-                  border: '1px solid var(--success)',
-                }}
-              >
-                <Shield size={11} /> Browser Simulation Active
-              </span>
+              <span style={{ fontSize: 16, fontWeight: 700 }}>Mock Server</span>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Deterministic in-browser endpoint routing with multi-scenario response simulation
+              Fake API responses that run inside this browser tab
             </div>
           </div>
         </div>
@@ -297,7 +287,7 @@ export const MockServerView: React.FC = () => {
               alignItems: 'center',
               gap: 6,
               padding: '6px 12px',
-              backgroundColor: 'var(--accent)',
+              backgroundColor: 'var(--accent-solid)',
               color: '#ffffff',
               border: 'none',
               borderRadius: 'var(--radius-sm)',
@@ -313,6 +303,7 @@ export const MockServerView: React.FC = () => {
 
       {/* Main 3-column Layout */}
       <div
+          className="split-panels"
         style={{
           display: 'grid',
           gridTemplateColumns: '260px 1fr 340px',
@@ -358,7 +349,7 @@ export const MockServerView: React.FC = () => {
                   style={{
                     padding: '8px 10px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: isSelected ? 'rgba(52, 152, 219, 0.15)' : 'var(--bg-card)',
+                    backgroundColor: isSelected ? 'rgba(52, 152, 219, 0.15)' : 'var(--bg-input)',
                     border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
                     cursor: 'pointer',
                     display: 'flex',
@@ -414,7 +405,7 @@ export const MockServerView: React.FC = () => {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             borderRight: '1px solid var(--border-subtle)',
             overflow: 'hidden',
           }}
@@ -425,6 +416,7 @@ export const MockServerView: React.FC = () => {
               <div
                 style={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   alignItems: 'center',
                   gap: 8,
                   backgroundColor: 'var(--bg-surface)',
@@ -439,7 +431,7 @@ export const MockServerView: React.FC = () => {
                   style={{
                     padding: '6px 10px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     color: getMethodColor(activeEndpoint.method),
                     fontWeight: 700,
@@ -460,9 +452,10 @@ export const MockServerView: React.FC = () => {
                   value={activeEndpoint.path}
                   onChange={(e) => updateMockEndpoint(activeEndpoint.id, { path: e.target.value })}
                   placeholder="/api/v1/users/:id"
+                  aria-label="Route path"
                   style={{
-                    flex: 1,
-                    backgroundColor: 'var(--bg-card)',
+                    flex: '1 1 200px',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     borderRadius: 'var(--radius-sm)',
                     padding: '6px 10px',
@@ -473,7 +466,7 @@ export const MockServerView: React.FC = () => {
                   }}
                 />
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer', marginRight: 'auto' }}>
                   <input
                     type="checkbox"
                     checked={activeEndpoint.enabled}
@@ -486,7 +479,7 @@ export const MockServerView: React.FC = () => {
                   onClick={() => duplicateMockEndpoint(activeEndpoint.id)}
                   style={{
                     padding: '6px 8px',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     borderRadius: 'var(--radius-sm)',
                     color: 'var(--text-secondary)',
@@ -500,6 +493,7 @@ export const MockServerView: React.FC = () => {
                 {mockEndpoints.length > 1 && (
                   <button
                     onClick={() => {
+                      if (!confirm(`Delete mock route "${activeEndpoint.name}"?`)) return;
                       deleteMockEndpoint(activeEndpoint.id);
                       const rem = mockEndpoints.filter((e) => e.id !== activeEndpoint.id);
                       if (rem.length > 0) setSelectedEndpointId(rem[0].id);
@@ -518,6 +512,15 @@ export const MockServerView: React.FC = () => {
                   </button>
                 )}
               </div>
+
+              <input
+                type="text"
+                aria-label="Route name"
+                className="input-field"
+                value={activeEndpoint.name}
+                onChange={(e) => updateMockEndpoint(activeEndpoint.id, { name: e.target.value })}
+                placeholder="Route name"
+              />
 
               {/* Scenarios Section */}
               <div
@@ -544,7 +547,7 @@ export const MockServerView: React.FC = () => {
                       gap: 4,
                       padding: '4px 8px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-input)',
                       border: '1px solid var(--border-subtle)',
                       fontSize: 11,
                       cursor: 'pointer',
@@ -572,7 +575,7 @@ export const MockServerView: React.FC = () => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: 6,
-                          backgroundColor: isActive ? 'var(--accent)' : 'var(--bg-card)',
+                          backgroundColor: isActive ? 'var(--accent-solid)' : 'var(--bg-input)',
                           color: isActive ? '#ffffff' : 'var(--text-secondary)',
                           border: isActive ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
                         }}
@@ -613,7 +616,7 @@ export const MockServerView: React.FC = () => {
                           width: '100%',
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'var(--bg-card)',
+                          backgroundColor: 'var(--bg-input)',
                           border: '1px solid var(--border-subtle)',
                           color: 'var(--text-primary)',
                           fontSize: 12,
@@ -628,12 +631,14 @@ export const MockServerView: React.FC = () => {
                       <input
                         type="number"
                         value={activeScenario.status}
+                        min={200}
+                        max={599}
                         onChange={(e) => handleUpdateActiveScenario({ status: parseInt(e.target.value, 10) || 200 })}
                         style={{
                           width: '100%',
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'var(--bg-card)',
+                          backgroundColor: 'var(--bg-input)',
                           border: '1px solid var(--border-subtle)',
                           color: 'var(--text-primary)',
                           fontSize: 12,
@@ -643,7 +648,7 @@ export const MockServerView: React.FC = () => {
                     </div>
                     <div>
                       <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                        Latency Delay (ms)
+                        Delay (ms)
                       </label>
                       <input
                         type="number"
@@ -653,7 +658,7 @@ export const MockServerView: React.FC = () => {
                           width: '100%',
                           padding: '6px 8px',
                           borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'var(--bg-card)',
+                          backgroundColor: 'var(--bg-input)',
                           border: '1px solid var(--border-subtle)',
                           color: 'var(--text-primary)',
                           fontSize: 12,
@@ -675,7 +680,7 @@ export const MockServerView: React.FC = () => {
                           style={{
                             padding: '3px 8px',
                             borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--bg-card)',
+                            backgroundColor: 'var(--bg-input)',
                             border: '1px solid var(--border-subtle)',
                             fontSize: 11,
                             cursor: 'pointer',
@@ -689,7 +694,7 @@ export const MockServerView: React.FC = () => {
                           style={{
                             padding: '3px 8px',
                             borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--bg-card)',
+                            backgroundColor: 'var(--bg-input)',
                             border: '1px solid var(--border-subtle)',
                             fontSize: 11,
                             cursor: 'pointer',
@@ -710,7 +715,7 @@ export const MockServerView: React.FC = () => {
                       style={{
                         flex: 1,
                         minHeight: 180,
-                        backgroundColor: 'var(--bg-card)',
+                        backgroundColor: 'var(--bg-input)',
                         border: '1px solid var(--border-subtle)',
                         borderRadius: 'var(--radius-sm)',
                         padding: 10,
@@ -751,14 +756,14 @@ export const MockServerView: React.FC = () => {
               gap: 8,
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 700 }}>Simulate Call</div>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>Try a route</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <select
                 value={testMethod}
                 onChange={(e) => setTestMethod(e.target.value as HttpMethod)}
                 style={{
                   padding: '4px 6px',
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: 11,
@@ -781,7 +786,7 @@ export const MockServerView: React.FC = () => {
                 style={{
                   flex: 1,
                   padding: '4px 8px',
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: 11,
@@ -798,7 +803,7 @@ export const MockServerView: React.FC = () => {
                   alignItems: 'center',
                   gap: 4,
                   padding: '4px 10px',
-                  backgroundColor: 'var(--accent)',
+                  backgroundColor: 'var(--accent-solid)',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: 'var(--radius-sm)',
@@ -812,32 +817,21 @@ export const MockServerView: React.FC = () => {
               </button>
             </div>
 
-            {testMethod !== 'GET' && (
-              <textarea
-                value={testBody}
-                onChange={(e) => setTestBody(e.target.value)}
-                placeholder="Request JSON or text body..."
-                style={{
-                  height: 60,
-                  backgroundColor: 'var(--bg-card)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: 6,
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 11,
-                  color: 'var(--text-primary)',
-                  outline: 'none',
-                  resize: 'none',
-                }}
-              />
-            )}
+            <button className="btn btn-secondary btn-sm" onClick={handleOpenInClient}>
+              <Send size={12} />
+              <span>Open in API Client</span>
+            </button>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>
+              The API Client and collection runs can call these routes at{' '}
+              <code>mock://{testPath.replace(/^\/+/, '')}</code>. Other apps cannot reach them.
+            </div>
 
             {simulationResult && (
               <div
                 style={{
                   padding: 8,
                   borderRadius: 'var(--radius-sm)',
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   border: '1px solid var(--border-subtle)',
                   fontSize: 11,
                   display: 'flex',
@@ -849,7 +843,7 @@ export const MockServerView: React.FC = () => {
                   <span
                     style={{
                       fontWeight: 700,
-                      color: simulationResult.status === 200 ? 'var(--success)' : 'var(--danger)',
+                      color: simulationResult.status < 400 ? 'var(--success)' : 'var(--danger)',
                     }}
                   >
                     {simulationResult.status} {simulationResult.statusText}
@@ -884,7 +878,7 @@ export const MockServerView: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 4,
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     padding: '2px 6px',
                     borderRadius: 'var(--radius-sm)',
                     border: '1px solid var(--border-subtle)',
@@ -935,7 +929,7 @@ export const MockServerView: React.FC = () => {
                     fontSize: 11,
                   }}
                 >
-                  No mock calls dispatched yet
+                  No calls yet
                 </div>
               ) : (
                 filteredLogs.map((log) => (
@@ -944,7 +938,7 @@ export const MockServerView: React.FC = () => {
                     style={{
                       padding: '6px 8px',
                       borderRadius: 'var(--radius-sm)',
-                      backgroundColor: 'var(--bg-card)',
+                      backgroundColor: 'var(--bg-input)',
                       border: '1px solid var(--border-subtle)',
                       fontSize: 11,
                       display: 'flex',

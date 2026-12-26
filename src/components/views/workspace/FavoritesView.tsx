@@ -112,7 +112,7 @@ export const FavoritesView: React.FC = () => {
           </div>
 
           {snippetFavorites.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: 12 }}>
               {snippetFavorites.map((fav) => (
                 <div
                   key={fav.id}
@@ -158,7 +158,7 @@ export const FavoritesView: React.FC = () => {
           </div>
 
           {projectFavorites.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: 12 }}>
               {projectFavorites.map((fav) => (
                 <div
                   key={fav.id}

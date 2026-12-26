@@ -1,7 +1,5 @@
 import type { WsMessage, WsConnectionStatus } from '../../types/api';
 
-export const MAX_WS_MESSAGES = 250;
-
 export interface WsManagerCallbacks {
   onStatusChange?: (status: WsConnectionStatus, details?: string, latencyMs?: number) => void;
   onMessage?: (message: WsMessage) => void;
@@ -13,7 +11,6 @@ export class WebSocketManager {
   private protocols: string[] = [];
   private callbacks?: WsManagerCallbacks;
   private connectStartTime: number = 0;
-  private reconnectTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   private messageListeners: Set<(msg: WsMessage) => void> = new Set();
   private statusListeners: Set<(status: WsConnectionStatus, latencyMs?: number) => void> = new Set();
@@ -93,9 +90,12 @@ export class WebSocketManager {
     this.connectStartTime = performance.now();
 
     try {
-      this.ws = protocols.length > 0 ? new WebSocket(this.url, protocols) : new WebSocket(this.url);
+      const socket = protocols.length > 0 ? new WebSocket(this.url, protocols) : new WebSocket(this.url);
+      this.ws = socket;
 
-      this.ws.onopen = () => {
+      // A replaced socket still fires events; it must not touch the state of the new one
+      socket.onopen = () => {
+        if (this.ws !== socket) return;
         const elapsed = Math.round(performance.now() - this.connectStartTime);
         this.dispatchStatus('connected', undefined, elapsed);
         this.dispatchMessage({
@@ -106,7 +106,8 @@ export class WebSocketManager {
         });
       };
 
-      this.ws.onmessage = (event: MessageEvent) => {
+      socket.onmessage = (event: MessageEvent) => {
+        if (this.ws !== socket) return;
         const isBinary = typeof event.data !== 'string';
         const dataStr = isBinary ? `[Binary Data: ${event.data.size || event.data.byteLength || 0} bytes]` : event.data;
         const sizeBytes = isBinary ? (event.data.size || event.data.byteLength || 0) : new Blob([dataStr]).size;
@@ -121,7 +122,8 @@ export class WebSocketManager {
         });
       };
 
-      this.ws.onerror = () => {
+      socket.onerror = () => {
+        if (this.ws !== socket) return;
         this.dispatchStatus('error', 'WebSocket error event occurred');
         this.dispatchMessage({
           id: `sys-${Date.now()}`,
@@ -132,15 +134,17 @@ export class WebSocketManager {
         });
       };
 
-      this.ws.onclose = (event: CloseEvent) => {
-        this.dispatchStatus('disconnected');
+      socket.onclose = (event: CloseEvent) => {
+        if (this.ws === socket) {
+          this.ws = null;
+          this.dispatchStatus('disconnected');
+        }
         this.dispatchMessage({
           id: `sys-${Date.now()}`,
           direction: 'system',
           data: `Connection closed (Code: ${event.code}${event.reason ? ` - ${event.reason}` : ''})`,
           timestamp: new Date().toISOString(),
         });
-        this.ws = null;
       };
     } catch (err: any) {
       this.dispatchStatus('error', err.message);
@@ -192,10 +196,6 @@ export class WebSocketManager {
   }
 
   public disconnect(): void {
-    if (this.reconnectTimeoutId) {
-      clearTimeout(this.reconnectTimeoutId);
-      this.reconnectTimeoutId = null;
-    }
     const wasConnected = this.ws !== null;
     if (this.ws) {
       this.ws.close(1000, 'Client disconnected');
@@ -204,10 +204,6 @@ export class WebSocketManager {
     if (wasConnected) {
       this.dispatchStatus('disconnected');
     }
-  }
-
-  public clearHistory(): void {
-    // History is managed in client state, method provided for interface completeness
   }
 
   public reconnect(): void {

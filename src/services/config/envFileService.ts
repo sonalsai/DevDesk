@@ -166,74 +166,33 @@ export function compareEnvFiles(contentA: string, contentB: string): EnvCompareR
   });
 }
 
+const demoEnvFile = (id: string, name: string, content: string): EnvFileRecord => ({
+  id,
+  name,
+  content,
+  variables: parseEnvFile(content),
+  updatedAt: new Date().toISOString(),
+});
+
 export const INITIAL_DEMO_ENV_FILES: EnvFileRecord[] = [
-  {
-    id: 'env-default',
-    name: '.env',
-    content: `# DevDesk Application Environment
+  demoEnvFile(
+    'env-default',
+    '.env',
+    `# Example values only
 NODE_ENV=development
 PORT=3000
-DEBUG=true
-DATABASE_URL=postgres://user:localdevpassword@localhost:5432/devdesk_dev
-API_KEY=sk_test_51MzQ481920491823901248
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=super-secret-jwt-development-signing-key
-LOG_LEVEL=debug`,
-    variables: parseEnvFile(`# DevDesk Application Environment
-NODE_ENV=development
-PORT=3000
-DEBUG=true
-DATABASE_URL=postgres://user:localdevpassword@localhost:5432/devdesk_dev
-API_KEY=sk_test_51MzQ481920491823901248
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=super-secret-jwt-development-signing-key
-LOG_LEVEL=debug`),
-    updatedAt: new Date(Date.now() - 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'env-production',
-    name: '.env.production',
-    content: `# Production Environment Configuration
+DATABASE_URL=postgres://localhost:5432/example_dev
+API_KEY=replace-me
+LOG_LEVEL=debug`
+  ),
+  demoEnvFile(
+    'env-production',
+    '.env.production',
+    `# Example values only
 NODE_ENV=production
 PORT=8080
-DEBUG=false
-DATABASE_URL=postgres://prod_admin:K9x#mQ7$vL2@prod-db.internal:5432/devdesk_prod
-API_KEY=sk_live_99218204910294810294
-REDIS_URL=redis://prod-cache.internal:6379
-JWT_SECRET=prod-vault-managed-key-99182903
-LOG_LEVEL=info`,
-    variables: parseEnvFile(`# Production Environment Configuration
-NODE_ENV=production
-PORT=8080
-DEBUG=false
-DATABASE_URL=postgres://prod_admin:K9x#mQ7$vL2@prod-db.internal:5432/devdesk_prod
-API_KEY=sk_live_99218204910294810294
-REDIS_URL=redis://prod-cache.internal:6379
-JWT_SECRET=prod-vault-managed-key-99182903
-LOG_LEVEL=info`),
-    updatedAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'env-example',
-    name: '.env.example',
-    content: `# DevDesk Application Template
-NODE_ENV=development
-PORT=3000
-DEBUG=true
-DATABASE_URL=
-API_KEY=
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=
-LOG_LEVEL=info`,
-    variables: parseEnvFile(`# DevDesk Application Template
-NODE_ENV=development
-PORT=3000
-DEBUG=true
-DATABASE_URL=
-API_KEY=
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=
-LOG_LEVEL=info`),
-    updatedAt: new Date(Date.now() - 72 * 3600 * 1000).toISOString(),
-  },
+DATABASE_URL=postgres://db.example.com:5432/example
+API_KEY=replace-me-too
+LOG_LEVEL=info`
+  ),
 ];

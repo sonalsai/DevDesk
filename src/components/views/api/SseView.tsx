@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
-import { sseManager } from '@/services/sseManager';
-import { interpolateVariables } from '@/services/environmentService';
-import type { SseEventItem, SseConnectionStatus } from '@/types/api';
+import { useConfirm } from '@/hooks/useConfirm';
+import { sseManager } from '@/services/api/sseManager';
+import { interpolateVariables } from '@/services/api/environmentService';
+import type { SseConnection, SseEventItem, SseConnectionStatus } from '@/types/api';
 
 export const SseView: React.FC = () => {
   const {
@@ -30,10 +31,11 @@ export const SseView: React.FC = () => {
     activeEnvironment,
   } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   // Active connection selection
   const [selectedConnId, setSelectedConnId] = useState<string>(() => {
-    return sseConnections[0]?.id || 'sse-httpbin-stream';
+    return sseConnections[0]?.id || '';
   });
 
   const activeConn = useMemo(() => {
@@ -41,8 +43,8 @@ export const SseView: React.FC = () => {
   }, [sseConnections, selectedConnId]);
 
   // Working state
-  const [url, setUrl] = useState(activeConn?.url || 'https://httpbin.org/stream/5');
-  const [name, setName] = useState(activeConn?.name || 'HTTPBin Stream');
+  const [url, setUrl] = useState(activeConn?.url || 'https://stream.wikimedia.org/v2/stream/page-create');
+  const [name, setName] = useState(activeConn?.name || 'Event stream');
   const [customEventsInput, setCustomEventsInput] = useState('');
 
   // Live state
@@ -54,17 +56,20 @@ export const SseView: React.FC = () => {
   const [viewMode, setViewMode] = useState<'pretty' | 'raw'>('pretty');
   const [hasCopied, setHasCopied] = useState(false);
 
-  const streamEndRef = useRef<HTMLDivElement | null>(null);
+  const streamListRef = useRef<HTMLDivElement | null>(null);
+
+  const loadConn = (target: SseConnection) => {
+    sseManager.disconnect();
+    setSelectedConnId(target.id);
+    setUrl(target.url);
+    setName(target.name);
+    setEvents(target.events || []);
+    setSelectedEventId(null);
+  };
 
   const handleSelectConn = (id: string) => {
-    setSelectedConnId(id);
     const target = sseConnections.find((c) => c.id === id);
-    if (target) {
-      setUrl(target.url);
-      setName(target.name);
-      setEvents(target.events || []);
-      setSelectedEventId(null);
-    }
+    if (target) loadConn(target);
   };
 
   // Subscribe to SSE Manager updates
@@ -80,12 +85,14 @@ export const SseView: React.FC = () => {
     return () => {
       unsubEvent();
       unsubStatus();
+      sseManager.disconnect(); // Leaving the page closes the stream
     };
   }, []);
 
   // Auto-scroll stream
   useEffect(() => {
-    streamEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const list = streamListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [events.length]);
 
   const handleConnect = useCallback(() => {
@@ -124,11 +131,11 @@ export const SseView: React.FC = () => {
   const handleCreateNewConnection = () => {
     const created = addSseConnection({
       name: 'New SSE Stream',
-      url: 'https://httpbin.org/stream/5',
+      url: 'https://stream.wikimedia.org/v2/stream/page-create',
       headers: [],
       events: [],
     });
-    handleSelectConn(created.id);
+    loadConn(created);
     showToast('New SSE stream created', 'info', 2000);
   };
 
@@ -138,6 +145,7 @@ export const SseView: React.FC = () => {
       showToast('Cannot delete the only connection', 'warning', 2000);
       return;
     }
+    if (!confirm('Delete this event stream?')) return;
     deleteSseConnection(id);
     const remaining = sseConnections.filter((c) => c.id !== id);
     if (remaining.length > 0) {
@@ -147,7 +155,6 @@ export const SseView: React.FC = () => {
   };
 
   const handleClearEvents = () => {
-    sseManager.clearHistory();
     setEvents([]);
     setSelectedEventId(null);
     showToast('Event stream cleared', 'info', 1500);
@@ -319,7 +326,7 @@ export const SseView: React.FC = () => {
             style={{
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -340,7 +347,7 @@ export const SseView: React.FC = () => {
               gap: 4,
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -357,7 +364,7 @@ export const SseView: React.FC = () => {
               gap: 4,
               padding: '6px 10px',
               borderRadius: 'var(--radius-sm)',
-              backgroundColor: 'var(--bg-card)',
+              backgroundColor: 'var(--bg-input)',
               border: '1px solid var(--border-subtle)',
               color: 'var(--text-primary)',
               fontSize: 12,
@@ -403,7 +410,7 @@ export const SseView: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             flex: 1,
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-sm)',
             padding: '2px 10px',
@@ -516,7 +523,7 @@ export const SseView: React.FC = () => {
           placeholder="e.g. price_update, user_joined (comma-separated)"
           style={{
             flex: 1,
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-sm)',
             padding: '2px 8px',
@@ -529,9 +536,10 @@ export const SseView: React.FC = () => {
 
       {/* Main Split Panels */}
       <div
+          className="split-panels"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(340px, 1.2fr) minmax(340px, 1fr)',
+          gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)',
           flex: 1,
           overflow: 'hidden',
         }}
@@ -542,7 +550,7 @@ export const SseView: React.FC = () => {
             display: 'flex',
             flexDirection: 'column',
             borderRight: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             overflow: 'hidden',
           }}
         >
@@ -569,7 +577,7 @@ export const SseView: React.FC = () => {
                   fontWeight: 600,
                   border: 'none',
                   cursor: 'pointer',
-                  backgroundColor: eventFilter === 'all' ? 'var(--accent)' : 'transparent',
+                  backgroundColor: eventFilter === 'all' ? 'var(--accent-solid)' : 'transparent',
                   color: eventFilter === 'all' ? '#ffffff' : 'var(--text-secondary)',
                 }}
               >
@@ -586,7 +594,7 @@ export const SseView: React.FC = () => {
                     fontWeight: 600,
                     border: 'none',
                     cursor: 'pointer',
-                    backgroundColor: eventFilter === et ? 'var(--accent)' : 'transparent',
+                    backgroundColor: eventFilter === et ? 'var(--accent-solid)' : 'transparent',
                     color: eventFilter === et ? '#ffffff' : 'var(--text-secondary)',
                   }}
                 >
@@ -601,7 +609,7 @@ export const SseView: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: 4,
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   padding: '2px 6px',
                   borderRadius: 'var(--radius-sm)',
                   border: '1px solid var(--border-subtle)',
@@ -656,6 +664,7 @@ export const SseView: React.FC = () => {
 
           {/* Events Log List */}
           <div
+            ref={streamListRef}
             style={{
               flex: 1,
               overflowY: 'auto',
@@ -750,7 +759,6 @@ export const SseView: React.FC = () => {
                 );
               })
             )}
-            <div ref={streamEndRef} />
           </div>
         </div>
 
@@ -784,7 +792,7 @@ export const SseView: React.FC = () => {
                     gap: 4,
                     padding: '3px 8px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-secondary)',
                     fontSize: 11,
@@ -802,7 +810,7 @@ export const SseView: React.FC = () => {
                     gap: 4,
                     padding: '3px 8px',
                     borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-secondary)',
                     fontSize: 11,
@@ -816,7 +824,7 @@ export const SseView: React.FC = () => {
             )}
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: 12, backgroundColor: 'var(--bg-card)' }}>
+          <div style={{ flex: 1, overflowY: 'auto', padding: 12, backgroundColor: 'var(--bg-input)' }}>
             {selectedEvent ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
                 <div

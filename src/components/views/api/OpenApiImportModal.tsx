@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  X,
   Upload,
   FileCode,
   Globe,
@@ -11,11 +10,12 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useToast } from '@/hooks/useToast';
+import { Modal } from '../../common/Modal';
 import {
-  parseOpenApiSpec,
-  generateCollectionFromSpec,
+  parseOpenApiDocument,
+  generateCollectionFromOpenApi,
   mapServersToEnvironments,
-} from '@/services/openApiParser';
+} from '@/services/api/openApiParser';
 import type { OpenApiSpecification, ApiRequest, Environment } from '@/types/api';
 
 interface OpenApiImportModalProps {
@@ -40,6 +40,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
 
   // Parsed validation result
   const [parsedSpec, setParsedSpec] = useState<OpenApiSpecification | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [parseError, setParseError] = useState<string | null>(null);
 
   // Import options
@@ -50,17 +51,19 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
 
   const handleValidate = (content: string) => {
     setParseError(null);
+    setWarnings([]);
     setParsedSpec(null);
 
     if (!content.trim()) return;
 
     try {
-      const res = parseOpenApiSpec(content);
+      const res = parseOpenApiDocument(content);
       if (res.errors && res.errors.length > 0) {
         setParseError(res.errors.join('; '));
         setParsedSpec(null);
       } else {
         setParsedSpec(res.specification);
+        setWarnings(res.warnings);
       }
     } catch (err: any) {
       setParseError(err.message || 'Failed to parse OpenAPI document');
@@ -117,7 +120,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
 
     // 2. Generate collection & requests if opted
     if (createCollection) {
-      const generated = generateCollectionFromSpec(parsedSpec);
+      const generated = generateCollectionFromOpenApi(parsedSpec);
       const createdCol = addCollection({
         name: generated.collection.name,
         description: generated.collection.description,
@@ -151,79 +154,28 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 20,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 680,
-          maxHeight: '90vh',
-          backgroundColor: 'var(--bg-surface)',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '16px 20px',
-            borderBottom: '1px solid var(--border-subtle)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <FileCode size={20} style={{ color: 'var(--accent)' }} />
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
-                Import OpenAPI / Swagger
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Supports OpenAPI 3.0 & 3.1 specifications (JSON or YAML)
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: 4,
-            }}
-          >
-            <X size={18} />
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Import OpenAPI"
+      maxWidth={680}
+      footer={
+        <>
+          <button className="btn btn-secondary btn-sm" onClick={onClose}>
+            Cancel
           </button>
-        </div>
-
+          <button className="btn btn-primary btn-sm" onClick={handleConfirmImport} disabled={!parsedSpec}>
+            <FileCheck size={14} /> Import
+          </button>
+        </>
+      }
+    >
         {/* Tabs for Import Source */}
         <div
           style={{
             display: 'flex',
             borderBottom: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-input)',
             padding: '0 20px',
           }}
         >
@@ -274,7 +226,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                 style={{
                   width: '100%',
                   height: 180,
-                  backgroundColor: 'var(--bg-card)',
+                  backgroundColor: 'var(--bg-input)',
                   color: 'var(--text-primary)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: 'var(--radius-sm)',
@@ -299,7 +251,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 10,
-                backgroundColor: 'var(--bg-card)',
+                backgroundColor: 'var(--bg-input)',
                 cursor: 'pointer',
               }}
               onClick={() => document.getElementById('openapi-file-input')?.click()}
@@ -334,7 +286,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                   placeholder="https://petstore.swagger.io/v2/swagger.json"
                   style={{
                     flex: 1,
-                    backgroundColor: 'var(--bg-card)',
+                    backgroundColor: 'var(--bg-input)',
                     border: '1px solid var(--border-subtle)',
                     borderRadius: 'var(--radius-sm)',
                     padding: '8px 12px',
@@ -354,7 +306,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                     alignItems: 'center',
                     gap: 6,
                     padding: '8px 16px',
-                    backgroundColor: 'var(--accent)',
+                    backgroundColor: 'var(--accent-solid)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: 'var(--radius-sm)',
@@ -398,7 +350,7 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
               style={{
                 padding: 14,
                 borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--bg-card)',
+                backgroundColor: 'var(--bg-input)',
                 border: '1px solid var(--success)',
                 display: 'flex',
                 flexDirection: 'column',
@@ -431,6 +383,13 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
                   {parsedSpec.description}
                 </div>
               )}
+
+              {warnings.map((warning) => (
+                <div key={warning} style={{ display: 'flex', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <AlertTriangle size={14} color="var(--warning)" style={{ flexShrink: 0, marginTop: 1 }} />
+                  {warning}
+                </div>
+              ))}
 
               <div
                 style={{
@@ -481,55 +440,6 @@ export const OpenApiImportModal: React.FC<OpenApiImportModalProps> = ({
             </div>
           )}
         </div>
-
-        {/* Modal Footer */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            padding: '12px 20px',
-            borderTop: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-surface)',
-            gap: 10,
-          }}
-        >
-          <button
-            onClick={onClose}
-            style={{
-              padding: '8px 16px',
-              backgroundColor: 'var(--bg-card)',
-              color: 'var(--text-secondary)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleConfirmImport}
-            disabled={!parsedSpec}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 18px',
-              backgroundColor: 'var(--accent)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: !parsedSpec ? 'not-allowed' : 'pointer',
-              opacity: !parsedSpec ? 0.6 : 1,
-            }}
-          >
-            <FileCheck size={14} /> Import Specification
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

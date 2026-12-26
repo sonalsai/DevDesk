@@ -32,21 +32,6 @@ export function interpolateVariables(
   });
 }
 
-/**
- * Extract list of variable names referenced in a string (e.g. {{base_url}} -> ['base_url'])
- */
-export function extractReferencedVariables(text: string): string[] {
-  if (!text) return [];
-  const matches = text.matchAll(/\{\{\s*([$a-zA-Z0-9_.-]+)\s*\}\}/g);
-  const result: string[] = [];
-  for (const m of matches) {
-    if (m[1] && !result.includes(m[1])) {
-      result.push(m[1]);
-    }
-  }
-  return result;
-}
-
 export interface EnvironmentDiffItem {
   key: string;
   status: 'identical' | 'different' | 'only_in_a' | 'only_in_b';

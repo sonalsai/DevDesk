@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
-  parseOpenApiSpec,
-  generateCollectionFromSpec,
+  parseOpenApiDocument,
+  generateCollectionFromOpenApi,
   mapServersToEnvironments,
-} from '../src/services/openApiParser';
+} from '../src/services/api/openApiParser';
 
 describe('Unit Test: OpenAPI & Swagger Specification Parser', () => {
   const openApi3Json = JSON.stringify({
@@ -81,9 +81,9 @@ paths:
           description: Event accepted
 `;
 
-  describe('parseOpenApiSpec()', () => {
+  describe('parseOpenApiDocument()', () => {
     it('parses valid OpenAPI 3.0 JSON specification', () => {
-      const result = parseOpenApiSpec(openApi3Json);
+      const result = parseOpenApiDocument(openApi3Json);
       expect(result.errors).toHaveLength(0);
       expect(result.specification.title).toBe('Customer Billing API');
       expect(result.specification.version).toBe('2.1.0');
@@ -92,7 +92,7 @@ paths:
     });
 
     it('parses valid OpenAPI 3.1 YAML specification', () => {
-      const result = parseOpenApiSpec(openApi3Yaml);
+      const result = parseOpenApiDocument(openApi3Yaml);
       expect(result.errors).toHaveLength(0);
       expect(result.specification.title).toBe('Analytics Event Ingestion');
       expect(result.specification.operations).toHaveLength(1);
@@ -101,21 +101,21 @@ paths:
     });
 
     it('rejects empty content with clear error', () => {
-      const result = parseOpenApiSpec('');
+      const result = parseOpenApiDocument('');
       expect(result.errors.length).toBeGreaterThan(0);
       expect(result.errors[0]).toContain('empty');
     });
 
     it('rejects documents missing required paths and root fields', () => {
-      const result = parseOpenApiSpec('{"notAnOpenApi": true}');
+      const result = parseOpenApiDocument('{"notAnOpenApi": true}');
       expect(result.errors.length).toBeGreaterThan(0);
     });
   });
 
-  describe('generateCollectionFromSpec()', () => {
+  describe('generateCollectionFromOpenApi()', () => {
     it('generates an ApiCollection with properly mapped ApiRequests', () => {
-      const parsed = parseOpenApiSpec(openApi3Json);
-      const generated = generateCollectionFromSpec(parsed.specification);
+      const parsed = parseOpenApiDocument(openApi3Json);
+      const generated = generateCollectionFromOpenApi(parsed.specification);
 
       expect(generated.collection.name).toBe('Customer Billing API');
       expect(generated.requests).toHaveLength(3);
@@ -133,7 +133,7 @@ paths:
 
   describe('mapServersToEnvironments()', () => {
     it('maps OpenAPI servers array into DevDesk environments with base_url', () => {
-      const parsed = parseOpenApiSpec(openApi3Json);
+      const parsed = parseOpenApiDocument(openApi3Json);
       const envs = mapServersToEnvironments(parsed.specification);
 
       expect(envs).toHaveLength(2);

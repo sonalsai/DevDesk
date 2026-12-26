@@ -1,782 +1,375 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Download, Upload, Trash2, RotateCcw, Camera, AlertTriangle } from 'lucide-react';
 import { useWorkspace, useToast, useTranslation } from '@/hooks';
-import {
-  Settings,
-  Moon,
-  Sun,
-  Laptop,
-  Download,
-  Upload,
-  Trash2,
-  Shield,
-  Keyboard,
-  Globe2,
-  HardDrive,
-  RotateCcw,
-  ShieldCheck,
-  RefreshCw,
-  Fingerprint,
-} from 'lucide-react';
 import { ConfirmDialog } from '../common/ConfirmDialog';
-import { downloadWorkspaceBackup, parseImportedWorkspace } from '../../services/storage';
 import {
-  getStorageMetrics,
-  calculateSha256,
-  createExportEnvelope,
-  verifyAndParseExportEnvelope,
-  type StorageMetrics,
-} from '../../services/storage/storageQuotaService';
+  exportWorkspaceJSON,
+  getDamagedCopy,
+  getStorageUsage,
+  parseImportedWorkspace,
+  removeDamagedCopy,
+} from '../../services/storage';
 import {
-  saveSnapshotToDb,
-  listSnapshotsFromDb,
-  getSnapshotById,
-  deleteSnapshotFromDb,
-  type StoredSnapshot,
-} from '../../services/storage/indexedDbStorage';
-import { useSystemTelemetry } from '../../services/systemTelemetryService';
+  deleteSnapshot,
+  getSnapshotData,
+  listSnapshots,
+  saveSnapshot,
+  type SnapshotInfo,
+} from '../../services/snapshots';
 import type { SupportedLocale } from '../../services/i18n/translations';
+import type { ThemeMode, UserSettings } from '../../types';
+import { downloadText } from '../../utils/download';
+
+/** One setting: name and explanation on the left, its control on the right. */
+const Row: React.FC<{ title: string; description?: string; htmlFor?: string; children: React.ReactNode }> = ({
+  title,
+  description,
+  htmlFor,
+  children,
+}) => (
+  <div className="settings-row">
+    <div className="settings-label-group">
+      <label className="settings-title" htmlFor={htmlFor}>
+        {title}
+      </label>
+      {description && <span className="settings-desc">{description}</span>}
+    </div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{children}</div>
+  </div>
+);
+
+interface PendingAction {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  run: () => void | Promise<void>;
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
 
 export const SettingsView: React.FC = () => {
-  const {
-    data,
-    updateSettings,
-    setWorkspaceData,
-    resetToDefaults,
-    setIsShortcutsOpen,
-    setIsPrivacyModalOpen,
-  } = useWorkspace();
+  const { data, updateSettings, setWorkspaceData, resetToDefaults, clearHistory, clearApiHistory } = useWorkspace();
   const { showToast } = useToast();
-  const { t, locale, setLocale, locales, formatBytes } = useTranslation();
-  const telemetry = useSystemTelemetry(3000);
+  const { t, locale, setLocale, locales, formatBytes, formatDateTime } = useTranslation();
+  const { settings } = data;
 
-  const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
-  const [showRestoreConfirm, setShowRestoreConfirm] = useState<string | null>(null);
+  const [includeSecrets, setIncludeSecrets] = useState(false);
+  const [snapshots, setSnapshots] = useState<SnapshotInfo[]>([]);
+  const [damagedCopy, setDamagedCopy] = useState(getDamagedCopy);
+  const [pending, setPending] = useState<PendingAction | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Storage metrics & Snapshots state
-  const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
-  const [currentChecksum, setCurrentChecksum] = useState<string>('Computing...');
-  const [snapshots, setSnapshots] = useState<Array<Omit<StoredSnapshot, 'data'>>>([]);
-  const [isSavingSnapshot, setIsSavingSnapshot] = useState(false);
-
-  const settings = data.settings;
-
-  // Refresh storage metrics and compute checksum
-  const refreshStorageData = useCallback(async () => {
-    try {
-      const metrics = await getStorageMetrics(data);
-      setStorageMetrics(metrics);
-
-      const raw = JSON.stringify(data);
-      const hash = await calculateSha256(raw);
-      setCurrentChecksum(hash);
-
-      const snaps = await listSnapshotsFromDb();
-      setSnapshots(snaps);
-    } catch {
-      // Fallback
-    }
-  }, [data]);
-
+  const refreshSnapshots = useCallback(() => listSnapshots().then(setSnapshots), []);
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const metrics = await getStorageMetrics(data);
-        if (!active) return;
-        setStorageMetrics(metrics);
+    void refreshSnapshots();
+  }, [refreshSnapshots]);
 
-        const raw = JSON.stringify(data);
-        const hash = await calculateSha256(raw);
-        if (!active) return;
-        setCurrentChecksum(hash);
+  const usage = getStorageUsage(data);
 
-        const snaps = await listSnapshotsFromDb();
-        if (!active) return;
-        setSnapshots(snaps);
-      } catch {
-        // Fallback
-      }
-    };
-    load();
-    return () => {
-      active = false;
-    };
-  }, [data]);
+  const toggle = (key: 'lineNumbers' | 'wordWrap' | 'confirmDestructive' | 'trackHistory', label: string) => (
+    <input
+      id={`setting-${key}`}
+      type="checkbox"
+      checked={settings[key]}
+      onChange={(e) => updateSettings({ [key]: e.target.checked } as Partial<UserSettings>)}
+      aria-label={label}
+    />
+  );
 
-  // Standard Export
-  const handleExportStandard = () => {
-    downloadWorkspaceBackup(data);
-    showToast('Exported standard workspace JSON backup', 'success', 2000);
+  const handleExport = () => {
+    downloadText(`devdesk-backup-${today()}.json`, exportWorkspaceJSON(data, includeSecrets));
+    showToast(includeSecrets ? 'Backup saved with secrets. Keep it private.' : 'Backup saved without secrets', 'success', 3000);
   };
 
-  // Verified Export with SHA-256 Checksum
-  const handleExportVerified = async () => {
+  /** Replaces the workspace, keeping a snapshot of the current one first. */
+  const replaceWorkspace = async (json: string, snapshotLabel: string) => {
     try {
-      const envelopeJson = await createExportEnvelope(data, true);
-      const blob = new Blob([envelopeJson], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const date = new Date().toISOString().split('T')[0];
-      a.href = url;
-      a.download = `devdesk-verified-backup-${date}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Exported verified workspace backup with SHA-256 checksum', 'success', 2500);
-    } catch (err: any) {
-      showToast(`Export failed: ${err.message}`, 'error', 3000);
+      const next = parseImportedWorkspace(json);
+      if (!(await saveSnapshot(snapshotLabel, data))) {
+        showToast('Stopped: your current data could not be backed up first. Export it, then reset and try again.', 'error', 7000);
+        return;
+      }
+      setWorkspaceData(next);
+      showToast('Workspace restored', 'success', 2500);
+    } catch (err) {
+      const isJsonError = err instanceof SyntaxError;
+      showToast(isJsonError ? 'This file is not valid JSON.' : (err as Error).message, 'error', 4000);
     }
+    await refreshSnapshots();
   };
 
-  // Import with Checksum Verification
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const text = event.target?.result as string;
-        const result = await verifyAndParseExportEnvelope(text);
-        const parsed = parseImportedWorkspace(JSON.stringify(result.data));
-        setWorkspaceData(parsed);
-
-        if (result.checksumMatched) {
-          showToast('Backup verified! SHA-256 checksum matched successfully.', 'success', 3000);
-        } else {
-          showToast('Workspace backup restored.', 'info', 2500);
-        }
-      } catch (err: any) {
-        showToast(`Import failed: ${err.message}`, 'error', 3000);
-      }
-    };
-    reader.readAsText(file);
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    const text = await file.text();
+    setPending({
+      title: 'Replace your workspace?',
+      message: `Everything in DevDesk will be replaced with "${file.name}". A snapshot of your current data is saved first, so you can go back.`,
+      confirmLabel: 'Import',
+      run: () => replaceWorkspace(text, 'Before import'),
+    });
   };
 
-  // Create Instant Snapshot Checkpoint
   const handleCreateSnapshot = async () => {
-    setIsSavingSnapshot(true);
-    try {
-      const label = `Manual Snapshot - ${new Date().toLocaleTimeString()}`;
-      await saveSnapshotToDb(label, data, currentChecksum);
-      showToast('Created recovery snapshot in IndexedDB', 'success', 2000);
-      refreshStorageData();
-    } catch (err: any) {
-      showToast(`Snapshot error: ${err.message}`, 'error', 2500);
-    } finally {
-      setIsSavingSnapshot(false);
-    }
+    const saved = await saveSnapshot('Saved by you', data);
+    showToast(saved ? 'Snapshot saved' : 'This browser could not save a snapshot', saved ? 'success' : 'error', 2500);
+    await refreshSnapshots();
   };
 
-  // Restore Snapshot
-  const handleConfirmRestoreSnapshot = async () => {
-    if (!showRestoreConfirm) return;
-    try {
-      const snapshotData = await getSnapshotById(showRestoreConfirm);
-      if (snapshotData) {
-        const parsed = parseImportedWorkspace(JSON.stringify(snapshotData));
-        setWorkspaceData(parsed);
-        showToast('Restored workspace from snapshot', 'success', 2500);
-      }
-    } catch (err: any) {
-      showToast(`Restore failed: ${err.message}`, 'error', 3000);
-    } finally {
-      setShowRestoreConfirm(null);
-    }
-  };
-
-  const handleDeleteSnapshot = async (id: string) => {
-    await deleteSnapshotFromDb(id);
-    refreshStorageData();
-    showToast('Snapshot removed', 'info', 1500);
-  };
-
-  const handleClearData = () => {
-    resetToDefaults();
-    showToast('Workspace cleared', 'info', 2000);
+  const handleDownloadSnapshot = async (snapshot: SnapshotInfo) => {
+    const content = await getSnapshotData(snapshot.id);
+    // Unreadable saved data is kept as plain text
+    const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+    downloadText(`devdesk-snapshot-${snapshot.timestamp.slice(0, 10)}.json`, text);
   };
 
   return (
     <div className="settings-container">
-      {/* Header */}
-      <div className="page-header-row">
-        <div className="page-heading">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Settings size={20} style={{ color: 'var(--accent)' }} />
-            <h1 className="page-title">{t('settings.title')}</h1>
-          </div>
-          <p className="page-subtitle">{t('settings.subtitle')}</p>
-        </div>
-      </div>
+      <h1 className="page-title">{t('settings.title')}</h1>
 
-      {/* 1. Appearance & Locale */}
-      <div className="settings-section-card">
-        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-          {t('settings.appearance')}
-        </h2>
-
-        {/* Theme */}
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">{t('settings.theme')}</span>
-            <span className="settings-desc">Choose between dark, light, or system sync.</span>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              borderRadius: 'var(--radius-sm)',
-              overflow: 'hidden',
-              border: '1px solid var(--border-subtle)',
+      <section className="settings-section-card">
+        <h2 className="settings-heading">{t('settings.appearance')}</h2>
+        <Row title={t('settings.theme')} htmlFor="setting-theme">
+          <select id="setting-theme" value={settings.theme} onChange={(e) => updateSettings({ theme: e.target.value as ThemeMode })}>
+            <option value="light">{t('settings.themeLight')}</option>
+            <option value="dark">{t('settings.themeDark')}</option>
+            <option value="system">{t('settings.themeSystem')}</option>
+          </select>
+        </Row>
+        <Row
+          title={t('settings.language')}
+          description="Translates the menu and page names. The rest of DevDesk is in English."
+          htmlFor="setting-language"
+        >
+          <select
+            id="setting-language"
+            value={locale}
+            onChange={(e) => {
+              const next = e.target.value as SupportedLocale;
+              setLocale(next);
+              updateSettings({ locale: next });
             }}
           >
-            <button
-              className={`btn btn-sm ${settings.theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ borderRadius: 0 }}
-              onClick={() => updateSettings({ theme: 'dark' })}
-            >
-              <Moon size={12} />
-              <span>{t('settings.themeDark')}</span>
-            </button>
-            <button
-              className={`btn btn-sm ${settings.theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ borderRadius: 0 }}
-              onClick={() => updateSettings({ theme: 'light' })}
-            >
-              <Sun size={12} />
-              <span>{t('settings.themeLight')}</span>
-            </button>
-            <button
-              className={`btn btn-sm ${settings.theme === 'system' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ borderRadius: 0 }}
-              onClick={() => updateSettings({ theme: 'system' })}
-            >
-              <Laptop size={12} />
-              <span>{t('settings.themeSystem')}</span>
-            </button>
-          </div>
-        </div>
+            {locales.map((loc) => (
+              <option key={loc.code} value={loc.code}>
+                {loc.nativeName}
+              </option>
+            ))}
+          </select>
+        </Row>
+      </section>
 
-        {/* Language Selection */}
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">{t('settings.language')}</span>
-            <span className="settings-desc">Select active display language and regional formatting.</span>
-          </div>
+      <section className="settings-section-card">
+        <h2 className="settings-heading">Code editor</h2>
+        <Row title="Text size" htmlFor="setting-font-size">
+          <select id="setting-font-size" value={settings.fontSize} onChange={(e) => updateSettings({ fontSize: Number(e.target.value) })}>
+            {[11, 12, 13, 14, 15, 16, 18, 20].map((size) => (
+              <option key={size} value={size}>
+                {size} px
+              </option>
+            ))}
+          </select>
+        </Row>
+        <Row title="Tab size" htmlFor="setting-tab-size">
+          <select id="setting-tab-size" value={settings.tabSize} onChange={(e) => updateSettings({ tabSize: Number(e.target.value) })}>
+            <option value={2}>2 spaces</option>
+            <option value={4}>4 spaces</option>
+            <option value={8}>8 spaces</option>
+          </select>
+        </Row>
+        <Row title="Wrap long lines" htmlFor="setting-wordWrap">
+          {toggle('wordWrap', 'Wrap long lines')}
+        </Row>
+        <Row title="Line numbers" description="Hidden while long lines are wrapped." htmlFor="setting-lineNumbers">
+          {toggle('lineNumbers', 'Line numbers')}
+        </Row>
+      </section>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Globe2 size={16} style={{ color: 'var(--accent)' }} />
-            <select
-              value={locale}
-              onChange={(e) => {
-                const nextLoc = e.target.value as SupportedLocale;
-                setLocale(nextLoc);
-                updateSettings({ locale: nextLoc });
-                showToast(`Language set to ${nextLoc}`, 'info', 1500);
-              }}
-              style={{ padding: '6px 12px', fontSize: 12, minWidth: 160 }}
-            >
-              {locales.map((loc) => (
-                <option key={loc.code} value={loc.code}>
-                  {loc.flag} {loc.nativeName} ({loc.name})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Storage Engine & Quota Sentinel */}
-      <div className="settings-section-card">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-            {t('settings.storageSection')}
-          </h2>
-          <button className="btn btn-ghost btn-sm" onClick={refreshStorageData} title="Refresh metrics">
-            <RefreshCw size={12} />
+      <section className="settings-section-card">
+        <h2 className="settings-heading">Behavior</h2>
+        <Row title="Ask before deleting" htmlFor="setting-confirmDestructive">
+          {toggle('confirmDestructive', 'Ask before deleting')}
+        </Row>
+        <Row
+          title="Remember recent items"
+          description="Recently opened tools and sent API requests. Tokens and passwords are left out."
+          htmlFor="setting-trackHistory"
+        >
+          <button
+            className="btn btn-secondary btn-sm"
+            disabled={data.history.length + data.apiHistory.length === 0}
+            onClick={() => {
+              clearHistory();
+              clearApiHistory();
+              showToast('History cleared', 'info', 1500);
+            }}
+          >
+            Clear history
           </button>
-        </div>
-        <p className="settings-desc" style={{ marginBottom: 16 }}>
-          {t('settings.storageDesc')}
+          {toggle('trackHistory', 'Remember recent items')}
+        </Row>
+      </section>
+
+      <section className="settings-section-card">
+        <h2 className="settings-heading">Your data</h2>
+        <p className="settings-desc">
+          Everything is saved in this browser only. Clearing the browser&apos;s site data deletes it, so export a backup now and then.
         </p>
 
-        {/* Storage Bar Meter */}
-        {storageMetrics && (
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
-              <span style={{ color: 'var(--text-secondary)' }}>
-                {t('settings.storageUsedLabel')}:{' '}
-                <strong>{formatBytes(storageMetrics.usedBytes)}</strong> / {formatBytes(storageMetrics.quotaBytes)}
+        {damagedCopy && (
+          <div className="settings-row" role="alert">
+            <div className="settings-label-group">
+              <span className="settings-title" style={{ color: 'var(--danger)' }}>
+                <AlertTriangle size={14} /> Data that could not be read
               </span>
-              <span
-                style={{
-                  fontWeight: 600,
-                  color: storageMetrics.isCritical
-                    ? 'var(--danger)'
-                    : storageMetrics.isWarning
-                    ? 'var(--warning)'
-                    : 'var(--success)',
-                }}
-              >
-                {storageMetrics.percentage}% Used
+              <span className="settings-desc">
+                Your last saved workspace was damaged, so DevDesk started fresh. Download the copy before you remove it.
               </span>
             </div>
-
-            <div
-              style={{
-                height: 8,
-                background: 'var(--bg-sunken)',
-                borderRadius: 999,
-                overflow: 'hidden',
-              }}
-            >
-              <div
-                style={{
-                  height: '100%',
-                  width: `${Math.max(2, storageMetrics.percentage)}%`,
-                  background: storageMetrics.isCritical
-                    ? 'var(--danger)'
-                    : storageMetrics.isWarning
-                    ? 'var(--warning)'
-                    : 'linear-gradient(90deg, var(--accent) 0%, var(--brand-sky) 100%)',
-                  transition: 'width 250ms ease',
-                }}
-              />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => downloadText(`devdesk-damaged-${today()}.txt`, damagedCopy, 'text/plain')}>
+                <Download size={13} /> Download
+              </button>
+              <button
+                className="btn btn-subtle btn-sm"
+                onClick={() =>
+                  setPending({
+                    title: 'Remove the damaged copy?',
+                    message: 'This cannot be undone.',
+                    confirmLabel: 'Remove',
+                    run: () => {
+                      removeDamagedCopy();
+                      setDamagedCopy(null);
+                    },
+                  })
+                }
+              >
+                Remove
+              </button>
             </div>
           </div>
         )}
 
-        {/* SHA-256 Workspace Integrity Fingerprint */}
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Workspace Integrity Fingerprint</span>
-            <span className="settings-desc">SHA-256 checksum calculated over entire workspace state.</span>
-          </div>
+        <Row title="Space used" description={`${formatBytes(usage.usedBytes)} of about ${formatBytes(usage.quotaBytes)}`}>
+          <meter aria-label="Space used" min={0} max={100} low={70} high={90} optimum={0} value={usage.percentage} style={{ width: 160 }} />
+        </Row>
 
-          <div
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              padding: '6px 10px',
-              background: 'var(--bg-sunken)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--accent)',
-              maxWidth: 240,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-            title={currentChecksum}
-          >
-            <Fingerprint size={12} style={{ display: 'inline', marginRight: 6 }} />
-            {currentChecksum}
-          </div>
-        </div>
+        <Row
+          title={t('settings.exportBackup')}
+          description="Passwords, tokens and .env values are left out unless you include them. Notes, snippets and logs are exported as they are."
+        >
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+            <input type="checkbox" checked={includeSecrets} onChange={(e) => setIncludeSecrets(e.target.checked)} />
+            Include secrets
+          </label>
+          <button className="btn btn-primary btn-sm" onClick={handleExport}>
+            <Download size={13} />
+            <span>Export</span>
+          </button>
+        </Row>
 
-        {/* Recovery Snapshots */}
-        <div style={{ marginTop: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
-              Local Recovery Snapshots ({snapshots.length})
-            </span>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={handleCreateSnapshot}
-              disabled={isSavingSnapshot}
-            >
-              <HardDrive size={12} />
-              <span>Create Instant Snapshot</span>
-            </button>
-          </div>
+        <Row title={t('settings.importBackup')} description="Replaces everything with a backup file.">
+          <input ref={fileInputRef} type="file" accept=".json,application/json" hidden onChange={handleImportFile} />
+          <button className="btn btn-secondary btn-sm" onClick={() => fileInputRef.current?.click()}>
+            <Upload size={13} />
+            <span>Choose file</span>
+          </button>
+        </Row>
 
-          {snapshots.length === 0 ? (
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '10px 0' }}>
-              No snapshots saved yet. Snapshots provide emergency rollback checkpoints stored in IndexedDB.
-            </div>
-          ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-                maxHeight: 160,
-                overflowY: 'auto',
-              }}
-            >
-              {snapshots.slice(0, 5).map((snap) => (
-                <div
-                  key={snap.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: 12,
-                  }}
-                >
-                  <div>
-                    <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{snap.label}</span>
-                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                      {new Date(snap.timestamp).toLocaleString()} • {formatBytes(snap.sizeBytes)}
-                    </div>
+        <Row title="Snapshots" description="Copies kept in this browser that you can go back to.">
+          <button className="btn btn-secondary btn-sm" onClick={handleCreateSnapshot}>
+            <Camera size={13} />
+            <span>Save a snapshot</span>
+          </button>
+        </Row>
+        {snapshots.length > 0 && (
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {snapshots.map((snapshot) => {
+              const when = formatDateTime(snapshot.timestamp, { dateStyle: 'medium', timeStyle: 'short' });
+              return (
+                <li key={snapshot.id} className="settings-row">
+                  <div className="settings-label-group">
+                    <span className="settings-title">{snapshot.label}</span>
+                    <span className="settings-desc">
+                      {when} · {formatBytes(snapshot.sizeBytes)}
+                    </span>
                   </div>
-
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div style={{ display: 'flex', gap: 4 }}>
                     <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setShowRestoreConfirm(snap.id)}
-                      title="Restore this snapshot"
+                      className="btn btn-subtle btn-sm"
+                      onClick={() =>
+                        setPending({
+                          title: 'Go back to this snapshot?',
+                          message: `Everything in DevDesk will be replaced with "${snapshot.label}" from ${when}. A snapshot of your current data is saved first.`,
+                          confirmLabel: 'Restore',
+                          run: async () =>
+                            replaceWorkspace(JSON.stringify(await getSnapshotData(snapshot.id)), 'Before restore'),
+                        })
+                      }
                     >
-                      <RotateCcw size={12} />
+                      <RotateCcw size={13} />
                       <span>Restore</span>
                     </button>
+                    <button className="btn-icon" title="Download" aria-label={`Download ${snapshot.label}`} onClick={() => handleDownloadSnapshot(snapshot)}>
+                      <Download size={14} />
+                    </button>
                     <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => handleDeleteSnapshot(snap.id)}
-                      style={{ color: 'var(--danger)' }}
-                      title="Delete snapshot"
+                      className="btn-icon"
+                      title="Delete"
+                      aria-label={`Delete ${snapshot.label}`}
+                      onClick={() =>
+                        setPending({
+                          title: 'Delete this snapshot?',
+                          message: `"${snapshot.label}" from ${when} will be deleted. This cannot be undone.`,
+                          confirmLabel: 'Delete',
+                          run: async () => {
+                            await deleteSnapshot(snapshot.id);
+                            await refreshSnapshots();
+                          },
+                        })
+                      }
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
-      {/* 3. Core Web Vitals & Runtime Health */}
-      <div className="settings-section-card">
-        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-          {t('settings.systemHealthTitle')}
-        </h2>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-            gap: 12,
-            marginTop: 12,
-          }}
-        >
-          <div
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              padding: 12,
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Health Score</div>
-            <div
-              style={{
-                fontSize: 18,
-                fontWeight: 700,
-                color:
-                  telemetry.status === 'optimal'
-                    ? 'var(--success)'
-                    : telemetry.status === 'good'
-                    ? 'var(--accent)'
-                    : 'var(--warning)',
-              }}
-            >
-              {telemetry.healthScore} / 100
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              padding: 12,
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>TTFB Latency</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
-              {telemetry.ttfbMs} ms
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-md)',
-              padding: 12,
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>DOM Elements</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
-              {telemetry.domNodes}
-            </div>
-          </div>
-
-          {telemetry.usedJsHeapBytes && (
-            <div
-              style={{
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                padding: 12,
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>JS Memory Heap</div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
-                {formatBytes(telemetry.usedJsHeapBytes)}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 4. Editor Preferences */}
-      <div className="settings-section-card">
-        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-          Editor Preferences
-        </h2>
-
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Font Size</span>
-            <span className="settings-desc">Base font size for tool inputs, diffs, and code editors.</span>
-          </div>
-
-          <select
-            value={settings.fontSize}
-            onChange={(e) => updateSettings({ fontSize: Number(e.target.value) })}
-            style={{ padding: '4px 8px', fontSize: 12 }}
-          >
-            <option value={12}>12px (Compact)</option>
-            <option value={13}>13px (Default)</option>
-            <option value={14}>14px (Medium)</option>
-            <option value={15}>15px (Large)</option>
-          </select>
-        </div>
-
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Tab Size</span>
-            <span className="settings-desc">Number of spaces to insert when pressing Tab key.</span>
-          </div>
-
-          <select
-            value={settings.tabSize}
-            onChange={(e) => updateSettings({ tabSize: Number(e.target.value) })}
-            style={{ padding: '4px 8px', fontSize: 12 }}
-          >
-            <option value={2}>2 spaces</option>
-            <option value={4}>4 spaces</option>
-          </select>
-        </div>
-
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Show Line Numbers</span>
-            <span className="settings-desc">Display line numbers gutter in code and JSON editors.</span>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={settings.lineNumbers}
-            onChange={(e) => updateSettings({ lineNumbers: e.target.checked })}
-          />
-        </div>
-
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Word Wrap</span>
-            <span className="settings-desc">Wrap long lines automatically in editors.</span>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={settings.wordWrap}
-            onChange={(e) => updateSettings({ wordWrap: e.target.checked })}
-          />
-        </div>
-      </div>
-
-      {/* 5. Workspace Behavior */}
-      <div className="settings-section-card">
-        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-          Workspace Behavior
-        </h2>
-
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Auto-save</span>
-            <span className="settings-desc">Save tasks, scratchpad, and snippets continuously to local storage.</span>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={settings.autoSave}
-            onChange={(e) => updateSettings({ autoSave: e.target.checked })}
-          />
-        </div>
-
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Confirm Destructive Actions</span>
-            <span className="settings-desc">Ask for confirmation before clearing data or deleting items.</span>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={settings.confirmDestructive}
-            onChange={(e) => updateSettings({ confirmDestructive: e.target.checked })}
-          />
-        </div>
-
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Track Recent History</span>
-            <span className="settings-desc">Keep track of recently used tools and visited items locally.</span>
-          </div>
-
-          <input
-            type="checkbox"
-            checked={settings.trackHistory}
-            onChange={(e) => updateSettings({ trackHistory: e.target.checked })}
-          />
-        </div>
-      </div>
-
-      {/* 6. Workspace Data Management (Standard & Verified Checksum Backups) */}
-      <div className="settings-section-card">
-        <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-          {t('settings.backupSection')}
-        </h2>
-
-        {/* Standard Export */}
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">{t('settings.exportBackup')}</span>
-            <span className="settings-desc">Standard unencrypted JSON export for migration and sharing.</span>
-          </div>
-
-          <button className="btn btn-secondary btn-sm" onClick={handleExportStandard}>
-            <Download size={13} />
-            <span>Export JSON</span>
-          </button>
-        </div>
-
-        {/* Verified Export with SHA-256 Checksum */}
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">Export Verified Backup (SHA-256)</span>
-            <span className="settings-desc">Cryptographically signed envelope format with integrity check.</span>
-          </div>
-
-          <button className="btn btn-secondary btn-sm" onClick={handleExportVerified}>
-            <ShieldCheck size={13} style={{ color: 'var(--success)' }} />
-            <span>Export Verified</span>
-          </button>
-        </div>
-
-        {/* Import */}
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title">{t('settings.importBackup')}</span>
-            <span className="settings-desc">Restore workspace from standard JSON or verified envelope.</span>
-          </div>
-
-          <div>
-            <input
-              type="file"
-              accept=".json"
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              onChange={handleImportFile}
-            />
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload size={13} />
-              <span>Import Backup</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Reset */}
-        <div className="settings-row">
-          <div className="settings-label-group">
-            <span className="settings-title" style={{ color: 'var(--danger)' }}>
-              {t('settings.resetWorkspace')}
-            </span>
-            <span className="settings-desc">Reset all workspace entities to pristine initial state.</span>
-          </div>
-
+        <Row title={t('settings.resetWorkspace')} description="Deletes all your data and snapshots and brings back the examples.">
           <button
             className="btn btn-danger btn-sm"
-            onClick={() => setShowClearConfirm(true)}
+            onClick={() =>
+              setPending({
+                title: 'Delete everything?',
+                message:
+                  'All tasks, projects, snippets, notes, API requests, settings and snapshots will be deleted. This cannot be undone. Export a backup first if you might need them.',
+                confirmLabel: 'Delete everything',
+                run: async () => {
+                  resetToDefaults();
+                  setDamagedCopy(null);
+                  setSnapshots([]);
+                  showToast('Workspace reset', 'info', 2000);
+                },
+              })
+            }
           >
             <Trash2 size={13} />
-            <span>Reset Data</span>
+            <span>Reset</span>
           </button>
-        </div>
-      </div>
+        </Row>
+      </section>
 
-      {/* 7. Keyboard Shortcuts & Privacy */}
-      <div className="settings-section-card">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <h2 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-              Keyboard Shortcuts & Local Privacy
-            </h2>
-            <span className="settings-desc">Zero telemetry, local processing, and instant keybindings.</span>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => setIsShortcutsOpen(true)}
-            >
-              <Keyboard size={13} />
-              <span>Shortcuts</span>
-            </button>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => setIsPrivacyModalOpen(true)}
-            >
-              <Shield size={13} />
-              <span>Privacy Guarantee</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Confirmation Dialog for Reset */}
       <ConfirmDialog
-        isOpen={showClearConfirm}
-        onClose={() => setShowClearConfirm(false)}
-        onConfirm={handleClearData}
-        title="Reset All Workspace Data?"
-        message="This deletes all tasks, snippets, scratchpad notes, projects, collections, and history. Please export a backup first if you need to keep your data."
-        confirmLabel="Reset Everything"
-        isDestructive
-      />
-
-      {/* Confirmation Dialog for Snapshot Restore */}
-      <ConfirmDialog
-        isOpen={Boolean(showRestoreConfirm)}
-        onClose={() => setShowRestoreConfirm(null)}
-        onConfirm={handleConfirmRestoreSnapshot}
-        title="Restore Recovery Snapshot?"
-        message="Restoring this snapshot will replace current workspace state with the snapshot data. Unsaved changes since the snapshot will be overwritten."
-        confirmLabel="Restore Snapshot"
+        isOpen={pending !== null}
+        onClose={() => setPending(null)}
+        onConfirm={() => void pending?.run()}
+        title={pending?.title ?? ''}
+        message={pending?.message ?? ''}
+        confirmLabel={pending?.confirmLabel}
       />
     </div>
   );

@@ -3,9 +3,9 @@ import { useWorkspace } from '@/hooks';
 import { TopBar } from './TopBar';
 import { Sidebar } from './Sidebar';
 import { CommandPalette } from './CommandPalette';
-import { ShortcutsModal } from '../views/modals/ShortcutsModal';
-import { PrivacyModal } from '../views/modals/PrivacyModal';
-import { ErrorBoundary, LoadingFallback } from '../common';
+import { ErrorBoundary } from '../common/ErrorBoundary';
+import { LoadingFallback } from '../common/LoadingFallback';
+import { getToolById } from '../../registry/toolsRegistry';
 
 // Instant critical path views
 import { HomeDashboard } from '../views/workspace/HomeDashboard';
@@ -22,37 +22,14 @@ const SettingsView = lazy(() => import('../views/SettingsView').then((m) => ({ d
 const ApiClientView = lazy(() => import('../views/api/ApiClientView').then((m) => ({ default: m.ApiClientView })));
 const CollectionsManagerView = lazy(() => import('../views/api/CollectionsManagerView').then((m) => ({ default: m.CollectionsManagerView })));
 const EnvironmentsView = lazy(() => import('../views/api/EnvironmentsView').then((m) => ({ default: m.EnvironmentsView })));
-const WebhookInspectorView = lazy(() => import('../views/api/WebhookInspectorView').then((m) => ({ default: m.WebhookInspectorView })));
-const HttpInspectorView = lazy(() => import('../views/api/HttpInspectorView').then((m) => ({ default: m.HttpInspectorView })));
 const GraphqlView = lazy(() => import('../views/api/GraphqlView').then((m) => ({ default: m.GraphqlView })));
-const WebSocketView = lazy(() => import('../views/api/WebSocketView').then((m) => ({ default: m.WebSocketView })));
-const SseView = lazy(() => import('../views/api/SseView').then((m) => ({ default: m.SseView })));
+const RealtimeView = lazy(() => import('../views/api/RealtimeView').then((m) => ({ default: m.RealtimeView })));
 const MockServerView = lazy(() => import('../views/api/MockServerView').then((m) => ({ default: m.MockServerView })));
 const OpenApiExplorerView = lazy(() => import('../views/api/OpenApiExplorerView').then((m) => ({ default: m.OpenApiExplorerView })));
-const GitWorkspaceView = lazy(() => import('../views/git/GitWorkspaceView').then((m) => ({ default: m.GitWorkspaceView })));
-const SshWorkspaceView = lazy(() => import('../views/ssh/SshWorkspaceView').then((m) => ({ default: m.SshWorkspaceView })));
-const LogViewer = lazy(() => import('../views/logs/LogViewer').then((m) => ({ default: m.LogViewer })));
-const YamlToolkitView = lazy(() => import('../views/config/YamlToolkitView').then((m) => ({ default: m.YamlToolkitView })));
 const DocsGuideView = lazy(() => import('../views/DocsGuideView').then((m) => ({ default: m.DocsGuideView })));
 
-import { getToolById } from '../../registry/toolsRegistry';
-
 export const AppShell: React.FC = () => {
-  const {
-    activeView,
-    selectedToolId,
-    setActiveView,
-    isCommandPaletteOpen,
-    setIsCommandPaletteOpen,
-    isShortcutsOpen,
-    setIsShortcutsOpen,
-    isPrivacyModalOpen,
-    setIsPrivacyModalOpen,
-    canGoBack,
-    canGoForward,
-    goBack,
-    goForward,
-  } = useWorkspace();
+  const { activeView, selectedToolId, setActiveView, isCommandPaletteOpen, setIsCommandPaletteOpen } = useWorkspace();
 
   // Listen for navigation fallback events from ErrorBoundary
   useEffect(() => {
@@ -81,69 +58,14 @@ export const AppShell: React.FC = () => {
         return;
       }
 
-      // History navigation: Alt + ArrowLeft or Cmd/Ctrl + [ -> Back
-      if ((e.altKey && e.key === 'ArrowLeft') || (cmdOrCtrl && e.key === '[')) {
-        if (!isInput && canGoBack) {
-          e.preventDefault();
-          goBack();
-          return;
-        }
-      }
-
-      // History navigation: Alt + ArrowRight or Cmd/Ctrl + ] -> Forward
-      if ((e.altKey && e.key === 'ArrowRight') || (cmdOrCtrl && e.key === ']')) {
-        if (!isInput && canGoForward) {
-          e.preventDefault();
-          goForward();
-          return;
-        }
-      }
-
-      // Cmd/Ctrl + Shift + I -> Open OpenAPI Explorer
-      if (cmdOrCtrl && e.shiftKey && e.key.toLowerCase() === 'i') {
-        e.preventDefault();
-        setActiveView('openapi-explorer');
-        return;
-      }
-
-      // Cmd/Ctrl + Shift + G -> Open Git Workspace
-      if (cmdOrCtrl && e.shiftKey && e.key.toLowerCase() === 'g') {
-        e.preventDefault();
-        setActiveView('git');
-        return;
-      }
-
-      // Cmd/Ctrl + Shift + L -> Open Logs
-      if (cmdOrCtrl && e.shiftKey && e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        setActiveView('logs');
-        return;
-      }
-
-      // Cmd/Ctrl + Shift + Y -> Open YAML Toolkit
-      if (cmdOrCtrl && e.shiftKey && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        setActiveView('yaml-toolkit');
-        return;
-      }
-
-      // Cmd/Ctrl + Shift + E -> Open Environment
-      if (cmdOrCtrl && e.shiftKey && e.key.toLowerCase() === 'e') {
-        e.preventDefault();
-        setActiveView('environments');
-        return;
-      }
-
-      // Esc -> Close palette / modals
+      // Esc -> Close the palette
       if (e.key === 'Escape') {
         if (isCommandPaletteOpen) setIsCommandPaletteOpen(false);
-        if (isShortcutsOpen) setIsShortcutsOpen(false);
-        if (isPrivacyModalOpen) setIsPrivacyModalOpen(false);
         return;
       }
 
-      // If user is currently typing in an input/editor, suppress letter shortcuts
-      if (isInput) return;
+      // Single-letter shortcuts are off while typing, in a dialog, or as part of a browser shortcut (Ctrl+S)
+      if (isInput || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[aria-modal="true"]')) return;
 
       // 'N' -> Quick create task
       if (e.key === 'n' || e.key === 'N') {
@@ -172,19 +94,7 @@ export const AppShell: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    isCommandPaletteOpen,
-    isShortcutsOpen,
-    isPrivacyModalOpen,
-    setIsCommandPaletteOpen,
-    setIsShortcutsOpen,
-    setIsPrivacyModalOpen,
-    setActiveView,
-    canGoBack,
-    canGoForward,
-    goBack,
-    goForward,
-  ]);
+  }, [isCommandPaletteOpen, setIsCommandPaletteOpen, setActiveView]);
 
   // Render workspace content based on activeView
   const renderContent = () => {
@@ -228,28 +138,14 @@ export const AppShell: React.FC = () => {
         return <CollectionsManagerView />;
       case 'environments':
         return <EnvironmentsView />;
-      case 'webhooks':
-        return <WebhookInspectorView />;
-      case 'http-inspector':
-        return <HttpInspectorView />;
       case 'graphql':
         return <GraphqlView />;
-      case 'websocket':
-        return <WebSocketView />;
-      case 'sse':
-        return <SseView />;
+      case 'realtime':
+        return <RealtimeView />;
       case 'mock-server':
         return <MockServerView />;
       case 'openapi-explorer':
         return <OpenApiExplorerView />;
-      case 'git':
-        return <GitWorkspaceView />;
-      case 'ssh':
-        return <SshWorkspaceView />;
-      case 'logs':
-        return <LogViewer />;
-      case 'yaml-toolkit':
-        return <YamlToolkitView />;
       default:
         return <HomeDashboard />;
     }
@@ -273,14 +169,7 @@ export const AppShell: React.FC = () => {
         </main>
       </div>
 
-      {/* Global Command Palette Overlay */}
       <CommandPalette />
-
-      {/* Keyboard Shortcuts Reference Dialog */}
-      <ShortcutsModal />
-
-      {/* Privacy Guarantee Dialog */}
-      <PrivacyModal />
     </div>
   );
 };

@@ -6,8 +6,6 @@ import {
   XCircle,
   Download,
   FileCode,
-  X,
-  Activity,
 } from 'lucide-react';
 import type { ApiCollection, ApiRequest, Environment } from '../../../types/api';
 import {
@@ -15,8 +13,10 @@ import {
   generateJUnitXmlReport,
   type BatchRunSummary,
   type BatchItemResult,
-} from '../../../services/collectionRunner';
-import { useTranslation } from '../../../hooks/useTranslation';
+} from '../../../services/api/collectionRunner';
+import { useWorkspace } from '@/hooks';
+import { Modal } from '../../common/Modal';
+import { downloadText } from '../../../utils/download';
 
 export interface CollectionRunnerModalProps {
   isOpen: boolean;
@@ -33,7 +33,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   requests,
   environment,
 }) => {
-  const { t } = useTranslation();
+  const { mockEndpoints } = useWorkspace();
   const [isRunning, setIsRunning] = useState(false);
   const [completedCount, setCompletedCount] = useState(0);
   const [results, setResults] = useState<BatchItemResult[]>([]);
@@ -60,6 +60,7 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         collectionName: collection.name,
         requests,
         environment,
+        mockEndpoints,
         delayBetweenRequestsMs: 60,
         signal: controller.signal,
         onProgress: (completed, _total, currentResult) => {
@@ -83,59 +84,54 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
     setIsRunning(false);
   };
 
+  const fileName = () => `${collection.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`;
+
   const downloadJsonReport = () => {
     if (!summary) return;
     const jsonStr = JSON.stringify(summary, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `devdesk-run-${collection.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(`devdesk-run-${fileName()}.json`, jsonStr);
   };
 
   const downloadJUnitReport = () => {
     if (!summary) return;
     const xmlStr = generateJUnitXmlReport(summary);
-    const blob = new Blob([xmlStr], { type: 'application/xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `junit-${collection.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.xml`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(`junit-${fileName()}.xml`, xmlStr, 'application/xml');
+  };
+
+  const handleClose = () => {
+    handleStopRun();
+    onClose();
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
-      <div
-        className="modal-container"
-        style={{ maxWidth: 860, width: '95%', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Activity size={20} style={{ color: 'var(--accent)' }} />
-            <div>
-              <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
-                {t('api.batchRunner')}
-              </h2>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                {collection.name} • {requests.length} Requests • Environment:{' '}
-                {environment ? environment.name : 'Default'}
-              </p>
-            </div>
-          </div>
-
-          <button className="btn-icon" onClick={onClose} aria-label={t('common.close')}>
-            <X size={16} />
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={`Run "${collection.name}"`}
+      maxWidth={860}
+      footer={
+        <>
+          {summary && (
+            <>
+              <button className="btn btn-secondary btn-sm" onClick={downloadJsonReport}>
+                <Download size={13} />
+                <span>JSON report</span>
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={downloadJUnitReport}>
+                <FileCode size={13} />
+                <span>JUnit report</span>
+              </button>
+            </>
+          )}
+          <button className="btn btn-secondary btn-sm" onClick={handleClose}>
+            Close
           </button>
-        </div>
-
-        {/* Modal Body */}
-        <div className="modal-body" style={{ flex: 1, overflowY: 'auto', padding: 20 }}>
+        </>
+      }
+    >
+      <p className="settings-desc" style={{ marginBottom: 14 }}>
+        {requests.length} requests, environment: {environment ? environment.name : 'none'}
+      </p>
           {/* Progress Section */}
           <div style={{ marginBottom: 20 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -146,12 +142,12 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 {!isRunning ? (
                   <button className="btn btn-primary btn-sm" onClick={handleStartRun} disabled={requests.length === 0}>
                     <Play size={13} />
-                    <span>Start Test Run</span>
+                    <span>Start</span>
                   </button>
                 ) : (
                   <button className="btn btn-danger btn-sm" onClick={handleStopRun}>
                     <Square size={13} />
-                    <span>Stop Execution</span>
+                    <span>Stop</span>
                   </button>
                 )}
               </div>
@@ -377,39 +373,6 @@ export const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               )}
             </div>
           </div>
-        </div>
-
-        {/* Footer with Report Exports */}
-        <div
-          className="modal-footer"
-          style={{
-            padding: '12px 20px',
-            borderTop: '1px solid var(--border-subtle)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <div style={{ display: 'flex', gap: 8 }}>
-            {summary && (
-              <>
-                <button className="btn btn-secondary btn-sm" onClick={downloadJsonReport}>
-                  <Download size={13} />
-                  <span>Export JSON Report</span>
-                </button>
-                <button className="btn btn-secondary btn-sm" onClick={downloadJUnitReport}>
-                  <FileCode size={13} />
-                  <span>Export JUnit XML (CI/CD)</span>
-                </button>
-              </>
-            )}
-          </div>
-
-          <button className="btn btn-secondary btn-sm" onClick={onClose}>
-            <span>{t('common.close')}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

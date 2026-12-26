@@ -115,28 +115,6 @@ export interface Environment {
   updatedAt: string;
 }
 
-export interface WebhookEvent {
-  id: string;
-  sessionId: string;
-  method: string;
-  url: string;
-  headers: Record<string, string>;
-  query: Record<string, string>;
-  body: string;
-  contentType: string;
-  timestamp: string;
-  ip?: string;
-  status: number;
-}
-
-export interface WebhookSession {
-  id: string;
-  name: string;
-  token: string;
-  events: WebhookEvent[];
-  createdAt: string;
-}
-
 export interface HttpStatusInfo {
   code: number;
   name: string;
@@ -147,7 +125,7 @@ export interface HttpStatusInfo {
 }
 
 // ============================================================================
-// Phase 3: Real-Time API, GraphQL, OpenAPI & Backend Simulation Models
+// Real-time API, GraphQL, OpenAPI & mock server models
 // ============================================================================
 
 // --- Assertions & Automated Testing ---
@@ -293,7 +271,7 @@ export interface OpenApiOperation {
   requestBody?: {
     description?: string;
     required?: boolean;
-    content?: Record<string, { schema?: any; example?: any }>;
+    content?: Record<string, { schema?: any; example?: any; examples?: Record<string, any> }>;
   };
   responses: Record<string, {
     description?: string;

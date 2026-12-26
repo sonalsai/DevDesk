@@ -37,8 +37,8 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
       const truncated = value.length > 50 ? `${value.slice(0, 50)}...` : value;
       return <span style={{ color: '#ce9178' }}>"{truncated}"</span>;
     }
-    if (isArray) return <span style={{ color: 'var(--text-tertiary)' }}>[{value.length}]</span>;
-    if (isObject) return <span style={{ color: 'var(--text-tertiary)' }}>{'{' + Object.keys(value).length + '}'}</span>;
+    if (isArray) return <span style={{ color: 'var(--text-muted)' }}>[{value.length}]</span>;
+    if (isObject) return <span style={{ color: 'var(--text-muted)' }}>{'{' + Object.keys(value).length + '}'}</span>;
     return null;
   };
 
@@ -57,7 +57,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
         onClick={() => isObject && setIsOpen(!isOpen)}
       >
         {isObject ? (
-          <span style={{ color: 'var(--text-tertiary)', display: 'inline-flex' }}>
+          <span style={{ color: 'var(--text-muted)', display: 'inline-flex' }}>
             {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </span>
         ) : (
@@ -76,7 +76,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
             border: 'none',
             cursor: 'pointer',
             padding: '2px 4px',
-            color: copied ? 'var(--success)' : 'var(--text-tertiary)',
+            color: copied ? 'var(--success)' : 'var(--text-muted)',
             opacity: 0.8,
             display: 'flex',
             alignItems: 'center',
@@ -117,7 +117,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ name, value, currentPath }) => {
 
 export const JsonPathExplorer: React.FC<JsonPathExplorerProps> = ({ data }) => {
   if (data === undefined) {
-    return <div style={{ padding: 12, color: 'var(--text-tertiary)', fontSize: 12 }}>No JSON data to inspect.</div>;
+    return <div style={{ padding: 12, color: 'var(--text-muted)', fontSize: 12 }}>No JSON data to inspect.</div>;
   }
 
   return (
@@ -125,13 +125,13 @@ export const JsonPathExplorer: React.FC<JsonPathExplorerProps> = ({ data }) => {
       style={{
         padding: 8,
         borderRadius: 'var(--radius-md)',
-        background: 'var(--bg-elevated)',
+        background: 'var(--bg-sunken)',
         border: '1px solid var(--border-subtle)',
         maxHeight: '400px',
         overflowY: 'auto',
       }}
     >
-      <div style={{ padding: '4px 8px', fontSize: 11, color: 'var(--text-tertiary)', borderBottom: '1px solid var(--border-subtle)', marginBottom: 6 }}>
+      <div style={{ padding: '4px 8px', fontSize: 11, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-subtle)', marginBottom: 6 }}>
         Click any property to toggle nodes. Click the copy icon to copy its full JSON path.
       </div>
       <TreeNode name="response" value={data} currentPath="response" />

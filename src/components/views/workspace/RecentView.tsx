@@ -1,5 +1,5 @@
 import React from 'react';
-import { useWorkspace } from '@/hooks';
+import { useWorkspace, useConfirm } from '@/hooks';
 import { TOOLS_REGISTRY } from '@/registry/toolsRegistry';
 import { Clock, Trash2, Sparkles, Code2, FolderKanban, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks';
@@ -8,6 +8,7 @@ import { formatRelativeTime } from '@/utils/date';
 export const RecentView: React.FC = () => {
   const { data, clearHistory, setActiveView, recordHistory } = useWorkspace();
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const handleOpenItem = (item: (typeof data.history)[0]) => {
     if (item.type === 'tool') {
@@ -22,6 +23,7 @@ export const RecentView: React.FC = () => {
   };
 
   const handleClearHistory = () => {
+    if (!confirm('Clear your recent items?')) return;
     clearHistory();
     showToast('Recent history cleared', 'info', 1500);
   };
